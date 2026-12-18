@@ -6,7 +6,7 @@
 
 - **项目目录**：`D:\opencode\tiny-terrarium\` —— `index.html`（单文件游戏本体，约 430 KB / 8634 行）、`verify.mjs`（零依赖回归脚本）、`README.md`、`HANDOFF.md`。
 - **在线试玩（GitHub Pages）**：`https://dingdongjigugugaga.github.io/rain/tiny-terrarium/`（已验证 HTTP 200）。
-- **Git 仓库**：`https://github.com/dingdongjigugugaga/rain.git`，分支 `master`；当前提交 `f7f7687`（本地与 `origin/master` 已同步，`tiny-terrarium/` 已纳入跟踪；工作区其余未跟踪目录属于其它作品，不要动）。
+- **Git 仓库**：`https://github.com/dingdongjigugugaga/rain.git`，分支 `master`；核心内容提交 `f7f7687`（后续可能只有文档/小修提交，最新提交以 `git log -1` 为准；本地与 `origin/master` 已同步）；`tiny-terrarium/` 已纳入跟踪，工作区其余未跟踪目录属于其它作品，不要动。
 - **一键验证**：`node D:\opencode\tiny-terrarium\verify.mjs`（`node --check` + 静态检查 + 本机 Edge/Chrome 无头模式 19 项逻辑检查，共 26 项；找不到浏览器会跳过浏览器部分，可用 `EDGE_PATH`/`CHROME_PATH` 指定）。UI 回归用 Playwright MCP 在 1440×900 与 390×844 截图检查，产物放 `D:\opencode\.playwright-mcp\` 并记得清理。
 - **本地服务器**：`python -m http.server 8126 --bind 127.0.0.1`（cwd `D:\opencode\tiny-terrarium`），浏览器访问 `http://127.0.0.1:8126/index.html`。
 - **当前游戏形态**：5 个一级 tab（植物 / 器具 / 伙伴 / 瓶子 / **收藏**）；9 只小瓶（3 观赏 + 日本/荷兰/法国/印度/墨西哥/中国 6 异国；9 只时前 5 后 4 两排错落）；6 种世界植物（换季保留等级但休眠，进异国瓶花 5% 价格唤醒，可在瓶内直接栽种/升级/唤醒）；12 种主植物、5 种器具、12 位伙伴；信箱（3 封不弹窗不过期、3 种来信）+ 园艺台主动小游戏（4 玩法、3 充能、8 分钟恢复）；采集/探索类心愿每季 3 个，全部完成解锁当季明信片（共 4 张，可点击放大并复制分享文字）；换季时已完成未领取的心愿自动结算；四季主题 + 7 套音乐主题（含印度天竺莲谣）+ 环境音层（细雨/微风/鸟鸣/虫鸣）+ 三条音量滑杆；存档码导出/导入 + 主存档损坏自动回滚备份；卡片折叠与四类首次引导。

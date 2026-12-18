@@ -41,6 +41,8 @@ ok(/id="insideZenBtn"/.test(html) && /id="insideSnapBtn"/.test(html), 'inside ze
 ok(/function insideSnapshotDataURL\(/.test(html) && /const INSIDE_BURST = \{/.test(html), 'inside tap bursts & snapshot helper present');
 ok(/id="insideWaterBtn"/.test(html) && /const INSIDE_EGGS = \{/.test(html), 'inside watering button & hidden egg hotspots present');
 ok(/id="eventExtra"/.test(html) && /id:'memory'/.test(html) && /id:'timing'/.test(html), 'garden table memory & timing games present');
+ok(/id="insideShareBtn"/.test(html) && /property="og:title"/.test(html) && /property="og:description"/.test(html), 'inside share button & share meta tags present');
+ok(/function graduationImageDataURL\(/.test(html) && /function postcardImageDataURL\(/.test(html) && /function gradCardHTML\(/.test(html), 'graduation poster, postcard image & grad card helpers present');
 ok(!/function spawnEvent\(/.test(html), 'legacy auto-popup spawnEvent removed');
 
 function findBrowser(){
@@ -377,6 +379,103 @@ async function runBrowser(){
       const memEarly = { currentNull: eventCurrent === null, toast: toastEl.textContent, hidden: eventExtraEl.hidden, charges: state.gameCharges };
       state.gameCharges = 3; state.chargeT = 0;
       out.newGames = { memStart, memPair, memMismatch, memDone, timingStart, timingHit, timingMiss, timingDone, memEarly };
+      // 第十五轮：毕业进度卡 / 毕业纪念页 / 分享闭环 / 温和收口
+      closeModal(); closeBottleInside(); winterFx = null; hideEventCard(); eventBuff = null; hideChipPop();
+      state.season = 2; state.winters = 1; state.rings = 7; state.totalDew = 123456789; state.dew = 999999;
+      state.bottles = {}; state.worldPlants = {}; state.worldAwake = {}; state.postcards = [false, false, false, false];
+      state.pals = {}; renderWishes(); updateCards();
+      const grad0Host = document.getElementById('gradCardHost');
+      const gradBtn0 = panelWishesEl.querySelector('[data-open-grad]');
+      const grad0 = {
+        status: graduationStatus(), host: !!grad0Host, items: panelWishesEl.querySelectorAll('.grad-item').length,
+        doneItems: panelWishesEl.querySelectorAll('.grad-item.is-done').length, btnDisabled: !!(gradBtn0 && gradBtn0.disabled),
+        seal: !!panelWishesEl.querySelector('.grad-seal'), firstInWishes: panelWishesEl.firstElementChild === grad0Host,
+        wishesBeforeCodex: !!(panelWishesEl.compareDocumentPosition(codexBodyEl) & Node.DOCUMENT_POSITION_FOLLOWING),
+      };
+      for (const b of BOTTLES.slice(0, 5)) state.bottles[b.id] = true;
+      state.worldPlants.w_sakura = 1; state.worldPlants.w_tulip = 1; state.postcards[0] = true;
+      renderWishes(); updateCards();
+      const gradBtn1 = panelWishesEl.querySelector('[data-open-grad]');
+      const grad1 = { status: graduationStatus(), btnDisabled: !!(gradBtn1 && gradBtn1.disabled), seal: !!panelWishesEl.querySelector('.grad-seal') };
+      for (const b of BOTTLES) state.bottles[b.id] = true;
+      for (const w of WORLD_PLANTS){ state.worldPlants[w.id] = 3; state.worldAwake[w.id] = true; }
+      state.postcards = [true, true, true, true];
+      state.pals = Object.fromEntries(PALS.map((p) => [p.id, true]));
+      renderWishes(); updateCards();
+      const gradReadyBtn = panelWishesEl.querySelector('[data-open-grad]');
+      const gradReady = {
+        status: graduationStatus(), readyClass: !!panelWishesEl.querySelector('.grad-card.is-ready'),
+        seal: !!panelWishesEl.querySelector('.grad-seal'), btnDisabled: !!(gradReadyBtn && gradReadyBtn.disabled),
+        btnText: gradReadyBtn ? gradReadyBtn.textContent : '', doneItems: panelWishesEl.querySelectorAll('.grad-item.is-done').length,
+      };
+      const origAnchorClick2 = HTMLAnchorElement.prototype.click;
+      const downloads = [];
+      HTMLAnchorElement.prototype.click = function(){ downloads.push({ href: this.href, name: this.download }); };
+      const origCopy = copyTextToClipboard;
+      let copiedText = '';
+      copyTextToClipboard = function(text, okMsg){ copiedText = text; showToast(okMsg || '', 1500); };
+      if (gradReadyBtn) gradReadyBtn.click();
+      const gradPosterEl = modalBoxEl.querySelector('.grad-poster');
+      const gradTitleEl = modalBoxEl.querySelector('.modal-title');
+      const gradModal = {
+        open: modalOpen, label: modalBoxEl.getAttribute('aria-label'), title: gradTitleEl ? gradTitleEl.textContent : '',
+        poster: !!gradPosterEl && gradPosterEl.src.startsWith('data:image/png;base64,'), posterLen: gradPosterEl ? gradPosterEl.src.length : 0,
+        saveBtn: !!modalBoxEl.querySelector('[data-action="save-grad"]'), shareBtn: !!modalBoxEl.querySelector('[data-action="share-grad"]'),
+      };
+      const gradUrl = graduationImageDataURL();
+      const gradShare = shareTextGraduation();
+      downloads.length = 0;
+      const saveGradBtn = modalBoxEl.querySelector('[data-action="save-grad"]');
+      if (saveGradBtn) saveGradBtn.click();
+      const gradSaved = downloads.slice();
+      const gradSaveToast = toastEl.textContent;
+      copiedText = '';
+      const shareGradBtn = modalBoxEl.querySelector('[data-action="share-grad"]');
+      if (shareGradBtn) shareGradBtn.click();
+      const gradCopied = copiedText, gradShareToast = toastEl.textContent;
+      closeModal();
+      showPostcard(0);
+      const pcModal = { open: modalOpen, saveBtn: !!modalBoxEl.querySelector('[data-action="save-pc"]'), shareBtn: !!modalBoxEl.querySelector('[data-action="share-pc"]') };
+      const pcUrl = postcardImageDataURL(0);
+      const pcShare = shareTextPostcard(0);
+      downloads.length = 0;
+      const savePcBtn = modalBoxEl.querySelector('[data-action="save-pc"]');
+      if (savePcBtn) savePcBtn.click();
+      const pcSaved = downloads.slice(), pcSaveToast = toastEl.textContent;
+      copiedText = '';
+      const sharePcBtn = modalBoxEl.querySelector('[data-action="share-pc"]');
+      if (sharePcBtn) sharePcBtn.click();
+      const pcCopied = copiedText, pcShareToast = toastEl.textContent;
+      closeModal();
+      openBottleInside('sakura'); resizeInsideCanvas();
+      copiedText = '';
+      insideShareBtnEl.click();
+      const insideShare = { exists: !!insideShareBtnEl, copied: copiedText, expected: shareTextInside('sakura'), toast: toastEl.textContent };
+      closeBottleInside();
+      HTMLAnchorElement.prototype.click = origAnchorClick2;
+      copyTextToClipboard = origCopy;
+      // 温和收口：欢迎 3 句 / 首次提示宽限 / 手札短条目
+      coachGraceUntil = 0;
+      showWelcome();
+      const welcomeBody = modalBoxEl.querySelector('.modal-body');
+      const welcomeInfo = { pCount: welcomeBody ? welcomeBody.querySelectorAll('p').length : 0, len: welcomeBody ? welcomeBody.textContent.length : 0 };
+      const wgoBtn = modalBoxEl.querySelector('[data-action="welcome-go"]');
+      if (wgoBtn) wgoBtn.click();
+      state.settings.coach = {};
+      state.dew = 1000;
+      updateCards();
+      const coachDuringGrace = coachTipEl.classList.contains('is-on');
+      coachGraceUntil = performance.now() - 1;
+      updateCards();
+      const coachAfterGrace = { on: coachTipEl.classList.contains('is-on'), tools: !!state.settings.coach.tools, text: coachTipEl.textContent };
+      coachTipEl.classList.remove('is-on'); coachTipEl.hidden = true;
+      showHelp();
+      const helpInfo = {
+        open: modalOpen, items: modalBoxEl.querySelectorAll('.hand-list li').length, notes: modalBoxEl.querySelectorAll('.modal-body > p.note').length,
+        hasRange: !!document.getElementById('musicVolRange') && !!document.getElementById('soundVolRange') && !!document.getElementById('ambVolRange'),
+      };
+      closeModal();
+      out.grad = { grad0, grad1, gradReady, gradModal, gradUrlLen: gradUrl.length, gradShare, gradSaved, gradSaveToast, gradShareToast, gradCopied, pcModal, pcUrlLen: pcUrl.length, pcShare, pcSaved, pcSaveToast, pcCopied, pcShareToast, insideShare, welcomeInfo, coachDuringGrace, coachAfterGrace, helpInfo };
       // 存档码往返
       const code = exportSaveCode();
       const decoded = decodeSaveCode(code);
@@ -419,6 +518,18 @@ async function runBrowser(){
     ok(report.newGames.timingMiss.collected === 1 && report.newGames.timingMiss.coolT > 0, 'timing miss does not score and triggers short cooldown');
     ok(report.newGames.timingDone.currentNull && report.newGames.timingDone.hidden && report.newGames.timingDone.gamesDone === 2 && report.newGames.timingDone.targets === 10 && report.newGames.timingDone.toast.includes('完成了「接露时机」'), '4 timing hits complete timing game with bonus toast');
     ok(report.newGames.memEarly.currentNull && report.newGames.memEarly.hidden && report.newGames.memEarly.toast.includes('先收下了 1 对'), 'early finish keeps memory pairs and reports unit 对');
+    ok(report.grad.grad0.status.ready === false && report.grad.grad0.host && report.grad.grad0.items === 3 && report.grad.grad0.doneItems === 0 && report.grad.grad0.btnDisabled && !report.grad.grad0.seal, 'graduation progress card starts incomplete and disabled');
+    ok(report.grad.grad0.firstInWishes && report.grad.grad0.wishesBeforeCodex, 'collection page order: graduation card -> wishes -> postcards/codex');
+    ok(report.grad.grad1.status.bottlesOwned === 5 && report.grad.grad1.status.worldsPlanted === 2 && report.grad.grad1.status.postcardsOwned === 1 && !report.grad.grad1.status.ready && report.grad.grad1.btnDisabled && !report.grad.grad1.seal, 'partial graduation progress tracks 5/9 bottles, 2/6 plants, 1/4 postcards');
+    ok(report.grad.gradReady.status.ready && report.grad.gradReady.readyClass && report.grad.gradReady.seal && !report.grad.gradReady.btnDisabled && report.grad.gradReady.btnText.includes('翻开毕业纪念页') && report.grad.gradReady.doneItems === 3, 'full collection unlocks graduation card, seal and button');
+    ok(report.grad.gradModal.open && report.grad.gradModal.label === '花园毕业纪念页' && report.grad.gradModal.title === '四季集齐 · 毕业纪念' && report.grad.gradModal.poster && report.grad.gradModal.posterLen > 5000 && report.grad.gradModal.saveBtn && report.grad.gradModal.shareBtn, 'graduation modal shows poster image + save/share buttons');
+    ok(report.grad.gradUrlLen > 5000 && report.grad.gradShare.includes('毕业啦') && report.grad.gradShare.includes('TINY TERRARIUM') && report.grad.gradShare.includes('github.io/rain/tiny-terrarium') && report.grad.gradCopied.includes('毕业啦') && report.grad.gradShareToast.includes('已复制'), 'graduation share text copies with game name, stats and URL');
+    ok(report.grad.gradSaved.length === 1 && report.grad.gradSaved[0].href.startsWith('data:image/png;base64,') && report.grad.gradSaved[0].name.includes('毕业纪念') && report.grad.gradSaved[0].name.endsWith('.png') && report.grad.gradSaveToast.includes('已保存'), 'graduation poster downloads as PNG with season filename');
+    ok(report.grad.pcModal.open && report.grad.pcModal.saveBtn && report.grad.pcModal.shareBtn && report.grad.pcUrlLen > 2000 && report.grad.pcShare.includes('春 · 樱信') && report.grad.pcShare.includes('tiny-terrarium'), 'postcard modal offers save image + copy share text');
+    ok(report.grad.pcSaved.length === 1 && report.grad.pcSaved[0].href.startsWith('data:image/png;base64,') && report.grad.pcSaved[0].name.includes('明信片') && report.grad.pcSaved[0].name.includes('春-樱信') && report.grad.pcSaveToast.includes('已保存') && report.grad.pcCopied.includes('春 · 樱信') && report.grad.pcShareToast.includes('已复制'), 'postcard saves PNG and copies unified share copy');
+    ok(report.grad.insideShare.exists && report.grad.insideShare.copied === report.grad.insideShare.expected && report.grad.insideShare.copied.includes('樱庭瓶') && report.grad.insideShare.copied.includes('tiny-terrarium') && report.grad.insideShare.toast.includes('已复制'), 'inside view share button copies bottle share text with URL');
+    ok(report.grad.welcomeInfo.pCount === 3 && report.grad.welcomeInfo.len < 190 && report.grad.helpInfo.open && report.grad.helpInfo.items === 7 && report.grad.helpInfo.notes === 3 && report.grad.helpInfo.hasRange, 'welcome trimmed to 3 lines; help split into 7 short items + 3 notes with volume sliders');
+    ok(report.grad.coachDuringGrace === false && report.grad.coachAfterGrace.on && report.grad.coachAfterGrace.tools && report.grad.coachAfterGrace.text.includes('器具页'), 'coach tips wait out grace period after welcome then fire when actionable');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
     ok(pageErrors.length === 0, 'zero runtime/console errors' + (pageErrors.length ? `: ${pageErrors.slice(0, 3).join(' | ')}` : ''));
   } finally {

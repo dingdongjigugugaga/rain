@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>瓶中花园 · TINY TERRARIUM</title>
-<meta name="description" content="一款治愈极简的放置小游戏：在玻璃钟罩里种下一座会呼吸的微缩小花园。">
+<meta name="description" content="一款治愈极简的放置小游戏：在玻璃钟罩里种下一座会呼吸的微缩小花园。种植物、请伙伴、收集主题小瓶，走进瓶子里看四季轮转，还能存一张瓶中景带走。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="瓶中花园 · TINY TERRARIUM">
+<meta property="og:description" content="一座会呼吸的玻璃钟罩微缩小花园：种植物、请伙伴、收集 9 只主题小瓶，走进瓶子里看四季轮转、逗花木、存一张瓶中景。">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#EDF2E7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23EAF0E3'/%3E%3Cpath d='M17 25c0-10 6.5-16 15-16s15 6 15 16v18a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V25Z' fill='%23F8FAF3' stroke='%235E8F6D' stroke-width='3'/%3E%3Cpath d='M32 42V29' stroke='%233D6950' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M32 33c0-5 3.6-8 8.2-8 0 4.8-3.4 8-8.2 8Z' fill='%235E8F6D'/%3E%3Cpath d='M32 37c0-4-3-6.6-7-6.6 0 4 3 6.6 7 6.6Z' fill='%2389B38E'/%3E%3Ccircle cx='32' cy='9' r='3.4' fill='%23C7A57F'/%3E%3C/svg%3E">
 <style>
 /* ============ 设计变量 ============ */
@@ -313,6 +318,48 @@ body.is-night .coach-tip{background:rgba(34,53,45,.94);border-color:rgba(160,190
   background:rgba(251,246,232,.65);color:#8B6F40;font-size:11.5px;line-height:1.6;letter-spacing:.03em;text-align:center;
 }
 .wish-postcard-hint.is-owned{border-style:solid;border-color:#E4D2AE;background:linear-gradient(135deg,#FBF3DF,#F6E7CA);color:#7E5E2E}
+/* 收藏页顶部：花园毕业进度卡（集齐 9 瓶 + 6 种世界花木 + 4 张明信片后变为可翻开的纪念页入口） */
+.grad-host{display:block}
+.grad-card{
+  position:relative;padding:12px 13px 12px;border-radius:16px;
+  border:1px solid #D8E2D3;background:linear-gradient(135deg,#F9FBF4,#EEF5E8);
+  box-shadow:0 14px 28px -24px rgba(30,65,45,.35);
+  transition:border-color .2s,background .2s,box-shadow .2s;
+}
+.grad-card.is-ready{border-color:#DCC79C;background:linear-gradient(135deg,#FCF7EA,#F3E8CC);box-shadow:0 16px 30px -22px rgba(120,90,40,.36)}
+.grad-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grad-heading{min-width:0}
+.grad-eyebrow{font-family:var(--f-label);font-size:10px;letter-spacing:.18em;color:var(--ink-3);text-transform:uppercase}
+.grad-title{font-family:var(--f-display);font-weight:700;font-size:15.5px;letter-spacing:.08em;color:var(--ink);line-height:1.4;margin-top:1px}
+.grad-card.is-ready .grad-title{color:#7A5A26}
+.grad-seal{
+  width:46px;height:46px;border-radius:50%;border:1.5px dashed #B9855A;color:#A6653F;
+  display:grid;place-items:center;text-align:center;flex:none;
+  font-family:var(--f-display);font-size:10.5px;font-weight:700;line-height:1.18;letter-spacing:.04em;
+  transform:rotate(-8deg);background:rgba(255,250,238,.65);
+}
+.grad-items{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.grad-item{font-size:10.5px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid #DCE6D6;color:var(--ink-3);letter-spacing:.03em;white-space:nowrap}
+.grad-item b{font-family:var(--f-label);font-weight:600;color:var(--ink-2)}
+.grad-item.is-done{background:#EAF4E5;border-color:#BDD6B8;color:var(--moss-deep)}
+.grad-item.is-done b{color:var(--moss-deep)}
+.grad-card.is-ready .grad-item.is-done{background:#FBF4E2;border-color:#E1CFA8;color:#7E5E2E}
+.grad-card.is-ready .grad-item.is-done b{color:#7E5E2E}
+.grad-bar{height:5px;border-radius:999px;background:rgba(170,192,166,.28);overflow:hidden;margin-top:8px}
+.grad-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8EBB92,#E2C377);transition:width .35s ease}
+.grad-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;flex-wrap:wrap}
+.grad-note{font-size:10.5px;line-height:1.55;color:var(--ink-3);letter-spacing:.02em;flex:1;min-width:140px}
+.grad-btn{
+  appearance:none;cursor:pointer;border:0;border-radius:999px;padding:7px 14px;
+  font-size:12px;font-weight:600;letter-spacing:.06em;white-space:nowrap;
+  background:linear-gradient(135deg,#B98A4E,#D2A963);color:#FFF9EC;
+  box-shadow:0 8px 16px -10px rgba(120,90,40,.65);transition:background .18s,transform .12s;
+}
+.grad-btn:hover:not(:disabled){background:linear-gradient(135deg,#A97B40,#C69B51)}
+.grad-btn:active:not(:disabled){transform:scale(.96)}
+.grad-btn:disabled{background:rgba(120,140,124,.14);color:var(--ink-3);box-shadow:none;cursor:default}
+.grad-view{margin:4px 0 12px;border-radius:18px;overflow:hidden;border:1px solid #E2D5BC;background:#F6F1E4;box-shadow:0 22px 40px -28px rgba(60,70,45,.5)}
+.grad-poster{display:block;width:100%;height:auto}
 
 /* 收藏页：心愿 + 图鉴里的季节明信片 */
 .codex-wishes{display:flex;flex-direction:column;gap:8px;padding-bottom:11px;margin-bottom:2px;border-bottom:1px dashed var(--line-2)}
@@ -780,6 +827,8 @@ body.is-night .postcard.is-locked{background:linear-gradient(140deg,rgba(40,60,5
 .inside-pill.is-water{background:rgba(226,242,246,.86);color:#2B5C68;border-color:rgba(255,255,255,.62)}
 .inside-pill.is-water:hover{background:#fff}
 .inside-pill.is-water.is-on{background:#D7EEF3;box-shadow:0 0 0 2px rgba(160,215,228,.45)}
+.inside-pill.is-share{background:rgba(250,244,226,.88);color:#7A5B2E;border-color:rgba(255,255,255,.62)}
+.inside-pill.is-share:hover{background:#fff}
 .inside-view.is-zen .inside-pill{opacity:.58}
 .inside-view.is-zen .inside-pill:hover,
 .inside-view.is-zen .inside-pill:focus-visible{opacity:1}
@@ -1106,6 +1155,7 @@ body.is-inside .toast{z-index:70}
     <button class="inside-pill is-water" id="insideWaterBtn" type="button" aria-label="给瓶子浇水，下一场三秒的瓶中细雨" title="浇水：下一场三秒的瓶中细雨，花草会精神起来">浇水</button>
     <button class="inside-pill" id="insideZenBtn" type="button" aria-pressed="false" aria-label="进入赏景模式，隐藏界面" title="赏景模式：隐藏界面，只看瓶子">赏景</button>
     <button class="inside-pill is-snap" id="insideSnapBtn" type="button" aria-label="把当前瓶内景象保存为图片" title="把当前瓶内景象保存为图片" hidden>存图</button>
+    <button class="inside-pill is-share" id="insideShareBtn" type="button" aria-label="复制当前瓶中景的分享文案" title="复制当前瓶中景的分享文案">分享</button>
   </div>
   <div class="inside-bottom">
     <div class="inside-facts" id="insideFacts"></div>
@@ -1131,6 +1181,7 @@ body.is-inside .toast{z-index:70}
    -------------------------------------------------------------------------- */
 const SAVE_KEY = 'tiny-terrarium-save-v1';
 const SAVE_BACKUP_KEY = 'tiny-terrarium-save-backup-v1';
+const SHARE_URL = 'https://dingdongjigugugaga.github.io/rain/tiny-terrarium/';
 const WINTER_NEED = 1_000_000;   // 换季所需的「本季累计露珠」
 const DAY_LENGTH = 240;          // 一个昼夜的秒数
 const MAX_PLANT_LV = 10;
@@ -6502,7 +6553,7 @@ const insideViewEl = $id('insideView'), insideCanvasEl = $id('insideCanvas');
 const insideTitleEl = $id('insideTitle'), insideSubEl = $id('insideSub'), insideFactsEl = $id('insideFacts');
 const insideActionEl = $id('insideAction');
 const insideBackEl = $id('insideBack'), insidePrevEl = $id('insidePrev'), insideNextEl = $id('insideNext');
-const insideZenBtnEl = $id('insideZenBtn'), insideSnapBtnEl = $id('insideSnapBtn'), insideWaterBtnEl = $id('insideWaterBtn');
+const insideZenBtnEl = $id('insideZenBtn'), insideSnapBtnEl = $id('insideSnapBtn'), insideWaterBtnEl = $id('insideWaterBtn'), insideShareBtnEl = $id('insideShareBtn');
 const eventExtraEl = $id('eventExtra');
 const tabBtnEls = {};
 tabsEl.querySelectorAll('.tab').forEach(btn => { tabBtnEls[btn.dataset.tab] = btn; });
@@ -6566,6 +6617,7 @@ function updateSideButtons(){
   }
 }
 let coachTimer = 0;
+let coachGraceUntil = 0;
 function showCoach(key, msg){
   if (!COACH_KEYS.includes(key) || state.settings.coach[key]) return;
   if (coachTipEl.classList.contains('is-on')) return;   // 一次只提示一条，下帧再补下一条
@@ -6583,6 +6635,7 @@ function showCoach(key, msg){
 }
 function checkCoaches(){
   if (modalOpen || offlineReport || !state.settings.welcomed) return;
+  if (performance.now() < coachGraceUntil) return;   // 关掉欢迎/离线弹窗后先安静几秒，再在真正可操作时提示
   if (!state.settings.coach.tools){
     const canTool = TOOLS.some(t => { const lv = state.tools[t.id] || 0; return lv < t.max && state.dew >= toolCost(t, lv); });
     if (canTool){ showCoach('tools', '器具页可以添置第一件小器具啦 · 露水壶、小暖灯都能帮上忙'); return; }
@@ -7234,7 +7287,8 @@ function buildWishes(){
   const si = seasonIndex();
   const pc = POSTCARDS[si];
   panelWishesEl.innerHTML =
-    `<div class="wish-head">
+    `<div class="grad-host" id="gradCardHost"></div>
+     <div class="wish-head">
        <div class="wish-title" id="wishTitle">第${state.season}季 · ${seasonName()} · 本季心愿</div>
        <p class="wish-note">这一季有 3 个小小心愿，完成后可以领取一份露珠祝福；全部完成还能把「${pc.name}」明信片收进收藏。换季时，已完成但还没领取的心愿会自动结算成露珠，未完成的心愿会重置。</p>
      </div>
@@ -7297,6 +7351,7 @@ function updateWishes(){
       : `完成全部 3 个心愿，解锁季节明信片「${pc.name}」`);
     hint.classList.toggle('is-owned', owned);
   }
+  updateGradCard();
   affordTabs.wishes = anyReady;
 }
 function claimWish(id){
@@ -7327,7 +7382,15 @@ function claimWish(id){
   updateCards();
   saveState();
 }
-/* 明信片放大查看 + 复制分享文字 */
+/* 分享闭环：统一的下载 / 复制 / 明信片图片 / 毕业纪念页 */
+function downloadDataURL(url, filename){
+  try {
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    return true;
+  } catch (e) { return false; }
+}
 function copyTextToClipboard(text, okMsg){
   const fallback = () => {
     let ok = false;
@@ -7344,11 +7407,15 @@ function copyTextToClipboard(text, okMsg){
     navigator.clipboard.writeText(text).then(() => showToast(okMsg, 2300)).catch(fallback);
   } else fallback();
 }
+function shareTextPostcard(index){
+  const pc = POSTCARDS[index];
+  if (!pc) return '';
+  return `我在《瓶中花园 · TINY TERRARIUM》收集到了季节明信片「${pc.name}」：${pc.quote} —— ${pc.from}。来养一罐慢慢长大的春天 👉 ${SHARE_URL}`;
+}
 function showPostcard(index){
   const pc = POSTCARDS[index];
   if (!pc || !(state.postcards && state.postcards[index])) return;
   const ownedPc = POSTCARDS.filter((p, i) => state.postcards && state.postcards[i]).length;
-  const shareText = `我在《瓶中花园》收集到了明信片「${pc.name}」：${pc.quote} —— ${pc.from}`;
   openModal(
     `<div class="modal-eyebrow">季节明信片 · ${ownedPc} / ${POSTCARDS.length}</div>
      <h2 class="modal-title">${pc.name}</h2>
@@ -7359,17 +7426,328 @@ function showPostcard(index){
        </div>
      </div>
      <div class="modal-body">
-       <p class="note">${state.season} 季（${seasonName()}）里，你已经收集了 ${ownedPc} / ${POSTCARDS.length} 张明信片。把喜欢的明信片分享给朋友，或者收进收藏里留作纪念。</p>
+       <p class="note">${state.season} 季（${seasonName()}）里，你已经收集了 ${ownedPc} / ${POSTCARDS.length} 张明信片。可以把它保存成一张图片，或者复制分享文案发给朋友。</p>
      </div>
      <div class="modal-actions">
        <button class="btn btn-ghost" type="button" data-action="close" data-autofocus>收好</button>
-       <button class="btn btn-primary" type="button" data-action="share-pc">复制分享文字</button>
+       <button class="btn btn-ghost" type="button" data-action="save-pc">保存图片</button>
+       <button class="btn btn-primary" type="button" data-action="share-pc">复制分享文案</button>
      </div>`,
     {
       close: closeModal,
-      'share-pc'(){ copyTextToClipboard(shareText, '分享文字已复制'); },
+      'save-pc'(){ savePostcardImage(index); },
+      'share-pc'(){ copyTextToClipboard(shareTextPostcard(index), '分享文案已复制'); },
     },
     `明信片 · ${pc.name}`
+  );
+}
+function canvasWrapLines(c, text, maxW){
+  const lines = [];
+  let line = '';
+  for (const ch of String(text)){
+    if (ch === '\n'){ if (line) lines.push(line); line = ''; continue; }
+    if (line && c.measureText(line + ch).width > maxW){ lines.push(line); line = ch; }
+    else line += ch;
+  }
+  if (line || !lines.length) lines.push(line);
+  return lines;
+}
+function drawPostcardDecor(c, pc, cx, cy, r){
+  c.save(); c.translate(cx, cy);
+  const a = pc.accent, k = pc.ink;
+  if (pc.decor === 'sakura'){
+    c.fillStyle = a;
+    for (let i = 0; i < 5; i++){ const ang = -Math.PI / 2 + i * TAU / 5; c.beginPath(); c.arc(Math.cos(ang) * r * 0.46, Math.sin(ang) * r * 0.46, r * 0.36, 0, TAU); c.fill(); }
+    c.fillStyle = '#F6D784'; c.beginPath(); c.arc(0, 0, r * 0.26, 0, TAU); c.fill();
+  } else if (pc.decor === 'wave'){
+    c.lineCap = 'round'; c.strokeStyle = a; c.lineWidth = Math.max(2, r * 0.16);
+    for (let row = 0; row < 2; row++){
+      const yy = (row - 0.25) * r * 0.5;
+      c.beginPath(); c.moveTo(-r * 0.85, yy);
+      c.bezierCurveTo(-r * 0.45, yy - r * 0.36, -r * 0.1, yy + r * 0.36, r * 0.25, yy);
+      c.bezierCurveTo(r * 0.5, yy - r * 0.28, r * 0.7, yy - r * 0.06, r * 0.85, yy);
+      c.stroke();
+    }
+    c.fillStyle = '#F8D987'; c.beginPath(); c.arc(r * 0.42, -r * 0.52, r * 0.2, 0, TAU); c.fill();
+  } else if (pc.decor === 'leaf'){
+    c.save(); c.rotate(-0.35);
+    c.fillStyle = a; c.beginPath(); c.moveTo(-r * 0.75, r * 0.55); c.bezierCurveTo(-r * 0.7, -r * 0.45, -r * 0.1, -r * 0.8, r * 0.78, -r * 0.7); c.bezierCurveTo(r * 0.82, r * 0.25, r * 0.25, r * 0.8, -r * 0.75, r * 0.55); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(1.5, r * 0.09); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-r * 0.6, r * 0.45); c.quadraticCurveTo(0, 0, r * 0.55, -r * 0.5); c.stroke();
+    c.restore();
+  } else {
+    c.strokeStyle = a; c.lineWidth = Math.max(2, r * 0.11); c.lineCap = 'round';
+    for (let i = 0; i < 3; i++){
+      c.save(); c.rotate(i * Math.PI / 3);
+      c.beginPath(); c.moveTo(0, -r * 0.82); c.lineTo(0, r * 0.82); c.stroke();
+      c.lineWidth = Math.max(1.4, r * 0.075);
+      for (const d of [-1, 1]){
+        c.beginPath(); c.moveTo(0, d * r * 0.42); c.lineTo(r * 0.2, d * r * 0.58);
+        c.moveTo(0, d * r * 0.42); c.lineTo(-r * 0.2, d * r * 0.58); c.stroke();
+      }
+      c.lineWidth = Math.max(2, r * 0.11);
+      c.restore();
+    }
+  }
+  c.restore();
+}
+function postcardImageDataURL(index){
+  const pc = POSTCARDS[index];
+  if (!pc) return '';
+  const W = 1080, H = 720;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const bg = c.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, pc.grad[0]); bg.addColorStop(1, pc.grad[1]);
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.save(); c.globalAlpha = 0.16;
+  drawPostcardDecor(c, pc, W * 0.86, H * 0.76, 180);
+  drawPostcardDecor(c, pc, W * 0.12, H * 0.2, 105);
+  c.restore();
+  c.save(); c.strokeStyle = 'rgba(255,255,255,.72)'; c.lineWidth = 3; c.setLineDash([14, 10]);
+  roundRectPath(c, 34, 34, W - 68, H - 68, 34); c.stroke(); c.restore();
+  c.fillStyle = pc.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.font = '700 64px "STKaiti","KaiTi","Songti SC","Microsoft YaHei",serif';
+  c.fillText(pc.name, 86, 150);
+  c.save(); c.globalAlpha = 0.82; c.font = '600 28px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText(pc.title, 90, 198); c.restore();
+  c.save(); c.globalAlpha = 0.85; c.fillStyle = 'rgba(255,255,255,.72)';
+  c.beginPath(); c.arc(W - 128, 132, 64, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.stroke();
+  c.restore();
+  drawPostcardDecor(c, pc, W - 128, 132, 42);
+  c.fillStyle = pc.ink;
+  c.font = '500 36px "STKaiti","KaiTi","Songti SC","Microsoft YaHei",serif';
+  const lines = canvasWrapLines(c, `“${pc.quote}”`, 880);
+  lines.forEach((ln, i) => c.fillText(ln, 90, 330 + i * 56));
+  const fromY = Math.min(H - 150, 340 + lines.length * 56 + 36);
+  c.save(); c.globalAlpha = 0.7; c.font = '500 24px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText(`—— ${pc.from}`, 92, fromY); c.restore();
+  c.save(); c.globalAlpha = 0.62; c.font = '600 20px "Avenir Next","Segoe UI","Microsoft YaHei",sans-serif';
+  c.fillText('瓶中花园 · TINY TERRARIUM', 90, H - 78);
+  c.textAlign = 'right'; c.font = '500 17px "Avenir Next","Segoe UI",sans-serif';
+  c.fillText(SHARE_URL.replace(/^https?:\/\//, ''), W - 90, H - 78);
+  c.restore();
+  return cv.toDataURL('image/png');
+}
+function savePostcardImage(index){
+  let url = '';
+  try { url = postcardImageDataURL(index); } catch (e) { url = ''; }
+  if (!url){ showToast('这张明信片没能保存，请再试一次', 2400); return; }
+  const pc = POSTCARDS[index];
+  downloadDataURL(url, `瓶中花园-明信片-${pc.name.replace(/\s*·\s*/g, '-')}.png`);
+  Sound.toggle();
+  showToast(`已保存「明信片 · ${pc.name}」· 可以在下载里找到`, 2600);
+}
+
+/* 花园毕业纪念：进度卡 + 可存图 / 可复制文案的四季相册海报 */
+function graduationStatus(){
+  const bottlesOwned = BOTTLES.filter(b => state.bottles && state.bottles[b.id]).length;
+  const worldsPlanted = WORLD_PLANTS.filter(w => ((state.worldPlants && state.worldPlants[w.id]) || 0) >= 1).length;
+  const postcardsOwned = POSTCARDS.filter((pc, i) => state.postcards && state.postcards[i]).length;
+  const ready = bottlesOwned >= BOTTLES.length && worldsPlanted >= WORLD_PLANTS.length && postcardsOwned >= POSTCARDS.length;
+  return { bottlesOwned, bottlesTotal: BOTTLES.length, worldsPlanted, worldsTotal: WORLD_PLANTS.length, postcardsOwned, postcardsTotal: POSTCARDS.length, ready };
+}
+function gradCardHTML(){
+  const g = graduationStatus();
+  const steps = [
+    ['小瓶', g.bottlesOwned, g.bottlesTotal],
+    ['瓶中花木', g.worldsPlanted, g.worldsTotal],
+    ['季节明信片', g.postcardsOwned, g.postcardsTotal],
+  ];
+  const pct = Math.round(((g.bottlesOwned / g.bottlesTotal) + (g.worldsPlanted / g.worldsTotal) + (g.postcardsOwned / g.postcardsTotal)) / 3 * 100);
+  return `<div class="grad-card${g.ready ? ' is-ready' : ''}">
+    <div class="grad-top">
+      <div class="grad-heading">
+        <div class="grad-eyebrow">花园毕业纪念</div>
+        <div class="grad-title">${g.ready ? '四季集齐 · 花园毕业啦' : '集齐四季的一页纪念'}</div>
+      </div>
+      ${g.ready ? `<span class="grad-seal" aria-label="花园毕业纪念印章">毕业<br>纪念</span>` : ''}
+    </div>
+    <div class="grad-items">${steps.map(([label, cur, total]) => `<span class="grad-item${cur >= total ? ' is-done' : ''}">${label} <b>${cur} / ${total}</b></span>`).join('')}</div>
+    <div class="grad-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <div class="grad-bottom">
+      <span class="grad-note">${g.ready ? `集齐 ${g.bottlesTotal} 只小瓶、${g.worldsTotal} 种瓶中花木与 ${g.postcardsTotal} 张季节明信片 · 可以翻开毕业纪念页，把四季存成一张图。` : `集齐全部小瓶、在瓶中种下每一种世界花木并收齐 ${g.postcardsTotal} 张季节明信片，就能翻开毕业纪念页。`}</span>
+      <button class="grad-btn" type="button" data-open-grad ${g.ready ? '' : 'disabled'}>${g.ready ? '翻开毕业纪念页' : '集齐后解锁纪念页'}</button>
+    </div>
+  </div>`;
+}
+function updateGradCard(){
+  const host = document.getElementById('gradCardHost');
+  if (!host) return;
+  const g = graduationStatus();
+  const key = `${g.bottlesOwned}:${g.worldsPlanted}:${g.postcardsOwned}:${g.ready ? 1 : 0}`;
+  if (host._k === key) return;
+  host._k = key;
+  host.innerHTML = gradCardHTML();
+}
+function shareTextGraduation(){
+  const g = graduationStatus();
+  const pals = PALS.filter(p => state.pals && state.pals[p.id]).length;
+  return `【瓶中花园 · TINY TERRARIUM】我毕业啦！在第 ${state.season} 季（${seasonName()}）集齐了 ${g.bottlesTotal} 只小瓶、${g.worldsTotal} 种瓶中花木与 ${g.postcardsTotal} 张季节明信片，累计收集 ${fmtInt(Math.floor(state.totalDew))} 颗露珠、刻下 ${fmtInt(state.rings)} 枚年轮，有 ${pals} 位小住客相伴。来养一罐慢慢长大的春天 👉 ${SHARE_URL}`;
+}
+function graduationImageDataURL(){
+  const g = graduationStatus();
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const bg = c.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#FBF8EF'); bg.addColorStop(0.55, '#F5F2E5'); bg.addColorStop(1, '#EAF0E0');
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  const glow = c.createRadialGradient(W * 0.5, 40, 20, W * 0.5, 40, 520);
+  glow.addColorStop(0, 'rgba(255,238,204,.55)'); glow.addColorStop(1, 'rgba(255,238,204,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, W, 520);
+  c.save();
+  c.strokeStyle = '#C9D6C2'; c.lineWidth = 2;
+  roundRectPath(c, 26, 26, W - 52, H - 52, 30); c.stroke();
+  c.strokeStyle = 'rgba(185,138,78,.55)'; c.lineWidth = 1.6; c.setLineDash([9, 7]);
+  roundRectPath(c, 40, 40, W - 80, H - 80, 24); c.stroke();
+  c.restore();
+  const INK = '#2C4437';
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#8B9A8D'; c.font = '600 20px "Avenir Next","Segoe UI",sans-serif';
+  c.fillText('T I N Y   T E R R A R I U M', W / 2, 106);
+  c.fillStyle = INK; c.font = '700 58px "STKaiti","KaiTi","Songti SC","Microsoft YaHei",serif';
+  c.fillText('四季集齐 · 花园毕业纪念', W / 2, 184);
+  c.fillStyle = '#70826F'; c.font = '500 23px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText(`第 ${state.season} 季（${seasonName()}） · 愿这座小花园一直替你留着一点慢慢长大的春天`, W / 2, 228);
+  const cardW = 227, cardH = 252, gap = 18, startX = (W - (cardW * 4 + gap * 3)) / 2, cardY = 274;
+  POSTCARDS.forEach((pc, i) => {
+    const x = startX + i * (cardW + gap);
+    c.save();
+    c.shadowColor = 'rgba(50,70,50,.18)'; c.shadowBlur = 18; c.shadowOffsetY = 8;
+    const gr = c.createLinearGradient(x, cardY, x + cardW, cardY + cardH);
+    gr.addColorStop(0, pc.grad[0]); gr.addColorStop(1, pc.grad[1]);
+    c.fillStyle = gr;
+    roundRectPath(c, x, cardY, cardW, cardH, 18); c.fill();
+    c.restore();
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.5;
+    roundRectPath(c, x, cardY, cardW, cardH, 18); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 1.5; c.setLineDash([6, 5]);
+    roundRectPath(c, x + 9, cardY + 9, cardW - 18, cardH - 18, 12); c.stroke();
+    c.restore();
+    c.save();
+    c.textAlign = 'left'; c.fillStyle = pc.ink;
+    c.font = '700 25px "STKaiti","KaiTi","Songti SC","serif"';
+    c.fillText(pc.name, x + 20, cardY + 50);
+    c.globalAlpha = 0.8; c.font = '500 15px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(pc.title, x + 21, cardY + 73);
+    c.globalAlpha = 0.9; c.font = '500 16.5px "PingFang SC","Microsoft YaHei",sans-serif';
+    canvasWrapLines(c, pc.quote, cardW - 42).slice(0, 3).forEach((ln, k) => c.fillText(ln, x + 21, cardY + 130 + k * 26));
+    c.globalAlpha = 0.62; c.font = '500 13px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(pc.from, x + 21, cardY + cardH - 24);
+    c.restore();
+    c.save(); c.globalAlpha = 0.88; c.fillStyle = 'rgba(255,255,255,.72)';
+    c.beginPath(); c.arc(x + cardW - 46, cardY + 46, 26, 0, TAU); c.fill(); c.restore();
+    drawPostcardDecor(c, pc, x + cardW - 46, cardY + 46, 17);
+  });
+  c.textAlign = 'center';
+  c.fillStyle = INK; c.font = '700 26px "STKaiti","KaiTi","Songti SC",serif';
+  c.fillText('桌上的小小玻璃花园', W / 2, 580);
+  const items = [{ id:'main', name:'主瓶', country:'' }, ...BOTTLES];
+  const stepX = 953 / items.length, jarBaseX = (W - stepX * (items.length - 1)) / 2, jarY = 668;
+  items.forEach((it, i) => {
+    const x = jarBaseX + i * stepX;
+    const th = INSIDE_THEMES[it.id] || INSIDE_THEMES.main;
+    const sky = th.sky ? th.sky : [th.hill || '#DDEBDD', '#C6DDC4'];
+    c.fillStyle = 'rgba(60,80,55,.12)';
+    c.beginPath(); c.ellipse(x, jarY + 58, 32, 8, 0, 0, TAU); c.fill();
+    c.save();
+    const jg = c.createLinearGradient(x - 26, jarY - 42, x + 26, jarY + 50);
+    jg.addColorStop(0, sky[0]); jg.addColorStop(1, sky[1]);
+    c.fillStyle = jg;
+    c.beginPath();
+    c.moveTo(x - 19, jarY - 36); c.quadraticCurveTo(x - 30, jarY - 24, x - 30, jarY);
+    c.quadraticCurveTo(x - 30, jarY + 44, x - 20, jarY + 50);
+    c.lineTo(x + 20, jarY + 50);
+    c.quadraticCurveTo(x + 30, jarY + 44, x + 30, jarY);
+    c.quadraticCurveTo(x + 30, jarY - 24, x + 19, jarY - 36);
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = it.id === 'main' ? '#C7A57F' : '#B9956E';
+    roundRectPath(c, x - 11, jarY - 52, 22, 15, 5); c.fill();
+    c.fillStyle = 'rgba(92,139,102,.85)';
+    c.beginPath(); c.ellipse(x, jarY + 42, 23, 7, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#4F7E5B'; c.lineWidth = 2.4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, jarY + 40); c.quadraticCurveTo(x + 2, jarY + 18, x + (i % 2 ? -5 : 5), jarY + 2); c.stroke();
+    c.fillStyle = it.id === 'main' ? '#7FB988' : (it.soft || '#9CC7A6');
+    for (const [dx, dy, rr] of [[-8, 16, 7], [8, 22, 6], [0, 2, 8]]){
+      c.beginPath(); c.arc(x + dx, jarY + dy, rr, 0, TAU); c.fill();
+    }
+    c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2.4;
+    c.beginPath(); c.arc(x - 10, jarY - 4, 17, Math.PI * 0.72, Math.PI * 1.18); c.stroke();
+    c.restore();
+    c.fillStyle = '#54675A'; c.font = '600 13px "PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(it.name, x, jarY + 76);
+    if (it.country){
+      c.fillStyle = '#93A193'; c.font = '500 11px "PingFang SC","Microsoft YaHei",sans-serif';
+      c.fillText(it.country, x, jarY + 94);
+    }
+  });
+  const pals = PALS.filter(p => state.pals && state.pals[p.id]).length;
+  const stats = [
+    ['累计露珠', fmtInt(Math.floor(state.totalDew))],
+    ['年轮', `${fmtInt(state.rings)} 枚`],
+    ['小住客', `${pals} / ${PALS.length} 位`],
+    ['走过季节', `第 ${state.season} 季`],
+  ];
+  const sw = 224, sgap = 16, sx0 = (W - (sw * 4 + sgap * 3)) / 2, sy = 820, sh = 122;
+  stats.forEach(([label, val], i) => {
+    const x = sx0 + i * (sw + sgap);
+    c.fillStyle = 'rgba(255,255,255,.72)';
+    roundRectPath(c, x, sy, sw, sh, 18); c.fill();
+    c.strokeStyle = '#DCE5D6'; c.lineWidth = 1.4; c.stroke();
+    c.fillStyle = '#8C9B8E'; c.font = '600 15px "Avenir Next","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+    c.fillText(label, x + sw / 2, sy + 38);
+    c.fillStyle = INK; c.font = '700 29px "STKaiti","KaiTi","Georgia","serif"';
+    c.fillText(val, x + sw / 2, sy + 86);
+  });
+  c.fillStyle = '#5C705F'; c.font = '500 25px "STKaiti","KaiTi","Songti SC",serif';
+  c.fillText('“ 露珠慢慢凝，花木慢慢长，四季都值得被收进瓶子里。 ”', W / 2, 1052);
+  c.fillStyle = '#93A193'; c.font = '500 16px "PingFang SC","Microsoft YaHei",sans-serif';
+  c.fillText(`集齐 ${g.bottlesTotal} 只小瓶 · ${g.worldsTotal} 种瓶中花木 · ${g.postcardsTotal} 张季节明信片`, W / 2, 1090);
+  c.save(); c.translate(W - 168, 1150); c.rotate(-0.14);
+  c.strokeStyle = '#B66B52'; c.lineWidth = 3.5; c.beginPath(); c.arc(0, 0, 62, 0, TAU); c.stroke();
+  c.strokeStyle = 'rgba(182,107,82,.7)'; c.lineWidth = 1.6; c.setLineDash([4, 3]); c.beginPath(); c.arc(0, 0, 52, 0, TAU); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#B66B52'; c.font = '700 23px "STKaiti","KaiTi","Songti SC",serif';
+  c.fillText('毕业', 0, -6); c.fillText('纪念', 0, 24);
+  c.restore();
+  c.fillStyle = '#9AA79A'; c.font = '500 16px "Avenir Next","Segoe UI","PingFang SC",sans-serif';
+  c.fillText(`瓶中花园 · TINY TERRARIUM   ·   ${SHARE_URL.replace(/^https?:\/\//, '')}`, W / 2, H - 66);
+  return cv.toDataURL('image/png');
+}
+function saveGraduationImage(){
+  if (!graduationStatus().ready) return;
+  let url = '';
+  try { url = graduationImageDataURL(); } catch (e) { url = ''; }
+  if (!url){ showToast('纪念图没能保存，请再试一次', 2400); return; }
+  downloadDataURL(url, `瓶中花园-毕业纪念-第${state.season}季.png`);
+  Sound.toggle();
+  showToast('毕业纪念图已保存 · 可以在下载里找到', 2500);
+}
+function showGraduation(){
+  if (!graduationStatus().ready) return;
+  let url = '';
+  try { url = graduationImageDataURL(); } catch (e) { url = ''; }
+  openModal(
+    `<div class="modal-eyebrow">花园毕业纪念</div>
+     <h2 class="modal-title">四季集齐 · 毕业纪念</h2>
+     <div class="grad-view">${url ? `<img class="grad-poster" src="${url}" alt="瓶中花园毕业纪念海报">` : '<p class="note">纪念图暂时没能绘制出来，请稍后再试。</p>'}</div>
+     <div class="modal-body">
+       <p class="note">这张毕业纪念图已经为你画好：四季明信片、桌上的小瓶与一路走来的小小数字都在里面。可以保存图片，也可以复制分享文案配图发出去。花园不会重置，随时继续照料。</p>
+     </div>
+     <div class="modal-actions">
+       <button class="btn btn-ghost" type="button" data-action="close">收好</button>
+       <button class="btn btn-ghost" type="button" data-action="save-grad">保存纪念图</button>
+       <button class="btn btn-primary" type="button" data-action="share-grad" data-autofocus>复制分享文案</button>
+     </div>`,
+    {
+      close: closeModal,
+      'save-grad'(){ saveGraduationImage(); },
+      'share-grad'(){ copyTextToClipboard(shareTextGraduation(), '分享文案已复制'); },
+    },
+    '花园毕业纪念页'
   );
 }
 
@@ -7639,13 +8017,23 @@ function saveInsideSnapshot(){
   try { url = insideSnapshotDataURL(); } catch (e) { url = ''; }
   if (!url){ showToast('这张瓶中景没能保存，请再试一次', 2400); return; }
   const name = insideId === 'main' ? '瓶中花园-主瓶' : `瓶中花园-${BOTTLE_BY_ID[insideId].name}`;
-  try {
-    const a = document.createElement('a');
-    a.href = url; a.download = `${name}.png`;
-    document.body.appendChild(a); a.click(); a.remove();
-  } catch (e) {}
+  downloadDataURL(url, `${name}.png`);
   Sound.toggle();
-  showToast(`已保存「${name}」· 可以在下载里找到`, 2600);
+  showToast(`已保存「${name}」· 点右侧「分享」可复制配文`, 2800);
+}
+function shareTextInside(id){
+  const b = BOTTLE_BY_ID[id];
+  const seasonPart = `第 ${state.season} 季（${seasonName()}）`;
+  const subject = id === 'main' ? '主瓶「瓶中花园」' : `「${b.name}」${b.country ? ' · ' + b.country : ''}`;
+  const extra = id === 'main'
+    ? `已种下 ${PLANTS.filter(p => (state.plants[p.id] || 0) > 0).length} 种植物`
+    : `${b.flavor}`;
+  return `我在《瓶中花园 · TINY TERRARIUM》${seasonPart}的${subject}里存下一帧瓶中景：${extra}。来养一罐慢慢长大的春天 👉 ${SHARE_URL}`;
+}
+function shareInsideText(){
+  if (!insideOpen) return;
+  // 先唤醒音频/手势，再复制文案（与存图一起组成分享闭环）
+  copyTextToClipboard(shareTextInside(insideId), '分享文案已复制 · 可以配着存图一起发');
 }
 /* —— 瓶内浇水（三秒细雨薄雾，纯观赏）与隐藏小彩蛋（固定位置点必回应） —— */
 function insideFloraMetrics(W, H){
@@ -9085,6 +9473,7 @@ function finishWelcome(){
   state.settings.welcomed = true;
   saveState();
   closeModal();
+  coachGraceUntil = performance.now() + 3000;
   if (offlineReport) setTimeout(showOfflineModal, 380);
 }
 
@@ -9093,9 +9482,9 @@ function showWelcome(){
     `<div class="modal-eyebrow">瓶中花园 · TINY TERRARIUM</div>
      <h2 class="modal-title">一罐慢慢长大的春天</h2>
      <div class="modal-body">
-       <p>晨雾散开，玻璃钟罩里凝出了第一颗露珠。</p>
-       <p><b>露珠不用亲手去摘</b>，它们会自己滑进右边的罐子；请几位小助手来，还能把花园照料得更热闹。就算你走开一会儿，花园也会在背后悄悄生长。</p>
-       <p class="note">不用赶时间。先种一株三叶草，再请小蚂蚁勤勤来帮忙，慢慢攒露珠往桌上添新的小玻璃瓶；舞台左侧的「信箱」和「园艺台」想看再看，不会催你。等一场雨，或者等一场雪。</p>
+       <p>晨雾散开，玻璃钟罩里凝出了第一颗露珠——<b>露珠不用亲手摘</b>，它们会自己滑进右边的小罐子。</p>
+       <p>种几株喜欢的花草，请小住客来帮忙，慢慢往桌上添置主题小玻璃瓶；点开瓶子还能走进去看实景、浇水、逗逗藏起来的小家伙。</p>
+       <p class="note">不用赶时间。左侧的信箱和园艺台想看再看，等一场雨，或者等一场雪。</p>
      </div>
      <div class="modal-actions">
        <button class="btn btn-primary" type="button" data-action="welcome-go" data-autofocus>开始照料</button>
@@ -9112,6 +9501,7 @@ function showOfflineModal(){
   const r = offlineReport;
   if (!r) return;
   offlineReport = null;
+  coachGraceUntil = performance.now() + 2200;
   const pct = Math.round(r.eff * 100);
   const jarMaxed = (state.tools.jar || 0) >= TOOL_BY_ID.jar.max;
   let capTip;
@@ -9160,15 +9550,18 @@ function showHelp(){
      <h2 class="modal-title">怎么照料这座小花园</h2>
      <div class="modal-body">
        <ul class="hand-list">
-         <li><span class="no">1</span><span><b>露珠不用亲手摘。</b>植物会慢慢凝出露珠漂在瓶中；露珠每 ${GATHER_BASE} 秒会自然滑落一颗进罐子，不用担心它会蒸发。请来${collectors}这样的收集助手，还能收得更勤快。</span></li>
-         <li><span class="no">2</span><span><b>种下植物。</b>植物越多、等级越高，露珠长得越快；每种植物最高 ${MAX_PLANT_LV} 级，每升一级单株产量 ×${PLANT_GROWTH}，升级花费增长更平缓，越升越有奔头。</span></li>
-         <li><span class="no">3</span><span><b>添置器具与瓶子。</b>露水壶让每颗露珠更值钱，小暖灯提高总产量，松土铲让种植与升级更便宜，大玻璃瓶留住更多离线时光，雾化石让露珠凝得更快、存得更多。累计露珠达标并攒够露珠后，可在「瓶子」页往桌上添置主题小玻璃瓶，每只都会提升全园产量；其中${worldNote}。点击瓶子（或主瓶）能<b>进入瓶子里</b>看实景、轻点花木会洒落花瓣并轻轻摇晃（主瓶还会标出植物名字与等级），点右侧「浇水」会下一场约 3 秒的瓶中细雨薄雾（纯观赏），花木间还藏着可点出来的小彩蛋；点「赏景」可隐藏界面沉浸欣赏，在赏景模式里还能点「存图」把当前瓶中景保存成图片；用 ‹ › 或 ← → 切换瓶子，异国瓶还会自动换成对应国家的特色背景音乐，并在瓶内直接<b>栽种 / 升级 / 唤醒</b>瓶中花木。</span></li>
-         <li><span class="no">4</span><span><b>邀请伙伴。</b>${palCount}位小住客各有各的本领：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾会帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
-         <li><span class="no">5</span><span><b>看天气过日子。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。小雨时露珠凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风时产量 ×${WEATHER.breeze}；晴朗时产量 ×${WEATHER.sunny}。小蜜蜂喜欢晴天（额外 +${fmtPct(PAL_BONUS.bee)}），小蝴蝶偏爱微风（额外 +${fmtPct(PAL_BONUS.butterfly)}），青苔蛙在雨天最开心（额外 +${fmtPct(PAL_BONUS.frog)}），萤火虫在夜里发光（额外 +${fmtPct(PAL_BONUS.firefly)}）。</span></li>
-         <li><span class="no">6</span><span><b>换季与年轮。</b>本季累计 ${fmtInt(WINTER_NEED)} 露珠后，可以让花园换季（第 1 季是春，之后依次 夏 / 秋 / 冬 循环，天空、光影和瓶内景色也会跟着换季）。换季时你会得到永久生效的年轮（每枚产量 +${fmtPct(RING_BASE)}，有小鹿茸茸时 +${fmtPct(ringWithDeer)}；首次换季额外再赠 1 枚）。下一季主瓶植物、器具与露珠从头开始，世界植物等级保留但会休眠——进入对应异国瓶点「唤醒」（该植物价格的 ${Math.round(WAKE_RATIO * 100)}% 露珠）就能当季继续生长；伙伴、瓶子、图鉴、年轮和设置都会留下。</span></li>
+         <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤。露珠不会蒸发。</span></li>
+         <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多。</span></li>
+         <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量；瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。</span></li>
+         <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国瓶会自动切换对应国家音乐，底部可直接栽种 / 升级 / 唤醒。</span></li>
+         <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
+         <li><span class="no">6</span><span><b>天气与昼夜。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。小雨时凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风产量 ×${WEATHER.breeze}；晴朗 ×${WEATHER.sunny}。小蜜蜂喜晴（+${fmtPct(PAL_BONUS.bee)}）、小蝴蝶喜风（+${fmtPct(PAL_BONUS.butterfly)}）、青苔蛙喜雨（+${fmtPct(PAL_BONUS.frog)}）、萤火虫夜亮（+${fmtPct(PAL_BONUS.firefly)}）。</span></li>
+         <li><span class="no">7</span><span><b>换季与年轮。</b>本季累计 ${fmtInt(WINTER_NEED)} 露珠后可换季（春夏秋冬轮转，景色一起换）。换季得永久年轮：每枚产量 +${fmtPct(RING_BASE)}，有小鹿时 +${fmtPct(ringWithDeer)}，首次换季额外 +1 枚。新季主瓶植物、器具与露珠从头开始；世界植物保留等级但休眠（唤醒花该植物价格的 ${Math.round(WAKE_RATIO * 100)}% 露珠）；伙伴、瓶子、图鉴、年轮和设置都会留下。</span></li>
        </ul>
        <div class="rule"></div>
-       <p class="note">离开时花园按常驻产量结算离线露珠：基础留存 ${OFFLINE.baseHours} 小时、效率 ${fmtPct(OFFLINE.baseEff)}，小刺猬栗子（+${fmtPct(PAL_BONUS.hedgehog)}）、小松鼠囤囤（+${fmtPct(PAL_BONUS.squirrelEff)} 与 +${PAL_BONUS.squirrelHours} 小时）和大玻璃瓶能进一步提升。<b>信箱</b>会慢慢收到来信（最多 ${MAILBOX_MAX} 封、不过期、不弹窗），点开可选四叶草祝福、路过的小蜗牛或露水丰沛：立刻拿约 20 秒收益，或换 ${BUFF_DURATION} 秒的全园产量 / 露珠加成。<b>园艺台</b>是主动小游戏（最多 ${MAX_GAME_CHARGES} 次充能、每 ${GAME_RECOVERY_MINUTES()} 分钟恢复 1 次）：采露时刻、流星雨、接雨滴、追蒲公英、花叶配对、接露时机，完整通关都约等于 45–54 秒常驻收益，随时可以点「先收下」提前结束并保留已得露珠。「收藏」页集中了本季心愿、季节明信片与植物/伙伴图鉴：完成心愿可领露珠，全部完成解锁当季明信片（点明信片可放大并复制分享文字）；换季时已完成但还没领取的心愿会自动结算成露珠，未完成的心愿会重置。进度自动保存在这台设备上，并保留一份最近的有效备份。若开着声音，还会播放很轻的环境音：雨天是细雨沙沙，微风是风声与偶尔的鸟鸣，晴天有零星鸟叫，夜晚有虫鸣（可在下方单独调节环境音量或拖到 0 关闭）。</p>
+       <p class="note"><b>离线与存档：</b>离开时按常驻产量结算（基础 ${OFFLINE.baseHours} 小时 · 效率 ${fmtPct(OFFLINE.baseEff)}；小刺猬 +${fmtPct(PAL_BONUS.hedgehog)}、小松鼠 +${fmtPct(PAL_BONUS.squirrelEff)} 与 +${PAL_BONUS.squirrelHours} 小时、大玻璃瓶可再提升）。进度自动保存在本机，并保留一份最近有效备份，可在下方导出 / 导入存档码。</p>
+       <p class="note"><b>信箱与园艺台：</b>信箱最多 ${MAILBOX_MAX} 封、不过期、不弹窗，来信可换约 20 秒收益或 ${BUFF_DURATION} 秒祝福。园艺台最多 ${MAX_GAME_CHARGES} 次充能、每 ${GAME_RECOVERY_MINUTES()} 分钟恢复 1 次，共 6 种小游戏（采露时刻、流星雨、接雨滴、追蒲公英、花叶配对、接露时机），完整通关约 45–54 秒常驻收益，随时可点「先收下」保留已得。</p>
+       <p class="note"><b>收藏与声音：</b>「收藏」页从上到下是花园毕业进度、本季心愿、季节明信片与图鉴；集齐全部小瓶、每种世界花木与 4 张季节明信片后，可翻开毕业纪念页并保存纪念图或复制分享文案。若开着声音，还会有随天气昼夜变化的环境音（细雨、微风与鸟鸣、夜晚虫鸣），可在下方分别调节三路音量或拖到 0 关闭。</p>
        <div class="help-tools">
          <label class="vol-row"><span>音乐音量</span><input type="range" id="musicVolRange" min="0" max="100" step="1" value="${musicPct}" aria-label="音乐音量"><b id="musicVolVal">${musicPct}%</b></label>
          <label class="vol-row"><span>音效音量</span><input type="range" id="soundVolRange" min="0" max="100" step="1" value="${soundPct}" aria-label="音效音量"><b id="soundVolVal">${soundPct}%</b></label>
@@ -9422,6 +9815,7 @@ function bindUI(){
   insideZenBtnEl.addEventListener('click', toggleInsideZen);
   insideSnapBtnEl.addEventListener('click', saveInsideSnapshot);
   insideWaterBtnEl.addEventListener('click', startInsideWater);
+  insideShareBtnEl.addEventListener('click', () => { if (insideOpen) Sound.wake(); shareInsideText(); });
   insideCanvasEl.addEventListener('pointermove', (e) => {
     if (!insideOpen) return;
     const r = insideCanvasEl.getBoundingClientRect();
@@ -9435,8 +9829,15 @@ function bindUI(){
     handleInsideTap(e.clientX - r.left, e.clientY - r.top);
   });
 
-  // 心愿领取与明信片放大查看
+  // 心愿领取、毕业纪念页入口与明信片放大查看
   panelWishesEl.addEventListener('click', (e) => {
+    const gradBtn = e.target.closest('[data-open-grad]');
+    if (gradBtn){
+      if (gradBtn.disabled) return;
+      Sound.wake();
+      showGraduation();
+      return;
+    }
     const btn = e.target.closest('[data-claim-wish]');
     if (!btn || btn.disabled) return;
     Sound.wake();

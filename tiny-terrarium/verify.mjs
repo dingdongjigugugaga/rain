@@ -37,6 +37,8 @@ ok(/data-tab="codex">收藏</.test(html), 'codex tab renamed 收藏');
 ok(/id="codexWishes"/.test(html) && /id="codexBody"/.test(html), 'wishes + codex live inside collection panel');
 ok(/id:'lotus'/.test(html) && /w_lotus/.test(html), 'lotus bottle & world plant present');
 ok(/ambVol/.test(html) && /id="ambVolRange"/.test(html), 'ambience volume & slider present');
+ok(/id="insideZenBtn"/.test(html) && /id="insideSnapBtn"/.test(html), 'inside zen toggle & snapshot button present');
+ok(/function insideSnapshotDataURL\(/.test(html) && /const INSIDE_BURST = \{/.test(html), 'inside tap bursts & snapshot helper present');
 ok(!/function spawnEvent\(/.test(html), 'legacy auto-popup spawnEvent removed');
 
 function findBrowser(){
@@ -213,6 +215,47 @@ async function runBrowser(){
       openBottleInside('lotus');
       out.lotusTheme = { id: insideId, title: insideTitleEl.textContent, theme: Sound.musicInfo().theme, label: Sound.musicInfo().themeLabel };
       closeBottleInside();
+      // 瓶内触碰互动（花瓣 / 轻晃 / 名字标签）+ 赏景模式 + 存图
+      state.plants = { moss: 1, clover: 3, fern: 2, lily: 4 };
+      state.season = 1; state.worldAwake = state.worldAwake || {};
+      openBottleInside('main'); resizeInsideCanvas();
+      insidePar.x = insidePar.tx = 0; insidePar.y = insidePar.ty = 0;
+      const mClover = insideMainPlantMetrics(PLANT_BY_ID.clover, insideW, insideH, insideH * 0.80, 0, 0);
+      const rectI = insideCanvasEl.getBoundingClientRect();
+      const tapX = mClover.x, tapY = mClover.y - 30 * mClover.sc;
+      const tapsBefore = state.seasonStats.insideTaps;
+      insideCanvasEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectI.left + tapX, clientY: rectI.top + tapY, bubbles: true }));
+      const bitsAfterTap = insideBits.length, labelsAfterTap = insideLabels.map((l) => l.text);
+      const swaySample = insideTapPulse[0] ? insideSwayOffset(insideTapPulse[0].born + 0.08) : 0;
+      let fxErr = '';
+      try {
+        const nowT = performance.now() / 1000;
+        insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+        for (let k = 0; k < 8; k++) drawInsideFx(insideCtx, nowT + 0.12 * k);
+      } catch (e) { fxErr = e.message; }
+      out.touch = {
+        ripple: insideFx.length, bits: bitsAfterTap, pulses: insideTapPulse.length,
+        labels: labelsAfterTap, tapsDelta: state.seasonStats.insideTaps - tapsBefore,
+        sway: +swaySample.toFixed(2), fxErr,
+      };
+      insideZenBtnEl.click();
+      const zenOn = { zen: insideZen, cls: insideViewEl.classList.contains('is-zen'), label: insideZenBtnEl.textContent, snapVisible: !insideSnapBtnEl.hidden, pressed: insideZenBtnEl.getAttribute('aria-pressed') };
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const zenOff = { zen: insideZen, cls: insideViewEl.classList.contains('is-zen'), open: insideOpen, label: insideZenBtnEl.textContent, snapHidden: insideSnapBtnEl.hidden };
+      let snapUrl = '';
+      try { snapUrl = insideSnapshotDataURL(); } catch (e) {}
+      const origAnchorClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function(){};
+      insideZenBtnEl.click();
+      insideSnapBtnEl.click();
+      HTMLAnchorElement.prototype.click = origAnchorClick;
+      out.zen = { ...zenOn, off: zenOff, snapPng: snapUrl.startsWith('data:image/png;base64,'), snapLen: snapUrl.length, snapToast: toastEl.textContent };
+      state.worldPlants.w_sakura = 2; state.worldAwake.w_sakura = true;
+      openBottleInside('sakura'); resizeInsideCanvas();
+      insideLabels.length = 0; insideBits.length = 0;
+      handleInsideTap(insideW / 2, insideH * 0.62);
+      out.bottleTap = { label: insideLabels.map((l) => l.text), bits: insideBits.length };
+      closeBottleInside();
       // 存档码往返
       const code = exportSaveCode();
       const decoded = decodeSaveCode(code);
@@ -237,6 +280,11 @@ async function runBrowser(){
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');
     ok(report.insideErrs.length === 0, 'all bottle inside scenes render without error');
     ok(report.lotusTheme.id === 'lotus' && report.lotusTheme.title === '莲池瓶' && report.lotusTheme.theme === 'in' && report.lotusTheme.label === '天竺莲谣', 'lotus inside scene uses 天竺莲谣 theme');
+    ok(report.touch.ripple >= 1 && report.touch.bits >= 6 && report.touch.pulses >= 1 && report.touch.labels.includes('三叶草 · Lv.3') && report.touch.tapsDelta === 1 && report.touch.sway !== 0 && !report.touch.fxErr, 'inside tap bursts petals, sways flora and labels plant + level');
+    ok(report.zen.zen && report.zen.cls && report.zen.label === '退出' && report.zen.snapVisible && report.zen.pressed === 'true', 'zen mode toggles chrome off and reveals snapshot button');
+    ok(!report.zen.off.zen && !report.zen.off.cls && report.zen.off.open && report.zen.off.label === '赏景' && report.zen.off.snapHidden, 'Esc exits zen mode before closing the bottle');
+    ok(report.zen.snapPng && report.zen.snapLen > 2000 && report.zen.snapToast.includes('已保存'), 'snapshot exports PNG data URL and toasts');
+    ok(report.bottleTap.label.includes('樱花 · Lv.2') && report.bottleTap.bits >= 6, 'exotic bottle tap labels world plant and spawns particles');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
     ok(pageErrors.length === 0, 'zero runtime/console errors' + (pageErrors.length ? `: ${pageErrors.slice(0, 3).join(' | ')}` : ''));
   } finally {

@@ -677,6 +677,7 @@ body.is-night .postcard.is-locked{background:linear-gradient(140deg,rgba(40,60,5
   position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;
   display:flex;align-items:flex-start;gap:10px;padding:16px 18px 30px;
   background:linear-gradient(180deg,rgba(12,28,22,.42),rgba(12,28,22,.18) 48%,rgba(12,28,22,0));
+  transition:opacity .42s ease,transform .42s ease,visibility 0s linear 0s;
 }
 .inside-back,.inside-arrow{
   pointer-events:auto;appearance:none;cursor:pointer;
@@ -696,7 +697,37 @@ body.is-night .postcard.is-locked{background:linear-gradient(140deg,rgba(40,60,5
   position:absolute;left:0;right:0;bottom:0;z-index:2;pointer-events:none;
   display:flex;flex-direction:column;align-items:center;gap:7px;padding:16px 16px 18px;
   background:linear-gradient(180deg,rgba(10,24,20,0),rgba(10,24,20,.62) 42%);
+  transition:opacity .42s ease,transform .42s ease,visibility 0s linear 0s;
 }
+.inside-view.is-zen .inside-top,
+.inside-view.is-zen .inside-bottom{
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .42s ease,transform .42s ease,visibility 0s linear .42s;
+}
+.inside-view.is-zen .inside-top{transform:translateY(-16px)}
+.inside-view.is-zen .inside-bottom{transform:translateY(18px)}
+.inside-side{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:3;
+  display:flex;flex-direction:column;align-items:center;gap:9px;
+}
+.inside-pill{
+  pointer-events:auto;appearance:none;cursor:pointer;
+  writing-mode:vertical-rl;text-orientation:upright;
+  letter-spacing:.26em;padding:12px 7px 10px 9px;
+  border-radius:999px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(20,38,32,.42);color:#F4F8EE;font-size:12px;line-height:1.1;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:background .2s,opacity .3s,transform .12s;
+  white-space:nowrap;
+}
+.inside-pill:hover{background:rgba(20,38,32,.68)}
+.inside-pill:active{transform:scale(.95)}
+.inside-pill[hidden]{display:none !important}
+.inside-pill.is-snap{background:rgba(250,252,245,.86);color:var(--moss-deep);border-color:rgba(255,255,255,.6)}
+.inside-pill.is-snap:hover{background:#fff}
+.inside-view.is-zen .inside-pill{opacity:.58}
+.inside-view.is-zen .inside-pill:hover,
+.inside-view.is-zen .inside-pill:focus-visible{opacity:1}
 .inside-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 7px;max-width:100%}
 .inside-facts span{
   padding:4px 11px;border-radius:999px;
@@ -737,6 +768,8 @@ body.is-inside .toast{z-index:70}
   .inside-action .ia-info{font-size:10.5px;padding:3px 9px}
   .inside-action .ia-btn{padding:6px 12px;font-size:11.5px}
   .inside-hint{font-size:10.5px}
+  .inside-side{right:10px;gap:7px}
+  .inside-pill{font-size:11px;padding:10px 6px 8px 8px}
 }
 
 /* 点开小瓶后的瓶内景象预览（旧样式保留兼容） */
@@ -1010,10 +1043,14 @@ body.is-inside .toast{z-index:70}
       <button class="inside-arrow" id="insideNext" type="button" aria-label="下一只瓶子">›</button>
     </div>
   </div>
+  <div class="inside-side">
+    <button class="inside-pill" id="insideZenBtn" type="button" aria-pressed="false" aria-label="进入赏景模式，隐藏界面" title="赏景模式：隐藏界面，只看瓶子">赏景</button>
+    <button class="inside-pill is-snap" id="insideSnapBtn" type="button" aria-label="把当前瓶内景象保存为图片" title="把当前瓶内景象保存为图片" hidden>存图</button>
+  </div>
   <div class="inside-bottom">
     <div class="inside-facts" id="insideFacts"></div>
     <div class="inside-action" id="insideAction" hidden></div>
-    <div class="inside-hint">点瓶内画面荡起露光 · ‹ › 切换瓶子 · Esc 返回桌面</div>
+    <div class="inside-hint">点花木洒落花瓣 · 赏景隐藏界面并存图 · ‹ › 换瓶 · Esc 返回</div>
   </div>
 </div>
 
@@ -6197,6 +6234,7 @@ const insideViewEl = $id('insideView'), insideCanvasEl = $id('insideCanvas');
 const insideTitleEl = $id('insideTitle'), insideSubEl = $id('insideSub'), insideFactsEl = $id('insideFacts');
 const insideActionEl = $id('insideAction');
 const insideBackEl = $id('insideBack'), insidePrevEl = $id('insidePrev'), insideNextEl = $id('insideNext');
+const insideZenBtnEl = $id('insideZenBtn'), insideSnapBtnEl = $id('insideSnapBtn');
 const tabBtnEls = {};
 tabsEl.querySelectorAll('.tab').forEach(btn => { tabBtnEls[btn.dataset.tab] = btn; });
 
@@ -7203,8 +7241,31 @@ const BOTTLE_THEME_LABELS = { default:'花园晨曲', jp:'和风小调', nl:'荷
 function bottleThemeId(b){ return (b && b.flag) || 'default'; }
 function bottleThemeLabel(b){ return BOTTLE_THEME_LABELS[bottleThemeId(b)] || BOTTLE_THEME_LABELS.default; }
 let insideRaf = 0, insideDPR = 1, insideW = 0, insideH = 0;
+let insideZen = false;
 let insidePar = { x: 0, y: 0, tx: 0, ty: 0 };
 let insideFx = [];
+let insideBits = [];       // 触碰花木时飘落的花瓣 / 叶片 / 光点 / 小露珠
+let insideTapPulse = [];   // 触碰后的花木轻晃脉冲
+let insideLabels = [];     // 点击植物时浮起的名字与状态标签
+// 每只瓶子的专属飘落物配色与形状
+const INSIDE_BURST = {
+  main:     { cols:['#F7F0E7','#F8CEDB','#DDEEDD','#EAF4D8'], shapes:['petal','leaf','spark'] },
+  orb:      { cols:['#8FBD87','#7CAE7B','#D6EEC4','#FBF6EA'], shapes:['leaf','leaf','petal'] },
+  dune:     { cols:['#F4D58B','#E2B8A8','#D4BF86','#FBF1E3'], shapes:['petal','spark'] },
+  star:     { cols:['#FFF3C4','#B8E4D4','#F6E38A','#D2F4EC'], shapes:['spark','spark','drop'] },
+  sakura:   { cols:['#F8CEDB','#F2AEC0','#FCEAF0','#FBDDE6'], shapes:['petal','petal','spark'] },
+  tulip:    { cols:['#E96B62','#F4C25D','#F29AA2','#F6E7B8'], shapes:['petal'] },
+  lavender: { cols:['#B29CDB','#9A84C9','#7B63AE','#E3D6F5'], shapes:['petal','spark'] },
+  lotus:    { cols:['#F8CEDB','#FFF4F0','#F5A9BC','#FCE3E9'], shapes:['petal','petal','drop'] },
+  cactus:   { cols:['#F4BE5B','#F0A24E','#F8C3D0','#F7E7C0'], shapes:['petal','spark'] },
+  bamboo:   { cols:['#93C69A','#7FB988','#F4A9BC','#F8C3D0'], shapes:['leaf','petal'] },
+};
+const INSIDE_SEASON_BURST = [
+  ['#F8CEDB','#F2AEC0','#FCEAF0','#DDEEDD','#FFF3C4'], // 春
+  ['#93C69A','#F4C25D','#F8CEDB','#EAF4D8','#FFF3C4'], // 夏
+  ['#E8B45A','#D98A46','#F2D187','#F7E7C0','#DDEEDD'], // 秋
+  ['#FFFFFF','#E6F0F5','#DCE9F2','#F7FAFC','#EAF4D8'], // 冬
+];
 const insideCtx = insideCanvasEl.getContext('2d');
 const INSIDE_THEMES = {
   main:   { sky:null,                    hill:'#B7D2BC', ground:['#8E6B4F','#6F543E'], glow:'rgba(255,248,214,.5)' },
@@ -7241,7 +7302,8 @@ function openBottleInside(id){
   Sound.wake();
   Sound.setTheme(entry.main ? 'default' : (entry.flag || 'default'));
   insidePar.x = insidePar.tx = 0; insidePar.y = insidePar.ty = 0;
-  insideFx = [];
+  insideFx = []; insideBits = []; insideTapPulse = []; insideLabels = [];
+  setInsideZen(false);
   resizeInsideCanvas();
   updateInsideChrome();
   if (!insideRaf) insideRaf = requestAnimationFrame(insideFrame);
@@ -7252,12 +7314,52 @@ function closeBottleInside(){
   insideOpen = false;
   insideId = null;
   if (insideRaf){ cancelAnimationFrame(insideRaf); insideRaf = 0; }
+  setInsideZen(false);
   insideViewEl.hidden = true;
   document.body.classList.remove('is-inside');
   Sound.setTheme('default');
-  insideFx = [];
+  insideFx = []; insideBits = []; insideTapPulse = []; insideLabels = [];
 }
 function stopBottlePreview(){ closeBottleInside(); }
+function setInsideZen(on, announce){
+  const next = !!on;
+  insideZen = next;
+  insideViewEl.classList.toggle('is-zen', next);
+  setText(insideZenBtnEl, next ? '退出' : '赏景');
+  insideZenBtnEl.setAttribute('aria-pressed', next ? 'true' : 'false');
+  const label = next ? '退出赏景模式，恢复界面' : '赏景模式：隐藏界面，只看瓶子';
+  if (insideZenBtnEl.title !== label) insideZenBtnEl.title = label;
+  insideZenBtnEl.setAttribute('aria-label', next ? '退出赏景模式' : '进入赏景模式，隐藏界面');
+  insideSnapBtnEl.hidden = !next;
+  if (next && announce) showToast('赏景模式 · 点花木互动，右侧可「存图」，Esc 退出', 2900);
+}
+function toggleInsideZen(){
+  if (!insideOpen) return;
+  setInsideZen(!insideZen, !insideZen);
+  Sound.tab();
+}
+function insideSnapshotDataURL(){
+  if (!insideOpen) return '';
+  const nowSec = performance.now() / 1000;
+  insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+  drawInsideScene(insideCtx, REDUCED ? 2.4 : nowSec, insideId, nowSec);
+  drawInsideFx(insideCtx, nowSec);
+  return insideCanvasEl.toDataURL('image/png');
+}
+function saveInsideSnapshot(){
+  if (!insideOpen) return;
+  let url = '';
+  try { url = insideSnapshotDataURL(); } catch (e) { url = ''; }
+  if (!url){ showToast('这张瓶中景没能保存，请再试一次', 2400); return; }
+  const name = insideId === 'main' ? '瓶中花园-主瓶' : `瓶中花园-${BOTTLE_BY_ID[insideId].name}`;
+  try {
+    const a = document.createElement('a');
+    a.href = url; a.download = `${name}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) {}
+  Sound.toggle();
+  showToast(`已保存「${name}」· 可以在下载里找到`, 2600);
+}
 function switchInside(dir){
   if (!insideOpen) return;
   insidePlaylist = insideBottleList();
@@ -7266,7 +7368,7 @@ function switchInside(dir){
   const entry = insidePlaylist[(idx + dir + insidePlaylist.length) % insidePlaylist.length];
   insideIndex = (idx + dir + insidePlaylist.length) % insidePlaylist.length;
   insideId = entry.main ? 'main' : entry.id;
-  insideFx = [];
+  insideFx = []; insideBits = []; insideTapPulse = []; insideLabels = [];
   Sound.wake();
   Sound.setTheme(entry.main ? 'default' : (entry.flag || 'default'));
   updateInsideChrome();
@@ -7363,6 +7465,94 @@ function insideFrame(nowMs){
   drawInsideFx(insideCtx, nowSec);
   insideRaf = requestAnimationFrame(insideFrame);
 }
+function insideMainPlantMetrics(p, W, H, gy, px, py){
+  const unit = clamp(Math.min(W / 680, H / 540), 0.72, 2.2) * (W < 620 ? 1.24 : 1);
+  const rows = [gy - H * 0.085, gy - H * 0.025, gy + H * 0.035];
+  const d = p.depth;
+  const g = clamp(((state.plants[p.id] || 0) - 1) / 9, 0, 1);
+  const x = W * 0.5 + (p.x / 170) * W * 0.36 + px * (d + 1) * 0.35;
+  const y = rows[d] + py * (d + 1) * 0.2;
+  const sc = unit * (0.72 + 0.55 * g) * p.scale * (d === 0 ? 0.86 : d === 1 ? 1.0 : 1.15);
+  return { x, y, sc };
+}
+function insideMainPlantAt(x, y){
+  const W = insideW, H = insideH, gy = H * 0.80;
+  const px = insidePar.x * 16, py = insidePar.y * 10;
+  let best = null, bestD = Infinity;
+  for (const p of PLANTS){
+    if ((state.plants[p.id] || 0) <= 0) continue;
+    const m = insideMainPlantMetrics(p, W, H, gy, px, py);
+    const dx = (x - m.x) / (54 * m.sc), dy = (y - (m.y - 30 * m.sc)) / (60 * m.sc);
+    const d = dx * dx + dy * dy;
+    if (d <= 1 && d < bestD){ bestD = d; best = p; }
+  }
+  return best;
+}
+function insideSwayOffset(nowSec){
+  if (REDUCED) return 0;
+  let off = 0;
+  for (let i = insideTapPulse.length - 1; i >= 0; i--){
+    const p = insideTapPulse[i];
+    const age = nowSec - p.born;
+    if (age > 0.95){ insideTapPulse.splice(i, 1); continue; }
+    if (age >= 0) off += Math.sin(age * 17) * Math.exp(-age * 5.2) * 9;
+  }
+  return off;
+}
+function pushInsideLabel(text, x, y){
+  const nowSec = performance.now() / 1000;
+  insideLabels.push({ text, x, y, born: nowSec, life: 1.55 });
+  if (insideLabels.length > 5) insideLabels.shift();
+}
+function handleInsideTap(x, y){
+  if (!insideOpen) return;
+  const nowSec = performance.now() / 1000;
+  const W = insideW, H = insideH;
+  insideFx.push({ x, y, born: nowSec, life: 1.15, big: Math.random() < 0.3, col: '#FFF3C4', seed: Math.random() * 6 });
+  insideTapPulse.push({ x, y, born: nowSec });
+  if (insideTapPulse.length > 8) insideTapPulse.shift();
+  // 按瓶子专属配色洒落花瓣 / 叶片 / 光点 / 小露珠
+  const cfg = INSIDE_BURST[insideId] || INSIDE_BURST.main;
+  const cols = insideId === 'main' ? INSIDE_SEASON_BURST[seasonIndex()] : cfg.cols;
+  const count = REDUCED ? 6 : 14;
+  for (let i = 0; i < count; i++){
+    if (insideBits.length >= 160) insideBits.shift();
+    const a = Math.random() * TAU;
+    const sp = 26 + Math.random() * 78;
+    const shape = cfg.shapes[Math.floor(Math.random() * cfg.shapes.length)];
+    const up = shape === 'spark' ? 30 + Math.random() * 50 : shape === 'leaf' ? 20 + Math.random() * 50 : 10 + Math.random() * 55;
+    const life = shape === 'spark' ? 1.2 + Math.random() * 0.8 : 1.35 + Math.random() * 0.75;
+    insideBits.push({
+      x: x + (Math.random() - 0.5) * 26, y: y + (Math.random() - 0.5) * 20,
+      vx: Math.cos(a) * sp, vy: -up - Math.sin(a) * sp * 0.25,
+      g: shape === 'spark' ? -8 : shape === 'leaf' ? 38 : shape === 'drop' ? 150 : 62,
+      drag: shape === 'spark' ? 0.9 : 1.1,
+      rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 4.2,
+      size: shape === 'spark' ? 5 + Math.random() * 4.5 : shape === 'leaf' ? 8 + Math.random() * 4.5 : 6 + Math.random() * 4.5,
+      col: cols[Math.floor(Math.random() * cols.length)],
+      shape, born: nowSec, life, seed: Math.random() * 6,
+    });
+  }
+  // 浮起名字 / 状态标签：主瓶标植物与等级，异国瓶标对应花木
+  if (insideId === 'main'){
+    const p = insideMainPlantAt(x, y);
+    if (p){
+      const lv = state.plants[p.id] || 1;
+      pushInsideLabel(`${p.name} · Lv.${lv}`, x, Math.max(54, y - 16));
+    }
+  } else {
+    const b = BOTTLE_BY_ID[insideId];
+    const wp = b && b.plantId ? WORLD_PLANT_BY_ID[b.plantId] : null;
+    if (wp){
+      const lp = state.worldPlants[wp.id] || 0;
+      const awake = state.worldAwake[wp.id] !== false;
+      const txt = lp <= 0 ? `${wp.name} · 尚未栽种` : !awake ? `${wp.name} · Lv.${lp} · 休眠中` : `${wp.name} · Lv.${lp}`;
+      pushInsideLabel(txt, clamp(x, 72, Math.max(72, W - 72)), Math.max(54, y - 16));
+    }
+  }
+  bumpSeasonStat('insideTaps');
+  Sound.dew(false);
+}
 function drawInsideFx(c, nowSec){
   for (let i = insideFx.length - 1; i >= 0; i--){
     const f = insideFx[i];
@@ -7380,6 +7570,76 @@ function drawInsideFx(c, nowSec){
       c.globalAlpha = Math.sin(Math.PI * u) * 0.8;
       c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d - u * 20, 2.3 * (1 - u * 0.4), 0, TAU); c.fill();
     }
+    c.restore();
+  }
+  // 飘落的花瓣 / 叶片 / 光点 / 小露珠
+  let bitsDirty = false;
+  for (let i = insideBits.length - 1; i >= 0; i--){
+    const b = insideBits[i];
+    const age = nowSec - b.born;
+    if (age > b.life){ insideBits.splice(i, 1); continue; }
+    if (age < 0) continue;
+    bitsDirty = true;
+    const u = clamp(age / b.life, 0, 1);
+    const drag = 1 - Math.min(0.8, age * b.drag * 0.55);
+    const px = b.x + b.vx * age * drag + Math.sin(age * 4 + b.seed * 3) * 14 * u;
+    const py = b.y + b.vy * age * drag + 0.5 * b.g * age * age;
+    const alpha = Math.sin(Math.PI * Math.min(1, u * 1.06)) * 0.95;
+    if (alpha <= 0.01) continue;
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(px, py);
+    if (b.shape === 'spark'){
+      c.rotate(b.rot + age * b.vr);
+      const rr = b.size * (0.7 + 0.5 * Math.sin(Math.PI * u));
+      const g = c.createRadialGradient(0, 0, 0.5, 0, 0, rr * 2.6);
+      g.addColorStop(0, b.col); g.addColorStop(0.45, b.col); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.globalAlpha = alpha * 0.55; c.fillStyle = g; c.beginPath(); c.arc(0, 0, rr * 2.6, 0, TAU); c.fill();
+      c.globalAlpha = alpha; c.fillStyle = '#FFFDF2';
+      c.beginPath();
+      for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, r2 = k % 2 ? rr * 0.32 : rr; c.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); }
+      c.closePath(); c.fill();
+    } else if (b.shape === 'drop'){
+      c.rotate(-0.35 + Math.sin(age * 5 + b.seed) * 0.25);
+      const rr = b.size * 0.85;
+      const g = c.createLinearGradient(0, -rr * 1.5, 0, rr);
+      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, b.col);
+      c.fillStyle = g;
+      c.beginPath(); c.moveTo(0, -rr * 1.6); c.bezierCurveTo(rr * 1.05, -rr * 0.2, rr * 0.95, rr * 1.05, 0, rr * 1.05); c.bezierCurveTo(-rr * 0.95, rr * 1.05, -rr * 1.05, -rr * 0.2, 0, -rr * 1.6); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(-rr * 0.3, 0, rr * 0.26, 0, TAU); c.fill();
+    } else if (b.shape === 'leaf'){
+      c.rotate(b.rot + Math.sin(age * 3.2 + b.seed) * 0.8 + age * b.vr * 0.4);
+      c.fillStyle = b.col;
+      c.beginPath(); c.moveTo(-b.size, 0); c.quadraticCurveTo(0, -b.size * 0.62, b.size, 0); c.quadraticCurveTo(0, b.size * 0.62, -b.size, 0); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-b.size * 0.8, 0); c.lineTo(b.size * 0.8, 0); c.stroke();
+    } else {
+      c.rotate(b.rot + age * b.vr);
+      c.fillStyle = b.col;
+      c.beginPath(); c.moveTo(0, -b.size * 1.25); c.bezierCurveTo(b.size * 1.05, -b.size * 0.5, b.size * 0.95, b.size * 0.75, 0, b.size); c.bezierCurveTo(-b.size * 0.95, b.size * 0.75, -b.size * 1.05, -b.size * 0.5, 0, -b.size * 1.25); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.32)'; c.beginPath(); c.ellipse(-b.size * 0.25, -b.size * 0.2, b.size * 0.26, b.size * 0.46, 0.3, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
+  if (bitsDirty && insideBits.length > 120) insideBits.splice(0, insideBits.length - 120);
+  // 植物名字 / 状态标签
+  for (let i = insideLabels.length - 1; i >= 0; i--){
+    const lb = insideLabels[i];
+    const age = nowSec - lb.born;
+    if (age > lb.life){ insideLabels.splice(i, 1); continue; }
+    if (age < 0) continue;
+    const u = clamp(age / lb.life, 0, 1);
+    const alpha = u < 0.14 ? u / 0.14 : (u > 0.68 ? (1 - u) / 0.32 : 1);
+    const yy = lb.y - 22 * u - 6;
+    c.save();
+    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+    c.font = '600 13px "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+    const tw = c.measureText(lb.text).width;
+    const bw = tw + 22, bh = 26;
+    c.fillStyle = 'rgba(18,36,29,.62)';
+    roundRectPath(c, lb.x - bw / 2, yy - bh / 2, bw, bh, 13); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#F8FBF1'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(lb.text, lb.x, yy + 0.5);
     c.restore();
   }
 }
@@ -7490,8 +7750,12 @@ function drawInsideScene(c, t, id, nowSec){
     c.fillStyle = `rgba(30,22,15,${0.11 - 0.03 * night})`;
     c.beginPath(); c.ellipse(ex, ey, 5 + rnd(i * 2.1) * 8, 2.4 + rnd(i * 4.1) * 3, rnd(i) * 1.4, 0, TAU); c.fill();
   }
-  // 植物主体
+  // 植物主体（触碰后整层轻轻摇晃）
+  const floraSway = insideSwayOffset(nowSec);
+  c.save();
+  if (floraSway) c.translate(floraSway, 0);
   drawInsideFlora(c, t, id, night, W, H, cx, gy, px, py);
+  c.restore();
   if (id === 'main' && night > 0.01){
     c.save(); c.globalAlpha = 0.26 * night; c.fillStyle = '#182A42'; c.fillRect(0, 0, W, H); c.restore();
   }
@@ -8041,22 +8305,17 @@ function drawInsideFlora(c, t, id, night, W, H, cx, gy, px, py){
 }
 function drawInsideMainFlora(c, t, W, H, gy, px, py, night){
   const env = { wind: vis.wind, night, reduced: REDUCED };
-  const unit = clamp(Math.min(W / 680, H / 540), 0.72, 2.2) * (W < 620 ? 1.24 : 1);
-  const rows = [gy - H * 0.085, gy - H * 0.025, gy + H * 0.035];
   const sorted = PLANTS.slice().sort((a, b) => a.depth - b.depth);
   const drawOne = (p) => {
     const lv = state.plants[p.id] || 0;
     if (lv <= 0) return;
     const fn = PLANT_DRAW[p.id];
     if (!fn) return;
-    const g = (lv - 1) / 9;
-    const d = p.depth;
-    const x = W * 0.5 + (p.x / 170) * W * 0.36 + px * (d + 1) * 0.35;
-    const sc = unit * (0.72 + 0.55 * g) * p.scale * (d === 0 ? 0.86 : d === 1 ? 1.0 : 1.15);
+    const m = insideMainPlantMetrics(p, W, H, gy, px, py);
     c.save();
-    c.translate(x, rows[d] + py * (d + 1) * 0.2);
+    c.translate(m.x, m.y);
     c.rotate(Math.sin(t * 1.15 + p.x * 0.05) * 0.022);
-    c.scale(sc, sc);
+    c.scale(m.sc, m.sc);
     fn(c, lv, t, p.x * 0.05 + p.price * 0.00001, env);
     c.restore();
   };
@@ -8235,7 +8494,7 @@ function showHelp(){
        <ul class="hand-list">
          <li><span class="no">1</span><span><b>露珠不用亲手摘。</b>植物会慢慢凝出露珠漂在瓶中；露珠每 ${GATHER_BASE} 秒会自然滑落一颗进罐子，不用担心它会蒸发。请来${collectors}这样的收集助手，还能收得更勤快。</span></li>
          <li><span class="no">2</span><span><b>种下植物。</b>植物越多、等级越高，露珠长得越快；每种植物最高 ${MAX_PLANT_LV} 级，每升一级单株产量 ×${PLANT_GROWTH}，升级花费增长更平缓，越升越有奔头。</span></li>
-         <li><span class="no">3</span><span><b>添置器具与瓶子。</b>露水壶让每颗露珠更值钱，小暖灯提高总产量，松土铲让种植与升级更便宜，大玻璃瓶留住更多离线时光，雾化石让露珠凝得更快、存得更多。累计露珠达标并攒够露珠后，可在「瓶子」页往桌上添置主题小玻璃瓶，每只都会提升全园产量；其中${worldNote}。点击瓶子（或主瓶）能<b>进入瓶子里</b>看实景、轻点画面互动、用 ‹ › 或 ← → 切换，异国瓶还会自动换成对应国家的特色背景音乐，并在瓶内直接<b>栽种 / 升级 / 唤醒</b>瓶中花木。</span></li>
+         <li><span class="no">3</span><span><b>添置器具与瓶子。</b>露水壶让每颗露珠更值钱，小暖灯提高总产量，松土铲让种植与升级更便宜，大玻璃瓶留住更多离线时光，雾化石让露珠凝得更快、存得更多。累计露珠达标并攒够露珠后，可在「瓶子」页往桌上添置主题小玻璃瓶，每只都会提升全园产量；其中${worldNote}。点击瓶子（或主瓶）能<b>进入瓶子里</b>看实景、轻点花木会洒落花瓣并轻轻摇晃（主瓶还会标出植物名字与等级），点右侧「赏景」可隐藏界面沉浸欣赏，在赏景模式里还能点「存图」把当前瓶中景保存成图片；用 ‹ › 或 ← → 切换瓶子，异国瓶还会自动换成对应国家的特色背景音乐，并在瓶内直接<b>栽种 / 升级 / 唤醒</b>瓶中花木。</span></li>
          <li><span class="no">4</span><span><b>邀请伙伴。</b>${palCount}位小住客各有各的本领：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾会帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
          <li><span class="no">5</span><span><b>看天气过日子。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。小雨时露珠凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风时产量 ×${WEATHER.breeze}；晴朗时产量 ×${WEATHER.sunny}。小蜜蜂喜欢晴天（额外 +${fmtPct(PAL_BONUS.bee)}），小蝴蝶偏爱微风（额外 +${fmtPct(PAL_BONUS.butterfly)}），青苔蛙在雨天最开心（额外 +${fmtPct(PAL_BONUS.frog)}），萤火虫在夜里发光（额外 +${fmtPct(PAL_BONUS.firefly)}）。</span></li>
          <li><span class="no">6</span><span><b>换季与年轮。</b>本季累计 ${fmtInt(WINTER_NEED)} 露珠后，可以让花园换季（第 1 季是春，之后依次 夏 / 秋 / 冬 循环，天空、光影和瓶内景色也会跟着换季）。换季时你会得到永久生效的年轮（每枚产量 +${fmtPct(RING_BASE)}，有小鹿茸茸时 +${fmtPct(ringWithDeer)}；首次换季额外再赠 1 枚）。下一季主瓶植物、器具与露珠从头开始，世界植物等级保留但会休眠——进入对应异国瓶点「唤醒」（该植物价格的 ${Math.round(WAKE_RATIO * 100)}% 露珠）就能当季继续生长；伙伴、瓶子、图鉴、年轮和设置都会留下。</span></li>
@@ -8479,6 +8738,8 @@ function bindUI(){
   insideBackEl.addEventListener('click', closeBottleInside);
   insidePrevEl.addEventListener('click', () => switchInside(-1));
   insideNextEl.addEventListener('click', () => switchInside(1));
+  insideZenBtnEl.addEventListener('click', toggleInsideZen);
+  insideSnapBtnEl.addEventListener('click', saveInsideSnapshot);
   insideCanvasEl.addEventListener('pointermove', (e) => {
     if (!insideOpen) return;
     const r = insideCanvasEl.getBoundingClientRect();
@@ -8489,11 +8750,7 @@ function bindUI(){
     if (!insideOpen) return;
     Sound.wake();
     const r = insideCanvasEl.getBoundingClientRect();
-    const x = e.clientX - r.left, y = e.clientY - r.top;
-    const nowSec = performance.now() / 1000;
-    insideFx.push({ x, y, born: nowSec, life: 1.15, big: Math.random() < 0.3, col: '#FFF3C4', seed: Math.random() * 6 });
-    bumpSeasonStat('insideTaps');
-    Sound.dew(false);
+    handleInsideTap(e.clientX - r.left, e.clientY - r.top);
   });
 
   // 心愿领取与明信片放大查看
@@ -8576,7 +8833,11 @@ function bindUI(){
       return;
     }
     if (e.key !== 'Escape') return;
-    if (insideOpen){ e.preventDefault(); closeBottleInside(); }
+    if (insideOpen){
+      e.preventDefault();
+      if (insideZen) setInsideZen(false);
+      else closeBottleInside();
+    }
     else if (modalOpen){ e.preventDefault(); dismissModal(); }
     else if (chipPopFor) hideChipPop();
   });

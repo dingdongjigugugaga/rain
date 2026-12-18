@@ -4,6 +4,7 @@
 
 ## 怎么打开
 
+- 在线试玩：<https://dingdongjigugugaga.github.io/rain/tiny-terrarium/>
 - 直接双击 `index.html`（`file://` 也能玩），或
 - 在本目录起一个本地服务器：
 

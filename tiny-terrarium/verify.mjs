@@ -39,6 +39,8 @@ ok(/id:'lotus'/.test(html) && /w_lotus/.test(html), 'lotus bottle & world plant 
 ok(/ambVol/.test(html) && /id="ambVolRange"/.test(html), 'ambience volume & slider present');
 ok(/id="insideZenBtn"/.test(html) && /id="insideSnapBtn"/.test(html), 'inside zen toggle & snapshot button present');
 ok(/function insideSnapshotDataURL\(/.test(html) && /const INSIDE_BURST = \{/.test(html), 'inside tap bursts & snapshot helper present');
+ok(/id="insideWaterBtn"/.test(html) && /const INSIDE_EGGS = \{/.test(html), 'inside watering button & hidden egg hotspots present');
+ok(/id="eventExtra"/.test(html) && /id:'memory'/.test(html) && /id:'timing'/.test(html), 'garden table memory & timing games present');
 ok(!/function spawnEvent\(/.test(html), 'legacy auto-popup spawnEvent removed');
 
 function findBrowser(){
@@ -256,6 +258,125 @@ async function runBrowser(){
       handleInsideTap(insideW / 2, insideH * 0.62);
       out.bottleTap = { label: insideLabels.map((l) => l.text), bits: insideBits.length };
       closeBottleInside();
+      // 瓶内浇水 + 隐藏彩蛋：逐一渲染全部瓶子的浇水与全部小动物动画
+      const critterErrs = [];
+      const critterKindSet = new Set();
+      for (const id of ['main', ...BOTTLES.map((b) => b.id)]){
+        openBottleInside(id); resizeInsideCanvas();
+        const nowW = performance.now() / 1000;
+        insideWater = { born: nowW, dur: 3.6, id };
+        insideEggs = [];
+        const spots = insideHotspots(id);
+        for (const hs of spots){
+          critterKindSet.add(hs.kind);
+          insideEggs.push({ kind: hs.kind, x: hs.x, y: hs.y, born: nowW + 0.1, life: 2.25, idx: hs.idx || 0 });
+        }
+        try {
+          insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+          drawInsideScene(insideCtx, nowW + 0.9, id, nowW + 0.9);
+          drawInsideFx(insideCtx, nowW + 0.9);
+          drawInsideScene(insideCtx, nowW + 1.7, id, nowW + 1.7);
+          drawInsideFx(insideCtx, nowW + 2.3);
+        } catch (e) { critterErrs.push(id + ': ' + e.message); }
+        clearInsideWater(); insideEggs = [];
+      }
+      openBottleInside('sakura'); resizeInsideCanvas();
+      insidePar.x = insidePar.tx = 0; insidePar.y = insidePar.ty = 0;
+      const sSpot = insideHotspots('sakura')[0];
+      insideEggs.length = 0; insideLabels.length = 0; insideBits.length = 0;
+      const rI2 = insideCanvasEl.getBoundingClientRect();
+      const tapsPreEgg = state.seasonStats.insideTaps;
+      insideCanvasEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: rI2.left + sSpot.x, clientY: rI2.top + sSpot.y, bubbles: true }));
+      const eggTap = { kinds: insideEggs.map((e) => e.kind), labels: insideLabels.slice(), bits: insideBits.length, tapDelta: state.seasonStats.insideTaps - tapsPreEgg };
+      insideWaterBtnEl.click();
+      const waterMid = insideWaterAmt(insideWater.born + 0.9);
+      const waterOn = { active: !!insideWater, amtMid: +waterMid.toFixed(2), btnOn: insideWaterBtnEl.classList.contains('is-on'), eggs: insideEggs.length };
+      const nowW2 = insideWater.born + 1.2;
+      insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+      drawInsideScene(insideCtx, nowW2, 'sakura', nowW2);
+      drawInsideFx(insideCtx, nowW2);
+      switchInside(1);
+      const waterCleared = insideWater === null && insideEggs.length === 0 && !insideWaterBtnEl.classList.contains('is-on');
+      closeBottleInside();
+      out.insideWater = { eggTap, waterOn, waterCleared, critterErrs, critterKinds: [...critterKindSet].sort() };
+      // 园艺台新玩法：花叶配对（记忆翻牌）+ 接露时机（节奏/时机）
+      closeModal(); closeBottleInside(); winterFx = null; hideEventCard(); eventBuff = null; hideChipPop();
+      state.season = 1; state.seasonStats = Object.fromEntries(SEASON_STAT_KEYS.map((k) => [k, 0]));
+      state.gameCharges = 3; state.chargeT = 0; state.dew = 5000000; state.totalDew = 5000000;
+      out.gameDefs = { ids: minigameDefs().map((g) => g.id), events: eventDefs().length };
+      startMinigame('memory');
+      const memStart = {
+        mode: eventCurrent ? eventCurrent.gameType : '', cards: eventCurrent ? eventCurrent.cards.length : 0,
+        domCards: eventExtraEl.querySelectorAll('.mcard').length, hasExtra: eventCardEl.classList.contains('has-extra'),
+        extraShown: !eventExtraEl.hidden, charges: state.gameCharges,
+      };
+      const findPair = (cards) => {
+        for (let i = 0; i < cards.length; i++){
+          if (cards[i].state !== 'hidden') continue;
+          for (let j = i + 1; j < cards.length; j++){
+            if (cards[j].state === 'hidden' && cards[j].key === cards[i].key) return [i, j];
+          }
+        }
+        return null;
+      };
+      const mcardEl = (k) => eventExtraEl.querySelector('[data-mcard="' + k + '"]');
+      const pair1 = findPair(eventCurrent.cards);
+      const dewM0 = state.dew, expM = Math.floor(Math.max(6, calmRate() * 5));
+      mcardEl(pair1[0]).click();
+      mcardEl(pair1[1]).click();
+      const memPair = {
+        collected: eventCurrent ? eventCurrent.collected : -1, gain: Math.floor(state.dew - dewM0), expected: expM,
+        matchedDom: eventExtraEl.querySelectorAll('.mcard.is-matched').length, targets: state.seasonStats.gameTargets,
+      };
+      const hiddenIds = eventCurrent.cards.map((c, i) => (c.state === 'hidden' ? i : -1)).filter((i) => i >= 0);
+      let misA = -1, misB = -1;
+      for (const a of hiddenIds){ for (const b of hiddenIds){ if (a < b && eventCurrent.cards[a].key !== eventCurrent.cards[b].key){ misA = a; misB = b; break; } } if (misA >= 0) break; }
+      mcardEl(misA).click();
+      mcardEl(misB).click();
+      const misBusy = eventCurrent ? eventCurrent.busyT : -1;
+      tickEvents(0.8);
+      const memMismatch = { busy: misBusy, flippedAfter: eventCurrent ? eventCurrent.flipped.length : -1, openAfter: eventExtraEl.querySelectorAll('.mcard.is-open').length };
+      let guardM = 0;
+      while (eventCurrent && eventCurrent.collected < 6 && guardM++ < 12){
+        const fp = findPair(eventCurrent.cards);
+        if (!fp) break;
+        mcardEl(fp[0]).click();
+        mcardEl(fp[1]).click();
+      }
+      const memDone = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden, hasExtra: eventCardEl.classList.contains('has-extra'),
+        gamesDone: state.seasonStats.gamesDone, targets: state.seasonStats.gameTargets, toast: toastEl.textContent, charges: state.gameCharges,
+      };
+      startMinigame('timing');
+      const timingStart = {
+        mode: eventCurrent ? eventCurrent.gameType : '', track: !!document.getElementById('timingTrack'), marker: !!document.getElementById('timingMarker'),
+        hitBtn: !!eventActionsEl.querySelector('[data-timing-hit]'), domCards: eventExtraEl.querySelectorAll('.mcard').length, charges: state.gameCharges,
+      };
+      const tg1 = eventCurrent.timing;
+      tg1.coolT = 0; tg1.zoneCenter = 0.5; tg1.zoneW = 0.24; tg1.phase = 0; updateTimingDom();
+      const dewT0 = state.dew, expT = Math.floor(Math.max(8, calmRate() * 7.5));
+      eventActionsEl.querySelector('[data-timing-hit]').click();
+      const timingHit = { collected: eventCurrent ? eventCurrent.collected : -1, gain: Math.floor(state.dew - dewT0), expected: expT, targets: state.seasonStats.gameTargets };
+      if (eventCurrent){ const t2 = eventCurrent.timing; t2.coolT = 0; t2.zoneCenter = 0.15; t2.zoneW = 0.2; t2.phase = Math.PI / 2; updateTimingDom(); }
+      eventActionsEl.querySelector('[data-timing-hit]').click();
+      const timingMiss = { collected: eventCurrent ? eventCurrent.collected : -1, coolT: eventCurrent ? +eventCurrent.timing.coolT.toFixed(2) : -1 };
+      let guardT = 0;
+      while (eventCurrent && eventCurrent.collected < 4 && guardT++ < 8){
+        const t3 = eventCurrent.timing; t3.coolT = 0; t3.zoneCenter = 0.5; t3.zoneW = 0.24; t3.phase = 0; updateTimingDom();
+        eventActionsEl.querySelector('[data-timing-hit]').click();
+      }
+      const timingDone = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden, gamesDone: state.seasonStats.gamesDone,
+        targets: state.seasonStats.gameTargets, toast: toastEl.textContent, charges: state.gameCharges,
+      };
+      startMinigame('memory');
+      const earlyPair = findPair(eventCurrent.cards);
+      mcardEl(earlyPair[0]).click();
+      mcardEl(earlyPair[1]).click();
+      eventActionsEl.querySelector('[data-finish]').click();
+      const memEarly = { currentNull: eventCurrent === null, toast: toastEl.textContent, hidden: eventExtraEl.hidden, charges: state.gameCharges };
+      state.gameCharges = 3; state.chargeT = 0;
+      out.newGames = { memStart, memPair, memMismatch, memDone, timingStart, timingHit, timingMiss, timingDone, memEarly };
       // 存档码往返
       const code = exportSaveCode();
       const decoded = decodeSaveCode(code);
@@ -285,6 +406,19 @@ async function runBrowser(){
     ok(!report.zen.off.zen && !report.zen.off.cls && report.zen.off.open && report.zen.off.label === '赏景' && report.zen.off.snapHidden, 'Esc exits zen mode before closing the bottle');
     ok(report.zen.snapPng && report.zen.snapLen > 2000 && report.zen.snapToast.includes('已保存'), 'snapshot exports PNG data URL and toasts');
     ok(report.bottleTap.label.includes('樱花 · Lv.2') && report.bottleTap.bits >= 6, 'exotic bottle tap labels world plant and spawns particles');
+    ok(report.insideWater.critterErrs.length === 0 && report.insideWater.critterKinds.length >= 10, 'watering + all hidden critter animations render on all bottles');
+    ok(report.insideWater.eggTap.kinds.includes('bird') && report.insideWater.eggTap.labels.length === 0 && report.insideWater.eggTap.bits >= 5 && report.insideWater.eggTap.tapDelta === 1, 'hidden egg hotspot responds with critter and still counts inside tap');
+    ok(report.insideWater.waterOn.active && report.insideWater.waterOn.amtMid === 1 && report.insideWater.waterOn.btnOn && report.insideWater.waterOn.eggs >= 2 && report.insideWater.waterCleared, 'watering button starts 3s rain (auto-wakes a critter) and clears on bottle switch');
+    ok(report.gameDefs.ids.length === 6 && report.gameDefs.ids.includes('memory') && report.gameDefs.ids.includes('timing') && report.gameDefs.events === 9, 'garden table offers 6 minigames (3 letters + 6 games = 9 event defs)');
+    ok(report.newGames.memStart.mode === 'memory' && report.newGames.memStart.cards === 12 && report.newGames.memStart.domCards === 12 && report.newGames.memStart.hasExtra && report.newGames.memStart.charges === 2, 'memory game deals 12 cards in extra board and spends 1 charge');
+    ok(report.newGames.memPair.collected === 1 && report.newGames.memPair.gain === report.newGames.memPair.expected && report.newGames.memPair.matchedDom === 2 && report.newGames.memPair.targets === 1, 'matching a flower pair pays per-pair reward and counts target');
+    ok(report.newGames.memMismatch.busy > 0 && report.newGames.memMismatch.flippedAfter === 0 && report.newGames.memMismatch.openAfter === 0, 'mismatched memory cards flip back after busy delay');
+    ok(report.newGames.memDone.currentNull && report.newGames.memDone.hidden && !report.newGames.memDone.hasExtra && report.newGames.memDone.gamesDone === 1 && report.newGames.memDone.targets === 6 && report.newGames.memDone.toast.includes('完成了「花叶配对」'), 'clearing all 6 pairs completes memory game with bonus toast');
+    ok(report.newGames.timingStart.mode === 'timing' && report.newGames.timingStart.track && report.newGames.timingStart.marker && report.newGames.timingStart.hitBtn && report.newGames.timingStart.domCards === 0 && report.newGames.timingStart.charges === 1, 'timing game shows track, marker and hit button');
+    ok(report.newGames.timingHit.collected === 1 && report.newGames.timingHit.gain === report.newGames.timingHit.expected && report.newGames.timingHit.targets === 7, 'timing hit pays reward when marker is inside zone');
+    ok(report.newGames.timingMiss.collected === 1 && report.newGames.timingMiss.coolT > 0, 'timing miss does not score and triggers short cooldown');
+    ok(report.newGames.timingDone.currentNull && report.newGames.timingDone.hidden && report.newGames.timingDone.gamesDone === 2 && report.newGames.timingDone.targets === 10 && report.newGames.timingDone.toast.includes('完成了「接露时机」'), '4 timing hits complete timing game with bonus toast');
+    ok(report.newGames.memEarly.currentNull && report.newGames.memEarly.hidden && report.newGames.memEarly.toast.includes('先收下了 1 对'), 'early finish keeps memory pairs and reports unit 对');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
     ok(pageErrors.length === 0, 'zero runtime/console errors' + (pageErrors.length ? `: ${pageErrors.slice(0, 3).join(' | ')}` : ''));
   } finally {

@@ -1274,7 +1274,7 @@ const GAME_RECHARGE = 480;       // 每 8 分钟恢复 1 次充能
 const BUFF_DURATION = 60;        // 祝福类临时增益持续秒数
 const LETTER_EVENTS = ['cloverBless', 'snailVisit', 'dewFountain'];
 const COACH_KEYS = ['tools', 'pals', 'bottles', 'codex'];
-const TOOL_BONUS = { watering: 0.25, miststoneSpeed: 0.06, jarHours: 2, lamp: 0.15, trowel: 0.03 };
+const TOOL_BONUS = { watering: 0.25, miststoneSpeed: 0.06, jarHours: 2, lamp: 0.15, trowel: 0.03, dewbowlSpeed: 0.06, hourglassSpeed: 0.10, wishbell: 0.10 };
 const PAL_BONUS = {
   ladybug: 0.08, spider: 0.12, bee: 0.2, butterfly: 0.2, firefly: 0.2,
   deer: 0.05, hedgehog: 0.25, squirrelEff: 0.10, squirrelHours: 4, frog: 0.25,
@@ -1360,6 +1360,12 @@ const TOOLS = [
     soft:'#F8EEDB', ink:'#996F2A', desc:`所有植物产量 <b>+${fmtPct(TOOL_BONUS.lamp)}</b> / 级` },
   { id:'trowel', name:'松土铲', glyph:'铲', cost:300, grow:3.2, max:8,
     soft:'#EEEAE0', ink:'#74664E', desc:`种植与升级成本 <b>-${fmtPct(TOOL_BONUS.trowel)}</b> / 级` },
+  { id:'dewbowl', name:'聚露盘', glyph:'盘', cost:360, grow:3.0, max:8,
+    soft:'#E3F0F2', ink:'#3E7C87', desc:`自然与伙伴收露间隔 <b>缩短 ${fmtPct(TOOL_BONUS.dewbowlSpeed)}</b> / 级` },
+  { id:'hourglass', name:'小沙漏', glyph:'漏', cost:560, grow:3.2, max:6,
+    soft:'#F4EBDD', ink:'#8D6A3B', desc:`园艺台充能恢复 <b>加快 ${fmtPct(TOOL_BONUS.hourglassSpeed)}</b> / 级` },
+  { id:'wishbell', name:'许愿铃', glyph:'愿', cost:820, grow:3.3, max:6,
+    soft:'#E6F0E4', ink:'#4E7856', desc:`心愿与明信片奖励 <b>+${fmtPct(TOOL_BONUS.wishbell)}</b> / 级` },
 ];
 
 const PALS = [
@@ -1463,12 +1469,15 @@ Object.assign(ICONS, {
   pine: ico(`<path d="M22 41h4l-1-10h-2z" fill="#8B6A52"/><path d="M24 5c5 6 8 11 10 16H14c2-5 5-10 10-16z" fill="#4B7C62"/><path d="M24 15c6 6 10 12 12 19H12c2-7 6-13 12-19z" fill="#5E9273"/><path d="M24 25c7 6 11 12 13 19H11c2-7 6-13 13-19z" fill="#75A986"/><circle cx="21" cy="32" r="1.4" fill="#2F4036" stroke="none"/><circle cx="27" cy="32" r="1.4" fill="#2F4036" stroke="none"/><path d="M22 35c1.2 1.2 2.8 1.2 4 0" fill="none" stroke-width="1.5"/><path d="M24 6l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z" fill="#F7E6AE" stroke="none"/>`),
   moonflower: ico(`<circle cx="24" cy="24" r="17" fill="#EDE6FA"/><g fill="#D8CCF0"><ellipse cx="24" cy="10" rx="6" ry="9"/><ellipse cx="38" cy="24" rx="9" ry="6"/><ellipse cx="24" cy="38" rx="6" ry="9"/><ellipse cx="10" cy="24" rx="9" ry="6"/></g><circle cx="24" cy="24" r="7" fill="#F7E8AE"/><circle cx="22" cy="22" r="1.8" fill="#fff" stroke="none"/><circle cx="21.6" cy="24.5" r="1.3" fill="#2F4036" stroke="none"/><circle cx="26.4" cy="24.5" r="1.3" fill="#2F4036" stroke="none"/><path d="M22.5 27.2c1 1 2 1 3 0" fill="none" stroke-width="1.4"/><path d="M39 10l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#F7E8AE" stroke-width="1.2"/>`),
   starflower: ico(`<path d="M24 5l4.4 11 11.8 1-8.9 7.7 2.7 11.5L24 29.8l-10 6.4 2.7-11.5-8.9-7.7 11.8-1z" fill="#F8DE95"/><circle cx="20.8" cy="23" r="1.5" fill="#2F4036" stroke="none"/><circle cx="27.2" cy="23" r="1.5" fill="#2F4036" stroke="none"/><path d="M21.6 26.2c1.4 1.3 3.4 1.3 4.8 0" fill="none" stroke-width="1.5"/><path d="M24 39v5" stroke="#5C8B66"/><path d="M24 42c0-4-3-6-6-6 0 4 3 6 6 6z" fill="#7FB988"/><path d="M24 42c0-4 3-6 6-6 0 4-3 6-6 6z" fill="#93C69A"/><circle cx="16" cy="14" r="1.5" fill="#FFF6D8" stroke="none"/>`),
-  /* —— 5 种器具 —— */
+  /* —— 8 种器具 —— */
   watering: ico(`<path d="M13 22h18v14a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4z" fill="#8FC4CE"/><path d="M31 25l10-6v6l-10 6z" fill="#6FAAB6"/><path d="M13 24c-5 0-7 3-7 6s2 5 5 5" fill="none" stroke="#6FAAB6" stroke-width="3"/><path d="M17 22c0-5 3-8 8-8" fill="none"/><circle cx="25" cy="14" r="3" fill="#F0C868"/><circle cx="18.5" cy="30" r="1.4" fill="#2F4036" stroke="none"/><circle cx="25.5" cy="30" r="1.4" fill="#2F4036" stroke="none"/><path d="M20 33.5c1.3 1.2 2.7 1.2 4 0" fill="none" stroke-width="1.4"/><path d="M38 28c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z" fill="#9FD0D8" stroke-width="1.6"/>`),
   miststone: ico(`<path d="M10 30c0-9 5-16 13-16 9 0 15 7 15 16 0 6-4 9-9 9H18c-5 0-8-3-8-9z" fill="#A9BEC4"/><path d="M17 24c2-4 5-6 9-6" fill="none" stroke="#D7E6E8"/><circle cx="20" cy="29" r="1.5" fill="#2F4036" stroke="none"/><circle cx="28" cy="29" r="1.5" fill="#2F4036" stroke="none"/><path d="M21.5 32.5c1.5 1.3 3.5 1.3 5 0" fill="none"/><path d="M8 15c3-3 6-3 9 0M29 9c3-3 6-3 9 0" fill="none" stroke="#8FB3BD" stroke-width="2"/><circle cx="15" cy="11" r="2.2" fill="#B9D8DF" stroke="none"/><circle cx="38" cy="17" r="2" fill="#B9D8DF" stroke="none"/>`),
   jar: ico(`<path d="M14 16h20v19a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5z" fill="#E7F3F0"/><rect x="16" y="12" width="16" height="5" rx="2" fill="#D9B98F"/><path d="M19 36c0-5 5-10 5-10s5 5 5 10z" fill="#7FB988"/><circle cx="24" cy="27" r="2.4" fill="#F0C868"/><path d="M17 20c0 6 0 12 1 15" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/><ellipse cx="24" cy="42" rx="13" ry="3" fill="#C7A47C"/><circle cx="21.8" cy="29.5" r="1.1" fill="#2F4036" stroke="none"/><circle cx="26.2" cy="29.5" r="1.1" fill="#2F4036" stroke="none"/>`),
   lamp: ico(`<path d="M17 13h14l4 8H13z" fill="#E7B76C"/><path d="M15 21h18l2 14H13z" fill="#F8E3A8"/><path d="M15 35h18" stroke="#B98A4F" stroke-width="3"/><path d="M19 21l-1 14M29 21l1 14" stroke="#C99A58" stroke-width="1.6"/><circle cx="24" cy="28" r="4.6" fill="#F4C25D"/><circle cx="22.5" cy="26.8" r="1.4" fill="#fff" stroke="none"/><circle cx="21" cy="28.7" r="1.2" fill="#2F4036" stroke="none"/><circle cx="27" cy="28.7" r="1.2" fill="#2F4036" stroke="none"/><path d="M22.5 31c1 1 2 1 3 0" fill="none" stroke-width="1.3"/><path d="M24 4v4M10 9l3 3M38 9l-3 3M6 24h3M39 24h3" stroke="#E7B76C" stroke-width="2"/>`),
   trowel: ico(`<path d="M28 18L38 8" stroke="#A67C52" stroke-width="6"/><path d="M33 7l6 6" stroke="#D9B98F" stroke-width="4"/><path d="M28 18l-10 4c-5 2-9 6-11 12 6-2 11-3 16-2 5 1 8-1 10-5z" fill="#B9C9C7"/><path d="M22 25l-8 9" fill="none" stroke="#E6F0EE" stroke-width="2"/><circle cx="15" cy="36" r="2" fill="#8B6A52" stroke="none"/><circle cx="19" cy="39" r="1.5" fill="#8B6A52" stroke="none"/>`),
+  dewbowl: ico(`<ellipse cx="24" cy="38" rx="15" ry="4" fill="#C7A47C"/><path d="M7 27c2 9 7 13 17 13s15-4 17-13z" fill="#E7F3F0"/><ellipse cx="24" cy="27" rx="17" ry="6" fill="#B5DDE4"/><path d="M14 23c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z" fill="#8FC9D6" stroke-width="1.5"/><path d="M31 18c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z" fill="#8FC9D6" stroke-width="1.5"/><circle cx="20" cy="31" r="1.4" fill="#2F4036" stroke="none"/><circle cx="28" cy="31" r="1.4" fill="#2F4036" stroke="none"/><path d="M21.5 33.8c1.5 1.2 3.5 1.2 5 0" fill="none" stroke-width="1.4"/><path d="M10 29c4 2 24 2 28 0" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".7"/>`),
+  hourglass: ico(`<rect x="14" y="5" width="20" height="4" rx="2" fill="#C7A47C"/><rect x="14" y="39" width="20" height="4" rx="2" fill="#C7A47C"/><path d="M16 9h16v5c0 5-5 7-8 10 3 3 8 5 8 10v5H16v-5c0-5 5-7 8-10-3-3-8-5-8-10z" fill="#F8F1E2"/><path d="M19 11h10v3c0 4-3 6-5 8-2-2-5-4-5-8z" fill="#F2C85F" stroke="none"/><path d="M18 38c1-5 5-7 6-8 1 1 5 3 6 8z" fill="#F2C85F" stroke="none"/><path d="M24 24v9" stroke="#E2B85A" stroke-width="1.8" stroke-linecap="round"/><circle cx="21" cy="16" r="1.2" fill="#2F4036" stroke="none"/><circle cx="27" cy="16" r="1.2" fill="#2F4036" stroke="none"/><path d="M22 18.5c1.2 1 2.8 1 4 0" fill="none" stroke-width="1.3"/><path d="M15 14c1-2 2.6-3 4.5-3" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".8"/>`),
+  wishbell: ico(`<path d="M24 7v4" stroke="#C7A47C" stroke-width="2.4"/><circle cx="24" cy="6" r="2.6" fill="#E7B76C"/><path d="M13 30c3-4 4-9 4-14 0-4 3-7 7-7s7 3 7 7c0 5 1 10 4 14z" fill="#F2C85F"/><path d="M15 28c3-3 6-4 9-4s6 1 9 4" fill="none" stroke="#FFF1C8" stroke-width="1.6"/><path d="M20 34c0 3 2 5 4 5s4-2 4-5z" fill="#B98A4F"/><circle cx="24" cy="40" r="2.8" fill="#E7B76C"/><circle cx="21" cy="21" r="1.3" fill="#2F4036" stroke="none"/><circle cx="27" cy="21" r="1.3" fill="#2F4036" stroke="none"/><path d="M22 23.5c1.2 1 2.8 1 4 0" fill="none" stroke-width="1.3"/><path d="M9 24c1-4 3-7 6-9M39 24c-1-4-3-7-6-9" fill="none" stroke="#9CC7B0" stroke-width="1.8" stroke-linecap="round"/><path d="M24 14l1 2 2 .4-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L21 16.4l2-.4z" fill="#FFF6D8" stroke="none"/>`),
 });
 Object.assign(ICONS, {
   /* —— 12 位伙伴 —— */
@@ -1594,7 +1603,7 @@ function defaultState(){
     season: 1,
     winters: 0,
     plants: { moss: 1 },
-    tools: { watering: 0, miststone: 0, jar: 0, lamp: 0, trowel: 0 },
+    tools: Object.fromEntries(TOOLS.map(t => [t.id, 0])),
     pals: {},
     bottles: {},
     worldPlants: {},
@@ -2208,6 +2217,16 @@ const Sound = (() => {
       if (!state.settings.sound) return;
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 0.065, 'sine', undefined, i * 0.075));
       tone(261.63, 0.4, 0.04, 'triangle', undefined, 0);
+    },
+    pal(){
+      if (!state.settings.sound) return;
+      // 小住客入住的轻快招呼：上行软铃 + 两声短啾
+      tone(523.25, 0.22, 0.06, 'triangle', undefined, 0);
+      tone(659.25, 0.22, 0.06, 'triangle', undefined, 0.075);
+      tone(783.99, 0.25, 0.055, 'sine', undefined, 0.15, 0.12);
+      tone(1046.5, 0.28, 0.045, 'sine', undefined, 0.225, -0.12);
+      tone(1174.66, 0.12, 0.038, 'sine', 1396.91, 0.36, -0.18);
+      tone(1318.51, 0.13, 0.034, 'sine', 1567.98, 0.47, 0.2);
     },
     tool(){
       if (!state.settings.sound) return;
@@ -5504,10 +5523,13 @@ let eventCurrent = null, lastLetterId = null;                    // 当前展示
 let eventTargets = [], eventBuff = null;                         // 互动目标与临时增益
 let insideOpen = false, insideId = null, insidePlaylist = [], insideIndex = 0; // 全屏瓶内观看
 
-/* 当前负责收露珠的「手」：花园自然滑落 + 已入住且会收露的小助手 */
+/* 当前负责收露珠的「手」：花园自然滑落 + 已入住且会收露的小助手；聚露盘缩短所有收露间隔 */
+function gatherInterval(base){
+  return base / (1 + TOOL_BONUS.dewbowlSpeed * (state.tools.dewbowl || 0));
+}
 function gatherers(){
-  const list = [{ id: 'garden', interval: GATHER_BASE }];
-  for (const p of PALS) if (p.gather && state.pals[p.id]) list.push({ id: p.id, interval: p.gather });
+  const list = [{ id: 'garden', interval: gatherInterval(GATHER_BASE) }];
+  for (const p of PALS) if (p.gather && state.pals[p.id]) list.push({ id: p.id, interval: gatherInterval(p.gather) });
   return list;
 }
 
@@ -5828,7 +5850,8 @@ function dismissLetterCard(){
 }
 
 /* —— 园艺台小游戏（玩家主动开始，不自动弹出） —— */
-function chargeWaitText(){ return fmtDuration(Math.max(1, Math.ceil((GAME_RECHARGE - state.chargeT) * 0.65))); }
+function gameRechargeTime(){ return GAME_RECHARGE / (1 + TOOL_BONUS.hourglassSpeed * (state.tools.hourglass || 0)); }
+function chargeWaitText(){ return fmtDuration(Math.max(1, Math.ceil((gameRechargeTime() - state.chargeT) * 0.65))); }
 function openGardenTable(){
   Sound.wake();
   if (insideOpen) return;
@@ -5855,7 +5878,7 @@ function openGardenTable(){
     `<div class="modal-eyebrow">园艺台 · 小游戏</div>
      <h2 class="modal-title">想玩点什么？</h2>
      <div class="modal-body">
-       <p class="note">当前有 <b>${state.gameCharges} / ${MAX_GAME_CHARGES}</b> 次充能，每 8 分钟恢复 1 次。开始后按每种玩法的提示操作，每完成一个小目标立刻入账，全部完成再拿一笔额外奖励；随时可以点「先收下」提前结束并保留已得露珠。</p>
+       <p class="note">当前有 <b>${state.gameCharges} / ${MAX_GAME_CHARGES}</b> 次充能，每 8 分钟恢复 1 次（小沙漏可加快）。开始后按每种玩法的提示操作，每完成一个小目标立刻入账，全部完成再拿一笔额外奖励；随时可以点「先收下」提前结束并保留已得露珠。</p>
        <div class="game-pick">${opts}</div>
      </div>
      <div class="modal-actions">
@@ -6379,8 +6402,9 @@ function tickEvents(dt){
   if (state.gameCharges < MAX_GAME_CHARGES){
     state.chargeT += dt;
     let gained = false;
-    while (state.chargeT >= GAME_RECHARGE && state.gameCharges < MAX_GAME_CHARGES){
-      state.chargeT -= GAME_RECHARGE;
+    const recharge = gameRechargeTime();
+    while (state.chargeT >= recharge && state.gameCharges < MAX_GAME_CHARGES){
+      state.chargeT -= recharge;
       state.gameCharges += 1;
       gained = true;
     }
@@ -6750,7 +6774,7 @@ function applyWinterReset(){
   state.dew = 0;
   state.seasonDew = 0;
   state.plants = { moss: 1 };
-  state.tools = { watering: 0, miststone: 0, jar: 0, lamp: 0, trowel: 0 };
+  state.tools = Object.fromEntries(TOOLS.map(t => [t.id, 0]));
   // 世界植物等级保留，已栽种的新一季休眠，进入瓶内用少量露珠唤醒
   for (const w of WORLD_PLANTS) state.worldAwake[w.id] = (state.worldPlants[w.id] || 0) <= 0;
   state.season += 1;
@@ -6864,7 +6888,7 @@ function updateSideButtons(){
     mailboxBtnEl.setAttribute('aria-label', n ? `打开信箱，有 ${n} 封未读来信` : '打开信箱');
   }
   const ch = state.gameCharges;
-  const key = `${ch}:${Math.floor(state.chargeT / 8)}`;
+  const key = `${ch}:${Math.floor(state.chargeT / Math.max(4, gameRechargeTime() / 60))}`;
   if (gardenTableBtnEl._k !== key){
     gardenTableBtnEl._k = key;
     chargeDotsEl.querySelectorAll('i').forEach((el, i) => el.classList.toggle('is-on', i < ch));
@@ -6896,7 +6920,7 @@ function checkCoaches(){
   if (performance.now() < coachGraceUntil) return;   // 关掉欢迎/离线弹窗后先安静几秒，再在真正可操作时提示
   if (!state.settings.coach.tools){
     const canTool = TOOLS.some(t => { const lv = state.tools[t.id] || 0; return lv < t.max && state.dew >= toolCost(t, lv); });
-    if (canTool){ showCoach('tools', '器具页可以添置第一件小器具啦 · 露水壶、小暖灯都能帮上忙'); return; }
+    if (canTool){ showCoach('tools', '器具页可以添置第一件小器具啦 · 露水壶、聚露盘、小暖灯都能帮上忙'); return; }
   }
   if (!state.settings.coach.pals){
     if (PALS.some(p => !state.pals[p.id] && state.dew >= p.cost)){ showCoach('pals', '伙伴页可以邀请第一位小住客啦 · 小蚂蚁勤勤会帮忙收露珠'); return; }
@@ -7372,7 +7396,7 @@ function buyPal(p){
   state.dew -= p.cost;
   state.pals[p.id] = true;
   state.discovered.pals[p.id] = true;
-  Sound.unlock();
+  Sound.pal();
   const { cx, baseY, S } = view;
   const cols = [p.soft, p.ink, '#F7E6AE', '#FFFFFF'];
   for (let i = 0; i < 18; i++){
@@ -7516,8 +7540,8 @@ function wishProgress(id){
   return { w, raw, cur: Math.min(raw, w.target) };
 }
 function wishDone(id){ return Array.isArray(state.wishesDone) && state.wishesDone.includes(id); }
-function wishRewardAmount(w){ return Math.max(30, Math.floor(calmRate() * w.rewardSec)); }
-function postcardBonusAmount(){ return Math.max(60, Math.floor(calmRate() * 90)); }
+function wishRewardAmount(w){ return Math.max(30, Math.floor(calmRate() * w.rewardSec * (1 + TOOL_BONUS.wishbell * (state.tools.wishbell || 0)))); }
+function postcardBonusAmount(){ return Math.max(60, Math.floor(calmRate() * 90 * (1 + TOOL_BONUS.wishbell * (state.tools.wishbell || 0)))); }
 /* 换季前结算：已完成但未领取的心愿自动发奖；全部达成则一并解锁明信片（奖励在新季开头入账） */
 function settleWishesForWinter(){
   if (!Array.isArray(state.wishes) || !state.wishes.length) return { pending: 0, settled: 0, postcard: false };
@@ -10665,8 +10689,8 @@ function showHelp(){
      <h2 class="modal-title">怎么照料这座小花园</h2>
      <div class="modal-body">
        <ul class="hand-list">
-         <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤。露珠不会蒸发。</span></li>
-         <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多。</span></li>
+         <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤，添置聚露盘能让自然与伙伴的收露间隔都更短。露珠不会蒸发。</span></li>
+         <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多、聚露盘缩短自动收露间隔、小沙漏加快园艺台充能恢复、许愿铃提高心愿与明信片奖励。</span></li>
          <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量；瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。</span></li>
          <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着动物伙伴，点一下会有专属回应（还没邀请的会来串门）；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国瓶会自动切换对应国家音乐，底部可直接栽种 / 升级 / 唤醒。</span></li>
          <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
@@ -10675,7 +10699,7 @@ function showHelp(){
        </ul>
        <div class="rule"></div>
        <p class="note"><b>离线与存档：</b>离开时按常驻产量结算（基础 ${OFFLINE.baseHours} 小时 · 效率 ${fmtPct(OFFLINE.baseEff)}；小刺猬 +${fmtPct(PAL_BONUS.hedgehog)}、小松鼠 +${fmtPct(PAL_BONUS.squirrelEff)} 与 +${PAL_BONUS.squirrelHours} 小时、大玻璃瓶可再提升）。进度自动保存在本机，并保留一份最近有效备份，可在下方导出 / 导入存档码。</p>
-       <p class="note"><b>信箱与园艺台：</b>信箱最多 ${MAILBOX_MAX} 封、不过期、不弹窗，来信可换约 20 秒收益或 ${BUFF_DURATION} 秒祝福。园艺台最多 ${MAX_GAME_CHARGES} 次充能、每 ${GAME_RECOVERY_MINUTES()} 分钟恢复 1 次，共 6 种小游戏（采露时刻、露珠排序、屏息蓄露、引露入盏、花叶配对、接露时机），完整通关约 42–52 秒常驻收益，随时可点「先收下」保留已得。</p>
+       <p class="note"><b>信箱与园艺台：</b>信箱最多 ${MAILBOX_MAX} 封、不过期、不弹窗，来信可换约 20 秒收益或 ${BUFF_DURATION} 秒祝福。园艺台最多 ${MAX_GAME_CHARGES} 次充能、每 ${GAME_RECOVERY_MINUTES()} 分钟恢复 1 次（小沙漏可加快），共 6 种小游戏（采露时刻、露珠排序、屏息蓄露、引露入盏、花叶配对、接露时机），完整通关约 42–52 秒常驻收益，随时可点「先收下」保留已得。</p>
        <p class="note"><b>收藏与声音：</b>「收藏」页从上到下是花园毕业进度、本季心愿、季节明信片与图鉴；集齐全部小瓶、每种世界花木与 4 张季节明信片后，可翻开毕业纪念页并保存纪念图或复制分享文案。背景音乐是 7 首可离线播放的真实 CC0 纯音乐，随瓶子切换花园晨曲与国家主题；若开着声音，还会有随天气昼夜变化的环境音（细雨、微风与鸟鸣、夜晚虫鸣），可在下方分别调节三路音量或拖到 0 关闭。</p>
        <div class="help-tools">
          <label class="vol-row"><span>音乐音量</span><input type="range" id="musicVolRange" min="0" max="100" step="1" value="${musicPct}" aria-label="音乐音量"><b id="musicVolVal">${musicPct}%</b></label>

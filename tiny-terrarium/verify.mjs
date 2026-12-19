@@ -57,6 +57,7 @@ ok(!!bgmStatic && bgmStaticKeys.every((k) => {
 }), 'each embedded MP3 data URL decodes to its declared byte size');
 ok(['dewRush', 'sortDew', 'holdDew', 'cupDew', 'memory', 'timing'].every((id) => new RegExp(`id:'${id}'`).test(html)) && !/id:'(meteor|rainCatch|seedChase)'/.test(html), 'garden table now has 6 distinct minigames including sort/hold/cup');
 ok(/const INSIDE_PALS = \{/.test(html) && /function drawInsidePals\(/.test(html) && /function triggerInsidePal\(/.test(html) && /function startInsideWind\(/.test(html) && /function insideSkySpot\(/.test(html), 'inside companions, sky spot and hold-to-wind helpers present');
+ok(/id:'dewbowl'/.test(html) && /id:'hourglass'/.test(html) && /id:'wishbell'/.test(html) && /dewbowl: ico\(/.test(html) && /hourglass: ico\(/.test(html) && /wishbell: ico\(/.test(html) && /pal\(\)\{/.test(html), 'three new tools, their icons and pal purchase sound present');
 
 function findBrowser(){
   const env = process.env;
@@ -152,6 +153,7 @@ async function runBrowser(){
       out.data = {
         bottles: BOTTLES.length,
         world: WORLD_PLANTS.length,
+        tools: TOOLS.length,
         icons: Object.keys(ICONS).length,
         tabs: [...document.querySelectorAll('.tab')].map((t) => t.textContent.trim()),
         lotus: BOTTLE_BY_ID.lotus ? { need: BOTTLE_BY_ID.lotus.need, cost: BOTTLE_BY_ID.lotus.cost, bonus: BOTTLE_BY_ID.lotus.bonus, flag: BOTTLE_BY_ID.lotus.flag } : null,
@@ -169,7 +171,7 @@ async function runBrowser(){
       // 隔离出一个干净状态
       closeModal(); closeBottleInside(); winterFx = null; hideEventCard(); eventBuff = null;
       state.season = 1; state.winters = 0; state.rings = 0; state.seasonDew = 0; state.dew = 60000; state.totalDew = 2000000;
-      state.plants = { moss: 1 }; state.tools = { watering: 0, miststone: 0, jar: 0, lamp: 0, trowel: 0 }; state.pals = {};
+      state.plants = { moss: 1 }; state.tools = Object.fromEntries(TOOLS.map((t) => [t.id, 0])); state.pals = {};
       state.bottles = {}; state.worldPlants = {}; state.worldAwake = {}; state.inbox = []; state.gameCharges = 3; state.chargeT = 0;
       state.wishes = wishGroupForSeason(1); state.wishesDone = []; state.postcards = [false, false, false, false];
       state.seasonStats = Object.fromEntries(SEASON_STAT_KEYS.map((k) => [k, 0]));
@@ -808,12 +810,81 @@ async function runBrowser(){
       const code = exportSaveCode();
       const decoded = decodeSaveCode(code);
       out.save = { codeLen: code.length, roundtrip: !!decoded && decoded.season === state.season && decoded.bottles.lotus === true, badRejected: decodeSaveCode('bad') === null };
+      // 第十七轮：三件新器具 + 小动物入住音效
+      closeModal(); closeBottleInside(); winterFx = null; hideEventCard(); eventBuff = null; hideChipPop();
+      const oldNorm = normalizeState({ season: 1, tools: { watering: 2, trowel: 1, dewbowl: 3, hourglass: 99, bogus: 7 } });
+      state.tools = Object.fromEntries(TOOLS.map((t) => [t.id, 0]));
+      state.dew = 5000000; state.totalDew = 5000000; state.season = 1; state.rings = 0; state.winters = 0;
+      state.plants = { moss: 1 }; state.pals = {}; state.discovered = { plants: { moss: true }, pals: {} };
+      state.bottles = {}; state.worldPlants = {}; state.worldAwake = {};
+      state.seasonStats = Object.fromEntries(SEASON_STAT_KEYS.map((k) => [k, 0]));
+      state.gameCharges = 2; state.chargeT = 0; state.letterCooldown = 999; state.inbox = [];
+      state.settings.sound = true; state.settings.coach = {};
+      updateHud(); updateCards();
+      const toolsData = {
+        keys: TOOLS.map((t) => t.id).join(','), count: TOOLS.length, icons: Object.keys(ICONS).length,
+        allIcons: TOOLS.every((t) => !!t.icon), newIcons: ['dewbowl', 'hourglass', 'wishbell'].every((id) => ICONS[id] && ICONS[id].includes('<svg')),
+        oldNorm: { watering: oldNorm.tools.watering, trowel: oldNorm.tools.trowel, dewbowl: oldNorm.tools.dewbowl, hourglass: oldNorm.tools.hourglass, wishbell: oldNorm.tools.wishbell },
+      };
+      const beforeBuy = state.dew;
+      buyTool(TOOL_BY_ID.dewbowl);
+      const buyDewbowl = { lv: state.tools.dewbowl, spent: Math.round(beforeBuy - state.dew), cost: 360, toast: toastEl.textContent };
+      state.tools.dewbowl = 5; state.pals = { ant: true };
+      const g = gatherers();
+      const dewbowlFx = {
+        garden: +gatherInterval(GATHER_BASE).toFixed(4), ant: +gatherInterval(2.5).toFixed(4),
+        gardenG: +g.find((x) => x.id === 'garden').interval.toFixed(4), antG: +g.find((x) => x.id === 'ant').interval.toFixed(4),
+        expectedGarden: +(4 / 1.3).toFixed(4), expectedAnt: +(2.5 / 1.3).toFixed(4),
+      };
+      state.tools.hourglass = 0;
+      const recBase = gameRechargeTime();
+      state.tools.hourglass = 5;
+      const recFast = gameRechargeTime();
+      state.gameCharges = 2; state.chargeT = 319; state.letterCooldown = 999; state.inbox = [];
+      tickEvents(2);
+      const hourglassFx = { base: recBase, fast: recFast, charges: state.gameCharges, chargeT: state.chargeT, waitText: chargeWaitText() };
+      state.plants = { moss: 10, clover: 10 }; state.rings = 5;
+      state.tools.wishbell = 0;
+      const wishBase = wishRewardAmount(WISH_BY_ID.plant4), postBase = postcardBonusAmount();
+      state.tools.wishbell = 4;
+      const wishExpected = Math.max(30, Math.floor(calmRate() * 40 * 1.4));
+      const postExpected = Math.max(60, Math.floor(calmRate() * 90 * 1.4));
+      state.season = 1; state.wishes = wishGroupForSeason(1); state.wishesDone = []; renderWishes();
+      const wishText = (panelWishesEl.querySelector('.wish-card[data-wish="plant4"] .wish-reward') || {}).textContent || '';
+      const wishbellFx = {
+        base: wishBase, boosted: wishRewardAmount(WISH_BY_ID.plant4), expected: wishExpected,
+        postBase: postBase, postBoosted: postcardBonusAmount(), postExpected, text: wishText,
+      };
+      state.pals = {}; state.discovered.pals = {}; state.dew = 100000; state.settings.sound = true;
+      const ACtor = window.AudioContext || window.webkitAudioContext;
+      const origOsc = ACtor && ACtor.prototype.createOscillator;
+      let oscCount = 0;
+      if (origOsc) ACtor.prototype.createOscillator = function(){ oscCount++; return origOsc.call(this); };
+      let palBuy = {};
+      let palSilent = -1;
+      try {
+        Sound.wake();
+        const baseOsc = oscCount;
+        buyPal(PAL_BY_ID.ant);
+        palBuy = {
+          owned: !!state.pals.ant, discovered: !!state.discovered.pals.ant, spent: Math.round(100000 - state.dew),
+          osc: oscCount - baseOsc, hasSound: typeof Sound.pal === 'function', toast: toastEl.textContent,
+        };
+        state.settings.sound = false;
+        const silentBase = oscCount;
+        Sound.pal();
+        palSilent = oscCount - silentBase;
+        state.settings.sound = true;
+      } finally {
+        if (origOsc) ACtor.prototype.createOscillator = origOsc;
+      }
+      out.tools = { data: toolsData, dewbowl: dewbowlFx, hourglass: hourglassFx, wishbell: wishbellFx, buyDewbowl, palBuy, palSilent };
       return out;
     })()`);
 
     ok(report.welcome.closed && report.welcome.welcomed, 'welcome flow starts a fresh garden');
     ok(report.data.tabs.length === 5 && report.data.tabs.join('/') === '植物/器具/伙伴/瓶子/收藏', 'tabs = 植物/器具/伙伴/瓶子/收藏');
-    ok(report.data.bottles === 9 && report.data.world === 6 && report.data.icons === 44, '9 bottles / 6 world plants / 44 icons');
+    ok(report.data.bottles === 9 && report.data.world === 6 && report.data.tools === 8 && report.data.icons === 47, '9 bottles / 6 world plants / 8 tools / 47 icons');
     ok(report.data.lotus && report.data.lotus.need === 60000000 && report.data.lotus.cost === 90000000 && report.data.lotus.flag === 'in', 'lotus bottle data (60M / 90M / flag in)');
     ok(report.data.lotusWorld && report.data.lotusWorld.price === 18000000 && report.data.lotusWorld.base === 18000, 'lotus world plant data (18M / 18k base)');
     ok(Math.abs(report.data.bottleBonusSum - 0.68) < 1e-9, 'bottle additive bonus = +0.68');
@@ -890,9 +961,18 @@ async function runBrowser(){
     ok(report.grad.pcSaved.length === 1 && report.grad.pcSaved[0].href.startsWith('data:image/png;base64,') && report.grad.pcSaved[0].name.includes('明信片') && report.grad.pcSaved[0].name.includes('春-樱信') && report.grad.pcSaveToast.includes('已保存') && report.grad.pcCopied.includes('春 · 樱信') && report.grad.pcShareToast.includes('已复制'), 'postcard saves PNG and copies unified share copy');
     ok(report.grad.insideShare.exists && report.grad.insideShare.copied === report.grad.insideShare.expected && report.grad.insideShare.copied.includes('樱庭瓶') && report.grad.insideShare.copied.includes('tiny-terrarium') && report.grad.insideShare.toast.includes('已复制'), 'inside view share button copies bottle share text with URL');
     ok(report.grad.welcomeInfo.pCount === 3 && report.grad.welcomeInfo.len < 190 && report.grad.helpInfo.open && report.grad.helpInfo.items === 7 && report.grad.helpInfo.notes === 3 && report.grad.helpInfo.hasRange, 'welcome trimmed to 3 lines; help split into 7 short items + 3 notes with volume sliders');
-    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture and CC0 music without retired games');
+    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风', '聚露盘', '小沙漏', '许愿铃'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture, CC0 music and new tools without retired games');
     ok(report.grad.coachDuringGrace === false && report.grad.coachAfterGrace.on && report.grad.coachAfterGrace.tools && report.grad.coachAfterGrace.text.includes('器具页'), 'coach tips wait out grace period after welcome then fire when actionable');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
+    const T = report.tools;
+    ok(T.data.count === 8 && T.data.keys === 'watering,miststone,jar,lamp,trowel,dewbowl,hourglass,wishbell' && T.data.icons === 47 && T.data.allIcons && T.data.newIcons, '8 tools with 47 icons including dewbowl / hourglass / wishbell');
+    ok(T.data.oldNorm.watering === 2 && T.data.oldNorm.trowel === 1 && T.data.oldNorm.dewbowl === 3 && T.data.oldNorm.hourglass === 6 && T.data.oldNorm.wishbell === 0, 'old saves migrate new tools to 0 and clamp them by max level');
+    ok(T.buyDewbowl.lv === 1 && T.buyDewbowl.spent === T.buyDewbowl.cost && T.buyDewbowl.toast.includes('聚露盘') && T.buyDewbowl.toast.includes('Lv.1'), 'buying 聚露盘 spends 360 dew, levels up and toasts');
+    ok(T.dewbowl.garden === T.dewbowl.expectedGarden && T.dewbowl.ant === T.dewbowl.expectedAnt && T.dewbowl.gardenG === T.dewbowl.expectedGarden && T.dewbowl.antG === T.dewbowl.expectedAnt && T.dewbowl.garden < 4 && T.dewbowl.ant < 2.5, '聚露盘 shortens natural and collector gather intervals at Lv.5');
+    ok(T.hourglass.base === 480 && T.hourglass.fast === 320 && T.hourglass.charges === 3 && T.hourglass.chargeT === 0 && T.hourglass.waitText.length > 0, '小沙漏 speeds charge recovery (480s to 320s at Lv.5)');
+    ok(T.wishbell.boosted === T.wishbell.expected && T.wishbell.postBoosted === T.wishbell.postExpected && T.wishbell.boosted > T.wishbell.base && T.wishbell.postBoosted > T.wishbell.postBase && T.wishbell.text.includes('奖励 +'), '许愿铃 boosts wish and postcard rewards and updates wish card text');
+    ok(T.palBuy.owned && T.palBuy.discovered && T.palBuy.spent === 3000 && T.palBuy.hasSound && T.palBuy.osc >= 6 && T.palBuy.toast.includes('小蚂蚁') && T.palBuy.toast.includes('住进了花园'), 'buying a companion plays dedicated pal sound (6 tones) with toast and discovery');
+    ok(T.palSilent === 0, 'pal sound stays silent when sound is disabled');
     ok(pageErrors.length === 0, 'zero runtime/console errors' + (pageErrors.length ? `: ${pageErrors.slice(0, 3).join(' | ')}` : ''));
   } finally {
     try { if (ws) ws.close(); } catch (e) {}

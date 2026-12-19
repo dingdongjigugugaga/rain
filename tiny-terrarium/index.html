@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>瓶中花园 · TINY TERRARIUM</title>
+<title>一捧春山 · A HANDFUL OF SPRING</title>
 <meta name="description" content="一款治愈极简的放置小游戏：在玻璃钟罩里种下一座会呼吸的微缩小花园。种植物、请伙伴、收集主题小瓶，走进瓶子里看四季轮转，还能存一张瓶中景带走。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="瓶中花园 · TINY TERRARIUM">
+<meta property="og:title" content="一捧春山 · A HANDFUL OF SPRING">
 <meta property="og:description" content="一座会呼吸的玻璃钟罩微缩小花园：种植物、请伙伴、收集 9 只主题小瓶，走进瓶子里看四季轮转、逗花木、存一张瓶中景。">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#EDF2E7">
@@ -1079,7 +1079,7 @@ body.is-inside .toast{z-index:70}
 </head>
 <body>
 <div class="app">
-  <section class="stage" id="stage" aria-label="瓶中花园场景">
+  <section class="stage" id="stage" aria-label="一捧春山场景">
     <canvas id="garden" aria-label="玻璃钟罩里的微缩小花园，露珠会由小助手们收进罐子"></canvas>
 
     <div class="brand">
@@ -1092,8 +1092,8 @@ body.is-inside .toast{z-index:70}
         <circle cx="20" cy="5.6" r="2" fill="currentColor"/>
       </svg>
       <div>
-        <h1>瓶中花园</h1>
-        <span class="en">TINY TERRARIUM</span>
+        <h1>一捧春山</h1>
+        <span class="en">A HANDFUL OF SPRING</span>
       </div>
     </div>
 
@@ -1246,7 +1246,7 @@ body.is-inside .toast{z-index:70}
 <script>
 'use strict';
 /* ==========================================================================
-   瓶中花园 · TINY TERRARIUM
+   一捧春山 · A HANDFUL OF SPRING
    治愈极简放置小游戏 —— 单文件实现，无外部依赖
    ========================================================================== */
 
@@ -1313,10 +1313,10 @@ const WISH_GROUPS = [
   ['game3', 'targets24', 'tap10'],       // 第 4 季（冬）
 ];
 const POSTCARDS = [
-  { season:0, name:'春 · 樱信', title:'花信已至', quote:'樱花开的时候，风里都是甜甜的。', from:'春日的樱庭 · 瓶中花园', ink:'#9A4F66', grad:['#FFF5F3','#F7D2DD'], accent:'#EFA6B8', decor:'sakura' },
-  { season:1, name:'夏 · 青岚', title:'午后有风', quote:'把一小片蓝天，轻轻装进玻璃瓶里。', from:'夏日的窗台 · 瓶中花园', ink:'#356D7A', grad:['#F2FBFD','#CDE9F1'], accent:'#8DCBDD', decor:'wave' },
-  { season:2, name:'秋 · 金叶', title:'温柔的收获', quote:'落叶是秋天写给花园的一封长信。', from:'秋日的木桌 · 瓶中花园', ink:'#8A6128', grad:['#FFF9EB','#F3D9A2'], accent:'#E2AC5A', decor:'leaf' },
-  { season:3, name:'冬 · 初雪', title:'安静的新雪', quote:'雪落下时，花园正做着一个长长的梦。', from:'冬夜的钟罩 · 瓶中花园', ink:'#4A6479', grad:['#F8FBFD','#DCE7EF'], accent:'#A9C3D6', decor:'snow' },
+  { season:0, name:'春 · 樱信', title:'花信已至', quote:'樱花开的时候，风里都是甜甜的。', from:'春日的樱庭 · 一捧春山', ink:'#9A4F66', grad:['#FFF5F3','#F7D2DD'], accent:'#EFA6B8', decor:'sakura' },
+  { season:1, name:'夏 · 青岚', title:'午后有风', quote:'把一小片蓝天，轻轻装进玻璃瓶里。', from:'夏日的窗台 · 一捧春山', ink:'#356D7A', grad:['#F2FBFD','#CDE9F1'], accent:'#8DCBDD', decor:'wave' },
+  { season:2, name:'秋 · 金叶', title:'温柔的收获', quote:'落叶是秋天写给花园的一封长信。', from:'秋日的木桌 · 一捧春山', ink:'#8A6128', grad:['#FFF9EB','#F3D9A2'], accent:'#E2AC5A', decor:'leaf' },
+  { season:3, name:'冬 · 初雪', title:'安静的新雪', quote:'雪落下时，花园正做着一个长长的梦。', from:'冬夜的钟罩 · 一捧春山', ink:'#4A6479', grad:['#F8FBFD','#DCE7EF'], accent:'#A9C3D6', decor:'snow' },
 ];
 
 /* --------------------------------------------------------------------------
@@ -7692,7 +7692,7 @@ function copyTextToClipboard(text, okMsg){
 function shareTextPostcard(index){
   const pc = POSTCARDS[index];
   if (!pc) return '';
-  return `我在《瓶中花园 · TINY TERRARIUM》收集到了季节明信片「${pc.name}」：${pc.quote} —— ${pc.from}。来养一罐慢慢长大的春天 👉 ${SHARE_URL}`;
+  return `我在《一捧春山 · A HANDFUL OF SPRING》收集到了季节明信片「${pc.name}」：${pc.quote} —— ${pc.from}。来捧一捧慢慢长大的春天 👉 ${SHARE_URL}`;
 }
 function showPostcard(index){
   const pc = POSTCARDS[index];
@@ -7806,7 +7806,7 @@ function postcardImageDataURL(index){
   c.save(); c.globalAlpha = 0.7; c.font = '500 24px "PingFang SC","Microsoft YaHei",sans-serif';
   c.fillText(`—— ${pc.from}`, 92, fromY); c.restore();
   c.save(); c.globalAlpha = 0.62; c.font = '600 20px "Avenir Next","Segoe UI","Microsoft YaHei",sans-serif';
-  c.fillText('瓶中花园 · TINY TERRARIUM', 90, H - 78);
+  c.fillText('一捧春山 · A HANDFUL OF SPRING', 90, H - 78);
   c.textAlign = 'right'; c.font = '500 17px "Avenir Next","Segoe UI",sans-serif';
   c.fillText(SHARE_URL.replace(/^https?:\/\//, ''), W - 90, H - 78);
   c.restore();
@@ -7817,7 +7817,7 @@ function savePostcardImage(index){
   try { url = postcardImageDataURL(index); } catch (e) { url = ''; }
   if (!url){ showToast('这张明信片没能保存，请再试一次', 2400); return; }
   const pc = POSTCARDS[index];
-  downloadDataURL(url, `瓶中花园-明信片-${pc.name.replace(/\s*·\s*/g, '-')}.png`);
+  downloadDataURL(url, `一捧春山-明信片-${pc.name.replace(/\s*·\s*/g, '-')}.png`);
   Sound.toggle();
   showToast(`已保存「明信片 · ${pc.name}」· 可以在下载里找到`, 2600);
 }
@@ -7866,7 +7866,7 @@ function updateGradCard(){
 function shareTextGraduation(){
   const g = graduationStatus();
   const pals = PALS.filter(p => state.pals && state.pals[p.id]).length;
-  return `【瓶中花园 · TINY TERRARIUM】我毕业啦！在第 ${state.season} 季（${seasonName()}）集齐了 ${g.bottlesTotal} 只小瓶、${g.worldsTotal} 种瓶中花木与 ${g.postcardsTotal} 张季节明信片，累计收集 ${fmtInt(Math.floor(state.totalDew))} 颗露珠、刻下 ${fmtInt(state.rings)} 枚年轮，有 ${pals} 位小住客相伴。来养一罐慢慢长大的春天 👉 ${SHARE_URL}`;
+  return `【一捧春山 · A HANDFUL OF SPRING】我毕业啦！在第 ${state.season} 季（${seasonName()}）集齐了 ${g.bottlesTotal} 只小瓶、${g.worldsTotal} 种瓶中花木与 ${g.postcardsTotal} 张季节明信片，累计收集 ${fmtInt(Math.floor(state.totalDew))} 颗露珠、刻下 ${fmtInt(state.rings)} 枚年轮，有 ${pals} 位小住客相伴。来捧一捧慢慢长大的春天 👉 ${SHARE_URL}`;
 }
 function graduationImageDataURL(){
   const g = graduationStatus();
@@ -7996,7 +7996,7 @@ function graduationImageDataURL(){
   c.fillText('毕业', 0, -6); c.fillText('纪念', 0, 24);
   c.restore();
   c.fillStyle = '#9AA79A'; c.font = '500 16px "Avenir Next","Segoe UI","PingFang SC",sans-serif';
-  c.fillText(`瓶中花园 · TINY TERRARIUM   ·   ${SHARE_URL.replace(/^https?:\/\//, '')}`, W / 2, H - 66);
+  c.fillText(`一捧春山 · A HANDFUL OF SPRING   ·   ${SHARE_URL.replace(/^https?:\/\//, '')}`, W / 2, H - 66);
   return cv.toDataURL('image/png');
 }
 function saveGraduationImage(){
@@ -8004,7 +8004,7 @@ function saveGraduationImage(){
   let url = '';
   try { url = graduationImageDataURL(); } catch (e) { url = ''; }
   if (!url){ showToast('纪念图没能保存，请再试一次', 2400); return; }
-  downloadDataURL(url, `瓶中花园-毕业纪念-第${state.season}季.png`);
+  downloadDataURL(url, `一捧春山-毕业纪念-第${state.season}季.png`);
   Sound.toggle();
   showToast('毕业纪念图已保存 · 可以在下载里找到', 2500);
 }
@@ -8015,7 +8015,7 @@ function showGraduation(){
   openModal(
     `<div class="modal-eyebrow">花园毕业纪念</div>
      <h2 class="modal-title">四季集齐 · 毕业纪念</h2>
-     <div class="grad-view">${url ? `<img class="grad-poster" src="${url}" alt="瓶中花园毕业纪念海报">` : '<p class="note">纪念图暂时没能绘制出来，请稍后再试。</p>'}</div>
+     <div class="grad-view">${url ? `<img class="grad-poster" src="${url}" alt="一捧春山毕业纪念海报">` : '<p class="note">纪念图暂时没能绘制出来，请稍后再试。</p>'}</div>
      <div class="modal-body">
        <p class="note">这张毕业纪念图已经为你画好：四季明信片、桌上的小瓶与一路走来的小小数字都在里面。可以保存图片，也可以复制分享文案配图发出去。花园不会重置，随时继续照料。</p>
      </div>
@@ -8385,7 +8385,7 @@ function saveInsideSnapshot(){
   let url = '';
   try { url = insideSnapshotDataURL(); } catch (e) { url = ''; }
   if (!url){ showToast('这张瓶中景没能保存，请再试一次', 2400); return; }
-  const name = insideId === 'main' ? '瓶中花园-主瓶' : `瓶中花园-${BOTTLE_BY_ID[insideId].name}`;
+  const name = insideId === 'main' ? '一捧春山-主瓶' : `一捧春山-${BOTTLE_BY_ID[insideId].name}`;
   downloadDataURL(url, `${name}.png`);
   Sound.toggle();
   showToast(`已保存「${name}」· 点右侧「分享」可复制配文`, 2800);
@@ -8393,11 +8393,11 @@ function saveInsideSnapshot(){
 function shareTextInside(id){
   const b = BOTTLE_BY_ID[id];
   const seasonPart = `第 ${state.season} 季（${seasonName()}）`;
-  const subject = id === 'main' ? '主瓶「瓶中花园」' : `「${b.name}」${b.country ? ' · ' + b.country : ''}`;
+  const subject = id === 'main' ? '主瓶「一捧春山」' : `「${b.name}」${b.country ? ' · ' + b.country : ''}`;
   const extra = id === 'main'
     ? `已种下 ${PLANTS.filter(p => (state.plants[p.id] || 0) > 0).length} 种植物`
     : `${b.flavor}`;
-  return `我在《瓶中花园 · TINY TERRARIUM》${seasonPart}的${subject}里存下一帧瓶中景：${extra}。来养一罐慢慢长大的春天 👉 ${SHARE_URL}`;
+  return `我在《一捧春山 · A HANDFUL OF SPRING》${seasonPart}的${subject}里存下一帧瓶中景：${extra}。来捧一捧慢慢长大的春天 👉 ${SHARE_URL}`;
 }
 function shareInsideText(){
   if (!insideOpen) return;
@@ -8586,7 +8586,7 @@ function switchInside(dir){
 function updateInsideChrome(){
   if (!insideOpen) return;
   if (insideId === 'main'){
-    insideTitleEl.textContent = '瓶中花园 · 主瓶';
+    insideTitleEl.textContent = '一捧春山 · 主瓶';
     insideSubEl.textContent = `第 ${state.season} 季 · ${seasonName()} · ${timeLabel(state.dayT)} · ${weatherLabel(state.weather)} · ${nightAmt(state.dayT) > 0.5 ? '夜' : '昼'}`;
     const owned = PLANTS.filter(p => (state.plants[p.id] || 0) > 0).length;
     insideFactsEl.innerHTML = `<span>已种植物 <b>${owned} / ${PLANTS.length}</b></span><span>常驻产量 <b>+${fmtRate(currentRate())}/秒</b></span><span>♪ <b>花园晨曲</b></span>`;
@@ -10618,8 +10618,8 @@ function finishWelcome(){
 
 function showWelcome(){
   openModal(
-    `<div class="modal-eyebrow">瓶中花园 · TINY TERRARIUM</div>
-     <h2 class="modal-title">一罐慢慢长大的春天</h2>
+    `<div class="modal-eyebrow">一捧春山 · A HANDFUL OF SPRING</div>
+     <h2 class="modal-title">一捧慢慢长大的春天</h2>
      <div class="modal-body">
        <p>晨雾散开，玻璃钟罩里凝出了第一颗露珠——<b>露珠不用亲手摘</b>，它们会自己滑进右边的小罐子。</p>
        <p>种几株喜欢的花草，请小住客来帮忙，慢慢往桌上添置主题小玻璃瓶；点开瓶子还能走进去看实景、浇水、逗逗藏起来的小家伙。</p>
@@ -10632,7 +10632,7 @@ function showWelcome(){
       close(){ finishWelcome(); },
       'welcome-go'(){ finishWelcome(); },
     },
-    '欢迎来到瓶中花园'
+    '欢迎来到一捧春山'
   );
 }
 

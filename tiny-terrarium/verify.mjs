@@ -58,7 +58,7 @@ ok(!!bgmStatic && bgmStaticKeys.every((k) => {
 ok(['dewRush', 'sortDew', 'holdDew', 'cupDew', 'memory', 'timing'].every((id) => new RegExp(`id:'${id}'`).test(html)) && !/id:'(meteor|rainCatch|seedChase)'/.test(html), 'garden table now has 6 distinct minigames including sort/hold/cup');
 ok(/const INSIDE_PALS = \{/.test(html) && /function drawInsidePals\(/.test(html) && /function triggerInsidePal\(/.test(html) && /function startInsideWind\(/.test(html) && /function insideSkySpot\(/.test(html), 'inside companions, sky spot and hold-to-wind helpers present');
 ok(/const INSIDE_GUEST = \{/.test(html) && /function resetInsideGuest\(/.test(html) && /function insideGuestPick\(/.test(html) && /function insideGuestAdvance\(/.test(html), 'invited companions stay in bottles while uninvited ones only visit occasionally');
-ok(/function drawMountainScene\(/.test(html) && /function openWindowView\(/.test(html) && /id="windowViewCanvas"/.test(html) && /function drawBottleRiser\(/.test(html) && /function tapLockedBottle\(/.test(html) && /const GAME_RECHARGE = 120;/.test(html), 'room wall, bottle riser, animated window mountains, locked bottle hints and 2-minute charge recovery present');
+ok(/function drawMountainScene\(/.test(html) && /function openWindowView\(/.test(html) && /id="windowSceneCanvas"/.test(html) && /function creekCenterNorm\(/.test(html) && /function drawBottleRiser\(/.test(html) && /function tapLockedBottle\(/.test(html) && /const GAME_RECHARGE = 120;/.test(html), 'room wall, bottle riser, full-screen mountain & creek window scene, locked bottle hints and 2-minute charge recovery present');
 ok(/id:'dewbowl'/.test(html) && /id:'hourglass'/.test(html) && /id:'wishbell'/.test(html) && /dewbowl: ico\(/.test(html) && /hourglass: ico\(/.test(html) && /wishbell: ico\(/.test(html) && /pal\(\)\{/.test(html), 'three new tools, their icons and pal purchase sound present');
 ok(/<title>一捧春山 · A HANDFUL OF SPRING<\/title>/.test(html) && /<h1>一捧春山<\/h1>/.test(html) && /<span class="en">A HANDFUL OF SPRING<\/span>/.test(html) && !/瓶中花园|TINY TERRARIUM/.test(html), 'new brand 一捧春山 / A HANDFUL OF SPRING replaces old name');
 ok(/const WEATHER_KEYS = \['sunny', 'rain', 'breeze'\]/.test(html) && /const WEATHER_WEIGHTS = \{/.test(html) && /const WEATHER_MUSIC = \{/.test(html) && /function randomWeather\(exclude\)/.test(html) && /function nextWeatherDelay\(\)/.test(html) && /function ensureAmbBed\(/.test(html) && /function updateAmbBed\(/.test(html) && /Sound\.setWeather\(state\.weather\)/.test(html), 'weighted random weather, continuous ambience bed and weather-conditioned music helpers present');
@@ -258,23 +258,32 @@ async function runBrowser(){
         } catch (e) { winErr = e.message; }
         const rectGW = canvas.getBoundingClientRect();
         canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectGW.left + winR.x + winR.w / 2, clientY: rectGW.top + winR.y + winR.h / 2, bubbles: true }));
-        await sleep(120);
-        const wc = modalBoxEl.querySelector('#windowViewCanvas');
+        await sleep(140);
+        const wc = windowSceneCanvasEl;
+        const wcRect = wc.getBoundingClientRect();
         const openedWin = {
-          open: modalOpen, label: modalBoxEl.getAttribute('aria-label'), cls: modalBoxEl.classList.contains('is-window'),
-          canvas: !!wc, w: wc ? wc.width : 0, raf: windowViewRaf > 0,
+          open: windowSceneOpen, visible: !windowSceneEl.hidden, bodyCls: document.body.classList.contains('is-window-open'),
+          label: windowSceneEl.getAttribute('aria-label'), title: windowSceneEl.querySelector('.inside-title').textContent,
+          canvas: !!wc, w: wc.width, h: wc.height, raf: windowViewRaf > 0, modal: modalOpen,
+          full: Math.abs(wcRect.width - window.innerWidth) < 2 && Math.abs(wcRect.height - window.innerHeight) < 2,
+          sub: windowSceneSubEl.textContent, time: windowSceneTimeEl.textContent, weather: windowSceneWeatherEl.textContent,
         };
-        const wcBtn = modalBoxEl.querySelector('[data-action="close-window"]');
-        if (wcBtn) wcBtn.click();
-        const closedWin = { open: modalOpen, cls: modalBoxEl.classList.contains('is-window'), raf: windowViewRaf, winCanvas: !!windowViewCanvasEl };
-        openWindowView();
+        wc.dispatchEvent(new PointerEvent('pointermove', { clientX: wcRect.left + wcRect.width * 0.8, clientY: wcRect.top + wcRect.height * 0.3, pointerType: 'mouse', bubbles: true }));
+        const parAfterMove = +windowViewPar.tx.toFixed(2);
+        wc.dispatchEvent(new PointerEvent('pointerdown', { clientX: wcRect.left + wcRect.width * 0.5, clientY: wcRect.top + wcRect.height * 0.6, pointerType: 'mouse', bubbles: true }));
+        const interactWin = { parX: parAfterMove, ripples: windowSceneRipples.length };
+        await sleep(60);
+        windowSceneBackEl.click();
+        const closedWin = { open: windowSceneOpen, hidden: windowSceneEl.hidden, bodyCls: document.body.classList.contains('is-window-open'), raf: windowViewRaf };
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectGW.left + winR.x + winR.w / 2, clientY: rectGW.top + winR.y + winR.h / 2, bubbles: true }));
+        await sleep(60);
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        const escClosed = !modalOpen && !windowViewCanvasEl && !modalBoxEl.classList.contains('is-window');
+        const escClosed = !windowSceneOpen && windowSceneEl.hidden && !document.body.classList.contains('is-window-open');
         out.room = {
           lockedTap,
           window: {
             inCanvas: winR.x > 0 && winR.x + winR.w <= view.W + 1 && winR.y > 0 && winR.y + winR.h < view.tableY,
-            hit: winHit, miss: winMiss, pix: winPix, err: winErr, opened: openedWin, closed: closedWin, escClosed,
+            hit: winHit, miss: winMiss, pix: winPix, err: winErr, opened: openedWin, interact: interactWin, closed: closedWin, escClosed,
           },
         };
       }
@@ -1064,7 +1073,7 @@ async function runBrowser(){
     ok(report.winter.postcardsAfter[0] === true && report.winter.toast.includes('心愿自动结算'), 'completed unclaimed wishes auto-settle at winter (postcard + bonus)');
     ok(report.layout.n === 9 && report.layout.tiers === 'back,front' && report.layout.back === 4 && report.layout.front === 5 && report.layout.hitsOk && report.layout.lockedN === 9 && report.layout.lockedOwned === 0 && report.layout.owned === 9 && report.layout.irregular && report.layout.inBounds, 'all 9 bottles (locked and unlocked) sit on the table in an irregular two-tier layout and every slot is hittable');
     ok(report.room.lockedTap.toastNeed.includes('累计露珠还差') && report.room.lockedTap.clickNoOpen && report.room.lockedTap.toastCost.includes('露珠还差') && report.room.lockedTap.toastReady.includes('可以添置') && report.room.lockedTap.toastReady.includes('青竹瓶') && report.room.lockedTap.tabAfter === 'bottles' && report.room.lockedTap.owned === false, 'tapping a locked bottle on the table gives unlock / afford hints and opens bottles tab when ready');
-    ok(report.room.window.inCanvas && report.room.window.hit && !report.room.window.miss && report.room.window.pix > 0 && report.room.window.err === '' && report.room.window.opened.open && report.room.window.opened.label === '窗外的青山' && report.room.window.opened.cls && report.room.window.opened.canvas && report.room.window.opened.w > 0 && report.room.window.opened.raf && !report.room.window.closed.open && !report.room.window.closed.cls && report.room.window.closed.raf === 0 && !report.room.window.closed.winCanvas && report.room.window.escClosed, 'room window opens an animated green-mountains view modal and closes via button / Esc');
+    ok(report.room.window.inCanvas && report.room.window.hit && !report.room.window.miss && report.room.window.pix > 0 && report.room.window.err === '' && report.room.window.opened.open && report.room.window.opened.visible && report.room.window.opened.bodyCls && report.room.window.opened.label === '窗外的青山与小溪' && report.room.window.opened.title === '窗外' && report.room.window.opened.canvas && report.room.window.opened.w > 0 && report.room.window.opened.h > 0 && report.room.window.opened.raf && !report.room.window.opened.modal && report.room.window.opened.full && report.room.window.opened.sub.includes('窗外') && report.room.window.interact.parX > 0.3 && report.room.window.interact.ripples >= 1 && !report.room.window.closed.open && report.room.window.closed.hidden && !report.room.window.closed.bodyCls && report.room.window.closed.raf === 0 && report.room.window.escClosed, 'room window opens a full-screen animated mountain & creek scene with parallax/ripple and closes via button / Esc');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');
     ok(report.insideErrs.length === 0, 'all bottle inside scenes render without error');
     ok(report.lotusTheme.id === 'lotus' && report.lotusTheme.title === '莲池瓶' && report.lotusTheme.theme === 'in' && report.lotusTheme.label === '天竺莲谣', 'lotus inside scene uses 天竺莲谣 theme');

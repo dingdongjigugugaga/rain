@@ -433,15 +433,28 @@ body.is-night .coach-tip{background:rgba(34,53,45,.94);border-color:rgba(160,190
 .grad-btn:disabled{background:rgba(120,140,124,.14);color:var(--ink-3);box-shadow:none;cursor:default}
 .grad-view{margin:4px 0 12px;border-radius:18px;overflow:hidden;border:1px solid #E2D5BC;background:#F6F1E4;box-shadow:0 22px 40px -28px rgba(60,70,45,.5)}
 .grad-poster{display:block;width:100%;height:auto}
-/* 窗外的青山：全屏由房间窗户打开的风景弹窗 */
-.modal.is-window{width:min(860px,100%);padding:22px 22px 20px}
-.window-view{margin:10px 0 4px;border-radius:18px;overflow:hidden;border:5px solid #C3A883;background:#DCE8DF;box-shadow:0 24px 42px -28px rgba(40,60,45,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
-.window-view canvas{display:block;width:100%;height:auto;aspect-ratio:16 / 10;max-height:64vh;background:#DCE8DF}
-.window-caption{font-size:12px;line-height:1.7;color:var(--ink-3);letter-spacing:.03em;margin:10px 2px 0}
-.window-meta{font-size:11px;letter-spacing:.08em;color:var(--ink-3);margin:-2px 0 2px}
-@media (max-width:560px){
-  .modal.is-window{padding:18px 14px 16px;border-radius:20px}
-  .window-view{border-width:4px;border-radius:14px}
+/* 窗外：点击房间窗户进入的全屏青山溪水风景 */
+.window-scene{position:fixed;inset:0;z-index:52;background:#DCE8DF;overflow:hidden}
+.window-scene[hidden]{display:none !important}
+#windowSceneCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+.window-scene .inside-top{padding:16px 18px 34px}
+.window-scene-tools{display:flex;align-items:center;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:240px}
+.ws-chip{
+  padding:6px 12px;border-radius:999px;white-space:nowrap;
+  background:rgba(20,38,32,.42);border:1px solid rgba(255,255,255,.32);
+  color:#F4F8EE;font-size:12px;letter-spacing:.08em;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.window-scene .inside-bottom{padding:16px 16px 20px}
+.window-scene-hint{color:rgba(244,250,240,.92);font-size:12px;letter-spacing:.1em;text-shadow:0 1px 8px rgba(0,0,0,.5);text-align:center;line-height:1.6}
+body.is-window-open{overflow:hidden}
+body.is-window-open .toast{z-index:72}
+@media (max-width:880px){
+  .window-scene .inside-top{padding:12px 12px 26px;gap:6px}
+  .window-scene-tools{gap:5px;max-width:132px}
+  .ws-chip{font-size:10.5px;padding:5px 9px;letter-spacing:.04em}
+  .window-scene .inside-bottom{padding:12px 12px 15px}
+  .window-scene-hint{font-size:10.5px;letter-spacing:.06em}
 }
 
 /* 收藏页：心愿 + 图鉴里的季节明信片 */
@@ -1244,6 +1257,24 @@ body.is-inside .toast{z-index:70}
     <div class="inside-facts" id="insideFacts"></div>
     <div class="inside-action" id="insideAction" hidden></div>
     <div class="inside-hint">点花木·伙伴·日月·彩蛋 · 长按起风 · 浇水/存图 · ‹ › 换瓶 · Esc 返回</div>
+  </div>
+</div>
+
+<div class="window-scene" id="windowScene" hidden aria-label="窗外的青山与小溪" role="dialog" aria-modal="true">
+  <canvas id="windowSceneCanvas" aria-label="窗外的青山与小溪动态风景"></canvas>
+  <div class="inside-top">
+    <button class="inside-back" id="windowSceneBack" type="button">← 回到房间</button>
+    <div class="inside-heading">
+      <div class="inside-title">窗外</div>
+      <div class="inside-sub" id="windowSceneSub"></div>
+    </div>
+    <div class="window-scene-tools">
+      <span class="ws-chip" id="windowSceneTime"></span>
+      <span class="ws-chip" id="windowSceneWeather"></span>
+    </div>
+  </div>
+  <div class="inside-bottom">
+    <div class="window-scene-hint">移动鼠标看看远山与溪水 · 点击画面感受涟漪 · Esc 回到房间</div>
   </div>
 </div>
 
@@ -2563,17 +2594,20 @@ function drawClouds(t, pal){
 /* --------------------------------------------------------------------------
    7.5 房间、架子、窗户与窗外的青山
    -------------------------------------------------------------------------- */
-const MOUNTAIN_SEASON_COLS = [
-  ['#A9CCBF', '#84B69F', '#609B7F', '#457E65'], // 春
-  ['#9CC7B5', '#75AF91', '#519170', '#387659'], // 夏
-  ['#B9C7A2', '#93AE7D', '#6E9566', '#517B57'], // 秋
-  ['#B8CAD1', '#96B3B7', '#77989C', '#5F8388'], // 冬
+const MOUNTAIN_PALETTES = [
+  { far:['#B6D3CB','#9FC5BE','#8EB8B3'], mid:['#8DBBA3','#76AA93','#639C82'], near:['#609E7C','#4E8A6A','#417D60'], field:['#8FC382','#6FAC6C','#548F5B'], water:['#D2ECE6','#93D2CE','#60B2B6'], bank:['#78AC6A','#5F9459'], flower:['#F7C9D7','#FFF4E2','#F1DE8E'] },
+  { far:['#A9CEC7','#92BEB9','#80AFAB'], mid:['#7FB693','#68A682','#569375'], near:['#4F8E68','#3F7D59','#336B4D'], field:['#7CB96F','#5D9E5C','#448550'], water:['#C8EBE8','#84CBCF','#4FA7B1'], bank:['#5F9C5A','#4C8551'], flower:['#FFF3B8','#FFFFFF','#F7B6C2'] },
+  { far:['#C7CEB4','#B2C0A5','#A0B196'], mid:['#A3B587','#8BA175','#768E66'], near:['#7E9A65','#698656','#577549'], field:['#BAAF6D','#9D9C60','#818655'], water:['#D8E5D5','#97C1BC','#639E9E'], bank:['#8F9158','#75794D'], flower:['#F4D88C','#F8EBCB','#E8B660'] },
+  { far:['#CCDEE2','#B7CBD1','#A4BCC0'], mid:['#A1BEC2','#8BABB0','#789BA0'], near:['#789C9E','#648B8F','#557D82'], field:['#E0ECEC','#C4D9DB','#A3C0C2'], water:['#DFF1F4','#ACD3DB','#82B8C2'], bank:['#A0BDBD','#81A2A4'], flower:['#FFFFFF','#EAF5F7','#D9EBEF'] },
 ];
 const MOUNTAIN_RIDGES = [
-  [[0,0.60],[0.07,0.53],[0.13,0.57],[0.22,0.45],[0.30,0.54],[0.37,0.49],[0.46,0.38],[0.55,0.51],[0.62,0.46],[0.71,0.40],[0.80,0.54],[0.88,0.48],[0.95,0.55],[1,0.52]],
-  [[0,0.70],[0.06,0.64],[0.14,0.68],[0.24,0.56],[0.33,0.66],[0.42,0.60],[0.52,0.51],[0.61,0.65],[0.70,0.59],[0.80,0.50],[0.90,0.64],[1,0.58]],
-  [[0,0.82],[0.10,0.76],[0.18,0.80],[0.28,0.70],[0.38,0.80],[0.50,0.72],[0.60,0.81],[0.72,0.69],[0.84,0.79],[0.93,0.74],[1,0.80]],
+  [[-0.05,0.61],[0.03,0.54],[0.09,0.58],[0.17,0.47],[0.24,0.55],[0.31,0.50],[0.40,0.38],[0.48,0.51],[0.55,0.46],[0.64,0.40],[0.72,0.53],[0.80,0.47],[0.88,0.56],[0.96,0.51],[1.05,0.58]],
+  [[-0.05,0.66],[0.02,0.61],[0.10,0.65],[0.18,0.56],[0.26,0.64],[0.34,0.60],[0.43,0.50],[0.51,0.62],[0.58,0.58],[0.67,0.51],[0.75,0.63],[0.84,0.57],[0.92,0.64],[1.0,0.60],[1.05,0.64]],
+  [[-0.05,0.74],[0.04,0.68],[0.12,0.72],[0.21,0.62],[0.30,0.70],[0.39,0.66],[0.48,0.59],[0.57,0.69],[0.65,0.65],[0.74,0.58],[0.83,0.68],[0.92,0.65],[1.02,0.71],[1.05,0.71]],
+  [[-0.05,0.84],[0.06,0.78],[0.15,0.81],[0.24,0.73],[0.34,0.80],[0.44,0.76],[0.54,0.81],[0.64,0.73],[0.74,0.79],[0.83,0.75],[0.92,0.80],[1.02,0.76],[1.05,0.78]],
+  [[-0.05,0.94],[0.10,0.90],[0.22,0.92],[0.35,0.88],[0.50,0.90],[0.65,0.87],[0.80,0.90],[0.92,0.88],[1.05,0.92]],
 ];
+const CREEK_PATH = [[0.648,0.60],[0.69,0.57],[0.74,0.515],[0.79,0.455],[0.84,0.47],[0.89,0.56],[0.95,0.555],[1.10,0.64]];
 function ridgeYAt(pts, x){
   for (let i = 1; i < pts.length; i++){
     if (x <= pts[i][0]){
@@ -2584,46 +2618,88 @@ function ridgeYAt(pts, x){
   }
   return pts[pts.length - 1][1];
 }
-/* 窗外 / 窗景弹窗共用的青山风景：层叠青山、薄雾、松林、飞鸟，随昼夜、四季与天气变化 */
+function creekCenterNorm(v){
+  const p = CREEK_PATH;
+  if (v <= p[0][0]) return p[0][1];
+  for (let i = 1; i < p.length; i++){
+    if (v <= p[i][0]){
+      const a = p[i - 1], b = p[i];
+      const u = (v - a[0]) / Math.max(0.0001, b[0] - a[0]);
+      const e = u * u * (3 - 2 * u);
+      return a[1] + (b[1] - a[1]) * e;
+    }
+  }
+  return p[p.length - 1][1];
+}
+function creekHalfW(v, w){
+  return w * (0.010 + Math.pow(Math.max(0, v - 0.645), 1.26) * 0.58);
+}
+/* 窗外 / 全屏窗外共用的青山溪水风景：层叠青山、瀑布、蜿蜒小溪、木桥、小亭、松林、飞鸟、薄雾与四季天气 */
 function drawMountainScene(c, w, h, t, opts){
   if (!w || !h) return;
   const o = opts || {};
   const pal = o.pal || paletteAt(state.dayT);
   const n = clamp(pal.night, 0, 1);
   const si = seasonIndex();
-  const cols = MOUNTAIN_SEASON_COLS[si];
+  const C = MOUNTAIN_PALETTES[si];
   const nightMix = (hex, amt) => rgbCss(mixRgb(rgbOf(hex), NIGHT_INK, n * (amt == null ? 0.5 : amt)));
   const scale = Math.min(w, h);
-  // 天空
+  const unit = Math.max(0.55, Math.min(w / 900, h / 560));
+  const par = o.par || { x:0, y:0 };
+  const px = clamp(par.x || 0, -1, 1), py = clamp(par.y || 0, -1, 1);
+  const weather = o.weather || state.weather;
+  const day = 1 - n * 0.9;
+  const layerShift = (k, ky) => { c.save(); c.translate(px * k * (w / 900), py * (ky == null ? k * 0.4 : ky) * (h / 600)); };
+  // ---- 天空 ----
   const sky = c.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, pal.skyTop);
-  sky.addColorStop(0.55, pal.skyMid);
-  sky.addColorStop(1, mixHex(pal.skyBot, '#E7F2E9', 0.25));
+  sky.addColorStop(0.45, pal.skyMid);
+  sky.addColorStop(0.75, mixHex(pal.skyBot, '#EAF5EA', 0.28));
+  sky.addColorStop(1, mixHex(pal.skyBot, '#DDEFE2', 0.4));
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  // 日出 / 日落暖辉
+  const td = state.dayT;
+  const dawn = Math.max(0, 1 - Math.abs(td - 0.78) / 0.12) + Math.max(0, 1 - Math.abs(td - 0.24) / 0.1) * 0.7;
+  if (dawn > 0.01 && n < 0.85){
+    const hg = c.createLinearGradient(0, h * 0.38, 0, h * 0.72);
+    hg.addColorStop(0, `rgba(255,205,150,${0.18 * dawn})`);
+    hg.addColorStop(1, 'rgba(255,205,150,0)');
+    c.fillStyle = hg; c.fillRect(0, h * 0.3, w, h * 0.5);
+  }
+  // 星星
   if (n > 0.04){
-    for (let i = 0; i < 24; i++){
-      const sx = rnd(i * 5.7 + 1) * w, sy = rnd(i * 9.1 + 3) * h * 0.52;
-      const tw = 0.55 + 0.45 * Math.sin(t * (0.9 + (i % 4) * 0.35) + i * 1.9);
-      c.fillStyle = `rgba(255,250,228,${(0.35 + 0.55 * tw) * n})`;
-      c.beginPath(); c.arc(sx, sy, Math.max(0.7, scale * 0.006) * (0.7 + rnd(i * 3.3) * 0.7), 0, TAU); c.fill();
+    for (let i = 0; i < 46; i++){
+      const sx = rnd(i * 5.7 + 1) * w, sy = Math.pow(rnd(i * 9.1 + 3), 1.2) * h * 0.58;
+      const tw = 0.55 + 0.45 * Math.sin(t * (0.8 + (i % 5) * 0.33) + i * 1.9);
+      const rad = Math.max(0.7, scale * 0.0055) * (0.7 + rnd(i * 3.3) * 0.9);
+      c.fillStyle = `rgba(255,250,228,${(0.32 + 0.58 * tw) * n})`;
+      c.beginPath(); c.arc(sx, sy, rad, 0, TAU); c.fill();
+      if (i % 9 === 0){
+        c.strokeStyle = `rgba(255,250,228,${0.3 * tw * n})`; c.lineWidth = Math.max(0.8, scale * 0.004);
+        c.beginPath(); c.moveTo(sx - rad * 3.4, sy); c.lineTo(sx + rad * 3.4, sy); c.moveTo(sx, sy - rad * 3.4); c.lineTo(sx, sy + rad * 3.4); c.stroke();
+      }
     }
   }
-  const td = state.dayT;
+  // 太阳 / 月亮
   if (td > 0.16 && td < 0.86){
     const p = (td - 0.16) / 0.70;
     const a = Math.min(smooth(0, 0.14, p), 1 - smooth(0.82, 1, p));
     if (a > 0.01){
-      const sx = w * (0.16 + 0.68 * p), sy = h * (0.42 - Math.sin(Math.PI * p) * 0.24);
-      const r = Math.max(6, scale * 0.052);
-      const sg = c.createRadialGradient(sx, sy, r * 0.3, sx, sy, r * 5.2);
-      sg.addColorStop(0, `rgba(250,224,162,${0.55 * a})`);
-      sg.addColorStop(0.45, `rgba(248,214,150,${0.18 * a})`);
+      const sx = w * (0.14 + 0.60 * p), sy = h * (0.40 - Math.sin(Math.PI * p) * 0.24);
+      const r = Math.max(7, scale * 0.05);
+      const sg = c.createRadialGradient(sx, sy, r * 0.3, sx, sy, r * 7);
+      sg.addColorStop(0, `rgba(255,232,174,${0.62 * a})`);
+      sg.addColorStop(0.3, `rgba(252,218,152,${0.26 * a})`);
       sg.addColorStop(1, 'rgba(248,214,150,0)');
-      c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, r * 5.2, 0, TAU); c.fill();
-      c.fillStyle = `rgba(248,221,160,${0.95 * a})`;
-      c.beginPath(); c.arc(sx, sy, r, 0, TAU); c.fill();
-      c.fillStyle = `rgba(255,243,214,${0.75 * a})`;
-      c.beginPath(); c.arc(sx - r * 0.24, sy - r * 0.26, r * 0.42, 0, TAU); c.fill();
+      c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, r * 7, 0, TAU); c.fill();
+      c.save(); c.globalAlpha = 0.10 * a; c.fillStyle = '#FFF4D2';
+      for (let i = 0; i < 6; i++){
+        const ang = t * 0.04 + i * TAU / 6;
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + Math.cos(ang - 0.075) * r * 11, sy + Math.sin(ang - 0.075) * r * 11); c.lineTo(sx + Math.cos(ang + 0.075) * r * 11, sy + Math.sin(ang + 0.075) * r * 11); c.closePath(); c.fill();
+      }
+      c.restore();
+      c.fillStyle = `rgba(250,226,170,${0.96 * a})`; c.beginPath(); c.arc(sx, sy, r, 0, TAU); c.fill();
+      c.fillStyle = `rgba(255,246,218,${0.8 * a})`; c.beginPath(); c.arc(sx - r * 0.24, sy - r * 0.26, r * 0.44, 0, TAU); c.fill();
     }
   }
   const mu = ((td - 0.84) + 1) % 1;
@@ -2631,30 +2707,30 @@ function drawMountainScene(c, w, h, t, opts){
     const p = mu / 0.34;
     const a = Math.min(smooth(0, 0.1, p), 1 - smooth(0.9, 1, p));
     if (a > 0.01){
-      const mx = w * (0.74 - 0.46 * p), my = h * (0.34 - Math.sin(Math.PI * p) * 0.17);
-      const r = Math.max(5.5, scale * 0.044);
-      const mg = c.createRadialGradient(mx, my, r * 0.3, mx, my, r * 5);
-      mg.addColorStop(0, `rgba(214,230,240,${0.4 * a})`);
+      const mx = w * (0.76 - 0.46 * p), my = h * (0.32 - Math.sin(Math.PI * p) * 0.16);
+      const r = Math.max(6, scale * 0.044);
+      const mg = c.createRadialGradient(mx, my, r * 0.3, mx, my, r * 6);
+      mg.addColorStop(0, `rgba(214,232,244,${0.45 * a})`);
       mg.addColorStop(1, 'rgba(200,220,236,0)');
-      c.fillStyle = mg; c.beginPath(); c.arc(mx, my, r * 5, 0, TAU); c.fill();
-      c.fillStyle = `rgba(246,242,224,${0.95 * a})`;
-      c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
-      c.fillStyle = `rgba(214,212,196,${0.45 * a})`;
+      c.fillStyle = mg; c.beginPath(); c.arc(mx, my, r * 6, 0, TAU); c.fill();
+      c.fillStyle = `rgba(247,244,228,${0.96 * a})`; c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
+      c.fillStyle = `rgba(214,212,196,${0.42 * a})`;
       c.beginPath(); c.arc(mx - r * 0.3, my + r * 0.16, r * 0.2, 0, TAU); c.fill();
+      c.beginPath(); c.arc(mx + r * 0.24, my - r * 0.28, r * 0.13, 0, TAU); c.fill();
     }
   }
-  // 云朵
-  const day = 1 - n * 0.9;
+  // 云朵：远近两层
   if (day > 0.05){
-    c.fillStyle = mixHex('#FFFFFF', '#F4E8DA', 0.16 + 0.2 * (1 - day));
-    for (let i = 0; i < 3; i++){
-      const span = w + scale * 1.1;
-      const cx = ((rnd(i * 4.3 + 2) * span + t * (5 + i * 2.4)) % span) - scale * 0.55;
-      const cy = h * (0.15 + i * 0.075);
-      const u = clamp(scale * 0.012, 0.45, 1.6) * (0.8 + i * 0.15);
-      c.save(); c.globalAlpha = 0.45 * day;
+    for (let i = 0; i < 5; i++){
+      const span = w + scale * 1.4;
+      const speed = (3.4 + (i % 3) * 2.1) * (0.7 + unit * 0.4);
+      const cx = ((rnd(i * 4.3 + 2) * span + t * speed) % span) - scale * 0.7 + px * (4 + i % 2 * 3);
+      const cy = h * (0.10 + (i % 4) * 0.065) + py * (2 + i % 2 * 2);
+      const u = clamp(scale * 0.011, 0.42, 1.5) * (0.68 + (i % 3) * 0.26);
+      c.save(); c.globalAlpha = (0.36 + (i % 2) * 0.12) * day;
+      c.fillStyle = mixHex('#FFFFFF', '#F5E9DC', 0.14 + 0.2 * (1 - day));
       c.beginPath();
-      for (const [ox, oy, rr] of [[-30, 5, 15], [-12, -5, 19], [10, -8, 22], [30, 2, 16], [10, 7, 17]]){
+      for (const [ox, oy, rr] of [[-32, 5, 15], [-12, -5, 20], [12, -9, 23], [34, 2, 16], [10, 7, 18], [-20, 8, 14]]){
         c.moveTo(cx + ox * u + rr * u, cy + oy * u);
         c.arc(cx + ox * u, cy + oy * u, rr * u, 0, TAU);
       }
@@ -2663,159 +2739,508 @@ function drawMountainScene(c, w, h, t, opts){
   }
   // 飞鸟
   c.save();
-  c.strokeStyle = `rgba(${n > 0.5 ? '235,242,236' : '54,86,72'},${0.48 - 0.16 * n})`;
-  c.lineWidth = Math.max(1, scale * 0.007);
   c.lineCap = 'round';
-  for (let i = 0; i < 4; i++){
-    const span = w + 80;
-    const bx = ((t * (8 + i * 3) + i * w * 0.31) % span) - 40;
-    const by = h * (0.2 + i * 0.055) + Math.sin(t * 0.9 + i * 1.7) * h * 0.018;
-    const fl = Math.sin(t * 5.2 + i * 1.9) * 0.5 + 0.5;
-    const bw = Math.max(2.2, scale * 0.022);
+  for (let i = 0; i < 8; i++){
+    const isFar = i < 4;
+    const span = w + 140;
+    const bx = isFar ? ((t * (6 + i * 2.2) + i * w * 0.26) % span) - 70 : ((w * 0.78 - ((t * 7 + i * 21) % (w * 0.5 + 160))));
+    const by = isFar ? h * (0.17 + (i % 3) * 0.04) + Math.sin(t * 0.9 + i * 1.7) * h * 0.014 : h * (0.20 + (i - 4) * 0.032) + Math.sin(t * 1.1 + i) * h * 0.02;
+    const fl = Math.sin(t * (isFar ? 5.4 : 4.1) + i * 1.9) * 0.5 + 0.5;
+    const bw = Math.max(2.2, scale * (isFar ? 0.016 : 0.026));
+    c.strokeStyle = `rgba(${n > 0.5 ? '235,242,236' : '50,80,68'},${(isFar ? 0.4 : 0.55) - 0.18 * n})`;
+    c.lineWidth = Math.max(1, scale * (isFar ? 0.005 : 0.008));
     c.beginPath();
-    c.moveTo(bx - bw, by - bw * 0.35 * fl);
-    c.quadraticCurveTo(bx - bw * 0.35, by - bw * 0.6 * fl, bx, by);
-    c.quadraticCurveTo(bx + bw * 0.35, by - bw * 0.6 * fl, bx + bw, by - bw * 0.35 * fl);
+    c.moveTo(bx - bw, by - bw * (0.22 + 0.34 * fl));
+    c.quadraticCurveTo(bx - bw * 0.35, by - bw * (0.55 * fl + 0.1), bx, by);
+    c.quadraticCurveTo(bx + bw * 0.35, by - bw * (0.55 * fl + 0.1), bx + bw, by - bw * (0.22 + 0.34 * fl));
     c.stroke();
   }
   c.restore();
-  // 层叠青山
-  const drawRidge = (pts, fill, edge, edgeA) => {
+  // ---- 山峦绘制辅助 ----
+  const drawRidge = (pts, top, bot, edgeA) => {
+    const minY = Math.min(...pts.map(p => p[1])) * h;
+    const g = c.createLinearGradient(0, minY, 0, h);
+    g.addColorStop(0, top); g.addColorStop(0.7, bot); g.addColorStop(1, bot);
     c.beginPath();
-    c.moveTo(0, h);
+    c.moveTo(pts[0][0] * w, h);
     for (const pt of pts) c.lineTo(pt[0] * w, pt[1] * h);
-    c.lineTo(w, h); c.closePath();
-    c.fillStyle = fill; c.fill();
-    if (edge){
-      c.strokeStyle = edge; c.lineWidth = Math.max(1, scale * 0.006); c.globalAlpha = edgeA || 0.3;
+    c.lineTo(pts[pts.length - 1][0] * w, h); c.closePath();
+    c.fillStyle = g; c.fill();
+    c.strokeStyle = `rgba(255,255,255,${edgeA == null ? 0.22 : edgeA})`;
+    c.lineWidth = Math.max(1, scale * 0.005);
+    c.beginPath();
+    for (let i = 0; i < pts.length; i++){ const qx = pts[i][0] * w, qy = pts[i][1] * h; if (i === 0) c.moveTo(qx, qy); else c.lineTo(qx, qy); }
+    c.stroke();
+    c.save(); c.globalAlpha = 0.12 * (1 - n * 0.6); c.fillStyle = '#FFFFFF';
+    for (let i = 1; i < pts.length - 2; i += 2){
+      const p0 = pts[i], p1 = pts[i + 1];
+      if (p1[1] <= p0[1]) continue;
       c.beginPath();
-      for (let i = 0; i < pts.length; i++){
-        const px = pts[i][0] * w, py = pts[i][1] * h;
-        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      c.moveTo(p0[0] * w, p0[1] * h);
+      c.lineTo(p1[0] * w, p1[1] * h);
+      c.lineTo((p1[0] - 0.05) * w, h);
+      c.lineTo((p0[0] - 0.02) * w, h);
+      c.closePath(); c.fill();
+    }
+    c.restore();
+  };
+  const snowCap = (pts, yLimit, alpha) => {
+    const snow = `rgba(250,253,255,${alpha - 0.28 * n})`;
+    for (let i = 1; i < pts.length - 1; i++){
+      const p = pts[i], l = pts[i - 1], r = pts[i + 1];
+      if (p[1] < l[1] && p[1] < r[1] && p[1] < yLimit){
+        const sx = p[0] * w, sy = p[1] * h;
+        const cw = w * 0.028, ch = h * 0.05;
+        c.fillStyle = snow;
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - cw, sy + ch); c.lineTo(sx - cw * 0.3, sy + ch * 0.68); c.lineTo(sx, sy + ch); c.lineTo(sx + cw * 0.35, sy + ch * 0.62); c.lineTo(sx + cw, sy + ch); c.closePath(); c.fill();
       }
-      c.stroke(); c.globalAlpha = 1;
     }
   };
-  const far = MOUNTAIN_RIDGES[0], mid = MOUNTAIN_RIDGES[1], near = MOUNTAIN_RIDGES[2];
-  drawRidge(far, nightMix(cols[0], 0.38), 'rgba(255,255,255,.22)', 0.35);
-  if (si === 3){
-    c.fillStyle = `rgba(248,252,255,${0.72 - 0.32 * n})`;
-    for (let i = 1; i < far.length - 1; i++){
-      const p = far[i], l = far[i - 1], r = far[i + 1];
-      if (p[1] < l[1] && p[1] < r[1]){
-        const px = p[0] * w, py = p[1] * h;
-        const cw = w * 0.026, ch = h * 0.045;
-        c.beginPath(); c.moveTo(px, py); c.lineTo(px - cw, py + ch); c.lineTo(px - cw * 0.25, py + ch * 0.72); c.lineTo(px, py + ch); c.lineTo(px + cw * 0.35, py + ch * 0.68); c.lineTo(px + cw, py + ch); c.closePath(); c.fill();
-      }
-    }
-  }
-  const mist = (yy, alpha, sp, ph) => {
+  const mist = (yy, alpha, sp, ph, widthK, heightK) => {
     c.save();
-    c.globalAlpha = alpha * (1 - 0.45 * n);
-    c.translate(w * 0.5 + Math.sin(t * sp + ph) * w * 0.12, h * yy);
-    c.scale(w * 0.75, h * 0.075);
-    const rg = c.createRadialGradient(0, 0, 0.05, 0, 0, 1);
-    rg.addColorStop(0, 'rgba(248,253,248,.95)');
-    rg.addColorStop(0.6, 'rgba(248,253,248,.42)');
-    rg.addColorStop(1, 'rgba(248,253,248,0)');
+    c.globalAlpha = alpha * (1 - 0.42 * n);
+    c.translate(w * 0.5 + Math.sin(t * sp + ph) * w * 0.13 + px * 4, h * yy + py * 2);
+    c.scale(w * (widthK || 0.78), h * (heightK || 0.08));
+    const rg = c.createRadialGradient(0, 0, 0.04, 0, 0, 1);
+    rg.addColorStop(0, 'rgba(249,253,249,.96)');
+    rg.addColorStop(0.55, 'rgba(249,253,249,.44)');
+    rg.addColorStop(1, 'rgba(249,253,249,0)');
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill();
     c.restore();
   };
-  mist(0.57, 0.55, 0.25, 0.3);
-  drawRidge(mid, nightMix(cols[1], 0.46), 'rgba(230,248,236,.3)', 0.34);
-  mist(0.70, 0.5, 0.19, 2.1);
-  drawRidge(near, nightMix(cols[2], 0.52), 'rgba(220,244,226,.28)', 0.3);
-  // 近处松林剪影
-  const pines = [[0.06, 0.055], [0.13, 0.075], [0.21, 0.05], [0.33, 0.07], [0.44, 0.052], [0.58, 0.066], [0.69, 0.075], [0.79, 0.055], [0.90, 0.07], [0.96, 0.048]];
-  c.fillStyle = nightMix(cols[3], 0.56);
-  for (let i = 0; i < pines.length; i++){
-    const [px, ph0] = pines[i];
-    const baseY = ridgeYAt(near, px) * h + h * 0.02;
-    const th = h * ph0 * 1.35;
-    const sway = Math.sin(t * 0.9 + i * 1.3) * w * 0.004;
-    const tw = th * 0.26;
-    for (let k = 0; k < 3; k++){
-      const y0 = baseY - th * (k * 0.28);
-      const ww = tw * (1 - k * 0.2);
-      c.beginPath();
-      c.moveTo(px * w + sway * (k + 1) * 0.3, y0 - th * 0.46);
-      c.lineTo(px * w - ww, y0);
-      c.lineTo(px * w + ww, y0);
-      c.closePath(); c.fill();
+  const far = MOUNTAIN_RIDGES[0], far2 = MOUNTAIN_RIDGES[1], mid = MOUNTAIN_RIDGES[2], near = MOUNTAIN_RIDGES[3], fore = MOUNTAIN_RIDGES[4];
+  // ---- 远山 ----
+  layerShift(2, 1);
+  drawRidge(far, nightMix(C.far[0], 0.34), nightMix(C.far[1], 0.36), 0.26);
+  if (si === 3) snowCap(far, 0.55, 0.78);
+  mist(0.56, 0.52, 0.22, 0.3, 0.82, 0.07);
+  layerShift(3.5, 1.6);
+  drawRidge(far2, nightMix(C.far[2], 0.4), nightMix(C.mid[0], 0.42), 0.24);
+  if (si === 3) snowCap(far2, 0.60, 0.7);
+  c.restore(); c.restore();
+  // 山间小瀑布
+  layerShift(4, 1.8);
+  {
+    const wfX = 0.575 * w, wfTop = 0.475 * h, wfBot = 0.665 * h, wfW = Math.max(3, w * 0.012);
+    const wg = c.createLinearGradient(0, wfTop, 0, wfBot);
+    wg.addColorStop(0, `rgba(238,249,250,${0.85 - 0.35 * n})`);
+    wg.addColorStop(1, `rgba(202,235,238,${0.72 - 0.3 * n})`);
+    c.fillStyle = wg;
+    c.beginPath(); c.moveTo(wfX - wfW * 0.45, wfTop); c.quadraticCurveTo(wfX - wfW * 1.1, (wfTop + wfBot) * 0.55, wfX - wfW * 0.9, wfBot); c.lineTo(wfX + wfW * 0.9, wfBot); c.quadraticCurveTo(wfX + wfW * 1.05, (wfTop + wfBot) * 0.55, wfX + wfW * 0.45, wfTop); c.closePath(); c.fill();
+    c.strokeStyle = `rgba(255,255,255,${0.65 - 0.25 * n})`; c.lineWidth = Math.max(0.8, w * 0.003);
+    for (let i = 0; i < 4; i++){
+      const u = ((t * 0.55 + i * 0.27) % 1);
+      const yy = wfTop + (wfBot - wfTop) * u;
+      c.beginPath(); c.moveTo(wfX - wfW * 0.25, yy); c.lineTo(wfX - wfW * 0.05, yy + (wfBot - wfTop) * 0.09); c.stroke();
     }
-    c.fillRect(px * w - th * 0.025, baseY - th * 0.06, th * 0.05, th * 0.12);
+    c.save(); c.globalAlpha = 0.5 * (1 - 0.35 * n);
+    c.translate(wfX, wfBot); c.scale(wfW * 7, wfW * 2.4);
+    const fg = c.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+    fg.addColorStop(0, 'rgba(250,254,254,.85)'); fg.addColorStop(1, 'rgba(250,254,254,0)');
+    c.fillStyle = fg; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore();
   }
-  // 前景草坡与草叶
-  const fg = c.createLinearGradient(0, h * 0.84, 0, h);
-  fg.addColorStop(0, nightMix(cols[3], 0.5));
-  fg.addColorStop(1, nightMix(cols[3], 0.72));
-  c.fillStyle = fg;
-  c.beginPath();
-  c.moveTo(0, h * 0.9);
-  c.quadraticCurveTo(w * 0.25, h * 0.84, w * 0.5, h * 0.89);
-  c.quadraticCurveTo(w * 0.76, h * 0.93, w, h * 0.86);
-  c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
-  c.strokeStyle = `rgba(${si === 2 ? '225,214,170' : '176,214,170'},${0.6 - 0.2 * n})`;
-  c.lineWidth = Math.max(0.8, scale * 0.004);
+  c.restore();
+  mist(0.64, 0.42, 0.18, 2.1, 0.7, 0.07);
+  // ---- 中景青山 + 山腰小亭 ----
+  layerShift(7, 2.6);
+  drawRidge(mid, nightMix(C.mid[0], 0.44), nightMix(C.mid[1], 0.48), 0.22);
+  {
+    const treeCol = nightMix(C.near[1], 0.5);
+    for (let i = 0; i < 12; i++){
+      const tx = (0.06 + i * 0.081 + (i % 2) * 0.02) % 1;
+      const baseY = ridgeYAt(mid, tx) * h + h * 0.012;
+      if (Math.abs(tx - 0.575) < 0.055) continue;
+      const th = h * (0.035 + (i % 3) * 0.012);
+      const tw = th * 0.26;
+      c.fillStyle = treeCol;
+      for (let k = 0; k < 2; k++){
+        const y0 = baseY - th * (k * 0.3);
+        c.beginPath(); c.moveTo(tx * w, y0 - th * 0.55); c.lineTo(tx * w - tw * (1 - k * 0.25), y0); c.lineTo(tx * w + tw * (1 - k * 0.25), y0); c.closePath(); c.fill();
+      }
+    }
+  }
+  {
+    const tx = 0.80, ty = ridgeYAt(near, tx) * h + h * 0.018;
+    const pv = Math.max(8, w * 0.026);
+    const wood = nightMix('#8C6444', 0.42), roof = nightMix(si === 3 ? '#5B6F74' : '#425F55', 0.46);
+    c.fillStyle = wood;
+    roundRectPath(c, tx * w - pv * 0.62, ty - pv * 0.1, pv * 1.24, pv * 0.16, 2); c.fill();
+    c.fillRect(tx * w - pv * 0.42, ty - pv * 0.62, Math.max(1.2, pv * 0.1), pv * 0.54);
+    c.fillRect(tx * w + pv * 0.32, ty - pv * 0.62, Math.max(1.2, pv * 0.1), pv * 0.54);
+    c.fillRect(tx * w - pv * 0.04, ty - pv * 0.62, Math.max(1, pv * 0.07), pv * 0.54);
+    c.fillStyle = roof;
+    c.beginPath();
+    c.moveTo(tx * w - pv * 0.78, ty - pv * 0.64);
+    c.quadraticCurveTo(tx * w - pv * 0.36, ty - pv * 0.72, tx * w, ty - pv * 1.08);
+    c.quadraticCurveTo(tx * w + pv * 0.36, ty - pv * 0.72, tx * w + pv * 0.78, ty - pv * 0.64);
+    c.quadraticCurveTo(tx * w + pv * 0.3, ty - pv * 0.74, tx * w, ty - pv * 0.76);
+    c.quadraticCurveTo(tx * w - pv * 0.3, ty - pv * 0.74, tx * w - pv * 0.78, ty - pv * 0.64);
+    c.closePath(); c.fill();
+    c.fillStyle = roof; c.fillRect(tx * w - pv * 0.46, ty - pv * 0.66, pv * 0.92, pv * 0.07);
+    if (n > 0.25){
+      c.fillStyle = `rgba(255,224,150,${0.55 + 0.2 * Math.sin(t * 3)})`;
+      c.beginPath(); c.arc(tx * w, ty - pv * 0.3, Math.max(1.2, pv * 0.11), 0, TAU); c.fill();
+      const lg = c.createRadialGradient(tx * w, ty - pv * 0.3, 1, tx * w, ty - pv * 0.3, pv * 0.9);
+      lg.addColorStop(0, 'rgba(255,224,150,.29)'); lg.addColorStop(1, 'rgba(255,224,150,0)');
+      c.fillStyle = lg; c.beginPath(); c.arc(tx * w, ty - pv * 0.3, pv * 0.9, 0, TAU); c.fill();
+    }
+  }
+  c.restore();
+  mist(0.75, 0.34, 0.16, 4.4, 0.6, 0.06);
+  // ---- 近处青山 + 前景草坡 ----
+  layerShift(11, 4);
+  drawRidge(near, nightMix(C.near[0], 0.5), nightMix(C.near[1], 0.54), 0.2);
+  {
+    const treeCol = nightMix(C.near[2], 0.56);
+    const xs = [0.04,0.085,0.135,0.19,0.25,0.31,0.43,0.72,0.87,0.93,0.98];
+    for (let i = 0; i < xs.length; i++){
+      const tx = xs[i];
+      if (tx > 0.35 && tx < 0.68) continue;
+      const baseY = ridgeYAt(near, tx) * h + h * 0.02;
+      const th = h * (0.05 + (i % 3) * 0.015);
+      const tw = th * 0.24;
+      const sway = Math.sin(t * 0.9 + i * 1.2) * w * 0.002;
+      c.fillStyle = treeCol;
+      for (let k = 0; k < 3; k++){
+        const y0 = baseY - th * (k * 0.27);
+        const ww = tw * (1 - k * 0.2);
+        c.beginPath(); c.moveTo(tx * w + sway * (k + 1) * 0.3, y0 - th * 0.5); c.lineTo(tx * w - ww, y0); c.lineTo(tx * w + ww, y0); c.closePath(); c.fill();
+      }
+      c.fillRect(tx * w - th * 0.022, baseY - th * 0.05, th * 0.044, th * 0.11);
+    }
+  }
+  drawRidge(fore, nightMix(C.field[1], 0.5), nightMix(C.field[2], 0.56), 0.16);
+  c.restore();
+  // ---- 小溪与近景（统一前景视差层）----
+  layerShift(14, 5.2);
+  {
+    const fg = c.createLinearGradient(0, h * 0.8, 0, h);
+    fg.addColorStop(0, nightMix(C.field[0], 0.52));
+    fg.addColorStop(1, nightMix(C.field[2], 0.68));
+    c.fillStyle = fg;
+    c.beginPath(); c.moveTo(-w * 0.05, h * 0.93);
+    c.quadraticCurveTo(w * 0.18, h * 0.87, w * 0.36, h * 0.9);
+    c.quadraticCurveTo(w * 0.52, h * 0.92, w * 0.66, h * 0.875);
+    c.quadraticCurveTo(w * 0.84, h * 0.84, w * 1.05, h * 0.89);
+    c.lineTo(w * 1.05, h); c.lineTo(-w * 0.05, h); c.closePath(); c.fill();
+  }
+  const creekPts = [];
+  for (let v = 0.648; v <= 1.065; v += 0.012){
+    creekPts.push({ v, cx: creekCenterNorm(v), hw: creekHalfW(v, w) });
+  }
+  const creekPath = () => {
+    c.beginPath();
+    for (let i = 0; i < creekPts.length; i++){
+      const p = creekPts[i]; const x = p.cx * w - p.hw, y = p.v * h;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    for (let i = creekPts.length - 1; i >= 0; i--){
+      const p = creekPts[i]; c.lineTo(p.cx * w + p.hw, p.v * h);
+    }
+    c.closePath();
+  };
+  creekPath();
+  const wg = c.createLinearGradient(0, h * 0.64, 0, h * 1.02);
+  wg.addColorStop(0, mixHex(C.water[0], pal.skyBot, 0.35));
+  wg.addColorStop(0.45, nightMix(C.water[1], 0.4));
+  wg.addColorStop(1, nightMix(C.water[2], 0.48));
+  c.fillStyle = wg; c.fill();
+  c.save();
+  creekPath(); c.clip();
+  const refl = c.createLinearGradient(0, h * 0.66, 0, h);
+  refl.addColorStop(0, `rgba(255,255,255,${0.22 - 0.1 * n})`);
+  refl.addColorStop(0.4, 'rgba(255,255,255,.05)');
+  refl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = refl; c.fillRect(0, h * 0.64, w, h * 0.4);
   c.lineCap = 'round';
-  for (let i = 0; i < 16; i++){
-    const gx = rnd(i * 3.9 + 1) * w;
-    const gy = h * (0.885 + rnd(i * 2.7) * 0.09);
-    const gh = h * (0.02 + rnd(i * 5.1) * 0.03);
-    const sw = Math.sin(t * 1.4 + i) * w * 0.006;
-    c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + sw * 0.4, gy - gh * 0.6, gx + sw, gy - gh); c.stroke();
+  for (let i = 0; i < 46; i++){
+    const seed = i * 7.31 + 1.7;
+    const u = ((t * (0.085 + (i % 5) * 0.008) + rnd(seed)) % 1);
+    const v = 0.66 + u * 0.40;
+    const hw = creekHalfW(v, w);
+    const off = (rnd(seed + 2.2) * 2 - 1) * 0.82;
+    const cx = creekCenterNorm(v) * w + off * hw;
+    const yy = v * h;
+    const len = Math.max(2, hw * (0.12 + rnd(seed + 5.1) * 0.22)) * (0.4 + u * 0.9);
+    const tilt = (creekCenterNorm(Math.min(1.06, v + 0.014)) - creekCenterNorm(v)) * w;
+    const a = Math.sin(Math.PI * u) * (0.34 + 0.3 * rnd(seed + 9.3)) * (1 - 0.25 * n);
+    c.strokeStyle = `rgba(255,255,255,${a})`;
+    c.lineWidth = Math.max(0.8, scale * (0.003 + rnd(seed + 3.3) * 0.004));
+    c.beginPath(); c.moveTo(cx, yy); c.quadraticCurveTo(cx + tilt * 0.2 + off * hw * 0.08, yy + len * 0.5, cx + tilt * 0.45 + off * hw * 0.12, yy + len); c.stroke();
   }
-  // 天气：雨丝 / 微风落瓣 / 冬日细雪
-  const weather = o.weather || state.weather;
+  for (let i = 0; i < 6; i++){
+    const u = ((t * 0.05 + i * 0.18) % 1);
+    const v = 0.69 + u * 0.35;
+    const hw = creekHalfW(v, w);
+    c.globalAlpha = 0.16 * Math.sin(Math.PI * u) * (1 - 0.3 * n);
+    c.fillStyle = '#FFFFFF';
+    c.beginPath(); c.ellipse(creekCenterNorm(v) * w, v * h, hw * 0.72, Math.max(1.5, h * 0.006), 0, 0, TAU); c.fill();
+  }
+  c.globalAlpha = 1;
+  if ((td > 0.16 && td < 0.86) || mu < 0.34){
+    const lightX = creekCenterNorm(0.9) * w;
+    const col = (td > 0.16 && td < 0.86) ? '255,238,190' : '224,238,250';
+    for (let i = 0; i < 9; i++){
+      const v = 0.80 + i * 0.022;
+      const hw = creekHalfW(v, w);
+      const sway = Math.sin(t * 1.5 + i * 1.3) * hw * 0.22;
+      c.fillStyle = `rgba(${col},${(0.18 + 0.14 * Math.sin(t * 1.8 + i)) * (1 - 0.35 * n)})`;
+      c.beginPath(); c.ellipse(lightX + sway, v * h, hw * (0.28 - i * 0.018), Math.max(1, h * 0.0045), 0, 0, TAU); c.fill();
+    }
+  }
+  const rocks = [[0.79,-0.55,0.035],[0.83,0.38,0.022],[0.885,-0.2,0.042],[0.94,0.48,0.03],[0.975,-0.56,0.045],[0.87,-0.62,0.018]];
+  for (let i = 0; i < rocks.length; i++){
+    const [v, off, rr] = rocks[i];
+    const hw = creekHalfW(v, w);
+    const rx = creekCenterNorm(v) * w + off * hw, ry = v * h;
+    const rad = Math.max(3, hw * rr * 5.2);
+    const ringP = (t * 0.35 + i * 0.3) % 1;
+    c.strokeStyle = `rgba(255,255,255,${0.34 * (1 - ringP) * (1 - 0.25 * n)})`;
+    c.lineWidth = Math.max(0.8, scale * 0.003);
+    c.beginPath(); c.ellipse(rx, ry + rad * 0.16, rad * (1.2 + ringP * 0.9), rad * (0.42 + ringP * 0.2), 0, 0, TAU); c.stroke();
+    const rg2 = c.createLinearGradient(0, ry - rad * 0.6, 0, ry + rad * 0.5);
+    rg2.addColorStop(0, nightMix('#D6D8CE', 0.4)); rg2.addColorStop(1, nightMix('#8F978A', 0.48));
+    c.fillStyle = rg2;
+    c.beginPath(); c.ellipse(rx, ry, rad, rad * 0.58, -0.1, 0, TAU); c.fill();
+    c.fillStyle = `rgba(255,255,255,${0.28 - 0.12 * n})`;
+    c.beginPath(); c.ellipse(rx - rad * 0.25, ry - rad * 0.2, rad * 0.42, rad * 0.18, -0.2, 0, TAU); c.fill();
+  }
+  if (unit > 0.5){
+    for (let i = 0; i < 4; i++){
+      const u = ((t * (0.018 + i * 0.004) + i * 0.27) % 1);
+      const v = 0.89 + i * 0.026 + Math.sin(t * 0.7 + i) * 0.008;
+      const hw = creekHalfW(v, w);
+      const fx = creekCenterNorm(v) * w + Math.sin(t * 0.45 + i * 2.1) * hw * 0.45;
+      const fy = v * h;
+      const dir = Math.cos(t * 0.45 + i * 2.1) >= 0 ? 1 : -1;
+      const fs = Math.max(2, scale * 0.011) * (0.8 + i * 0.08);
+      const wag = Math.sin(t * 5 + i * 1.7) * 0.4;
+      c.save(); c.translate(fx, fy); if (dir < 0) c.scale(-1, 1); c.rotate(wag * 0.3);
+      c.globalAlpha = 0.72 - 0.2 * n;
+      c.fillStyle = i % 2 ? '#F2E6D4' : '#E98A54';
+      c.beginPath(); c.ellipse(0, 0, fs * 1.55, fs * 0.5, 0, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(-fs * 1.4, 0); c.lineTo(-fs * 2.15, -fs * 0.48); c.lineTo(-fs * 2.05, fs * 0.1); c.lineTo(-fs * 2.2, fs * 0.48); c.closePath(); c.fill();
+      c.fillStyle = i % 2 ? '#E98A54' : '#F7F1E4';
+      c.beginPath(); c.ellipse(fs * 0.35, -fs * 0.05, fs * 0.55, fs * 0.24, 0.2, 0, TAU); c.fill();
+      c.restore();
+    }
+  }
+  if (weather === 'rain'){
+    for (let i = 0; i < 14; i++){
+      const u = ((t * 0.55 + rnd(i * 3.7 + 1)) % 1);
+      const v = 0.72 + rnd(i * 6.3 + 2) * 0.32;
+      const hw = creekHalfW(v, w);
+      const rx = creekCenterNorm(v) * w + (rnd(i * 4.1 + 4) * 2 - 1) * hw * 0.7;
+      const ry = v * h;
+      c.strokeStyle = `rgba(255,255,255,${0.42 * (1 - u)})`;
+      c.lineWidth = Math.max(0.7, scale * 0.0025);
+      c.beginPath(); c.ellipse(rx, ry, hw * 0.08 + u * hw * 0.22, (hw * 0.03 + u * hw * 0.08), 0, 0, TAU); c.stroke();
+    }
+  }
+  c.restore();
+  c.save();
+  c.strokeStyle = `rgba(255,255,255,${0.28 - 0.1 * n})`; c.lineWidth = Math.max(1, scale * 0.004);
+  creekPath(); c.stroke();
+  c.restore();
+  // 木桥
+  {
+    const bv = 0.795;
+    const bx = creekCenterNorm(bv) * w, by = bv * h;
+    const hw = creekHalfW(bv, w) + w * 0.036;
+    const arch = h * 0.03;
+    c.strokeStyle = nightMix('#9E7A57', 0.42); c.lineWidth = Math.max(3, scale * 0.011); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(bx - hw, by + arch * 0.25); c.quadraticCurveTo(bx, by - arch * 1.25, bx + hw, by + arch * 0.25); c.stroke();
+    c.strokeStyle = nightMix('#D7B58A', 0.36); c.lineWidth = Math.max(1.2, scale * 0.004);
+    c.beginPath(); c.moveTo(bx - hw, by + arch * 0.25 - Math.max(2, scale * 0.005)); c.quadraticCurveTo(bx, by - arch * 1.25 - Math.max(2, scale * 0.005), bx + hw, by + arch * 0.25 - Math.max(2, scale * 0.005)); c.stroke();
+    c.strokeStyle = nightMix('#8E6B4C', 0.44); c.lineWidth = Math.max(1.1, scale * 0.0042);
+    const railH = Math.max(4, h * 0.028);
+    c.beginPath(); c.moveTo(bx - hw * 0.93, by - railH + arch * 0.1); c.quadraticCurveTo(bx, by - arch * 1.35 - railH, bx + hw * 0.93, by - railH + arch * 0.1); c.stroke();
+    for (let i = -2; i <= 2; i++){
+      const u = i / 2;
+      const pxs = bx + u * hw * 0.9;
+      const archY = by - arch * (1 - u * u) * 1.15 - arch * 0.1;
+      c.beginPath(); c.moveTo(pxs, archY); c.lineTo(pxs, archY - railH); c.stroke();
+    }
+    if (n > 0.15){
+      const lx = bx - hw * 0.97, ly = by - h * 0.02;
+      const lg2 = c.createRadialGradient(lx, ly, 0.5, lx, ly, Math.max(8, w * 0.035));
+      lg2.addColorStop(0, 'rgba(255,222,150,.55)'); lg2.addColorStop(1, 'rgba(255,222,150,0)');
+      c.fillStyle = lg2; c.beginPath(); c.arc(lx, ly, Math.max(8, w * 0.035), 0, TAU); c.fill();
+      c.fillStyle = '#FFE6A8'; c.beginPath(); c.arc(lx, ly, Math.max(1.4, w * 0.004), 0, TAU); c.fill();
+    }
+  }
+  // 岸边石头、芦苇、草丛与野花
+  const bankReeds = [0.71,-1,0.76,1,0.81,-1,0.87,1,0.93,-1,0.98,1,0.78,-1,0.91,-1];
+  for (let i = 0; i < bankReeds.length; i += 2){
+    const v = bankReeds[i], side = bankReeds[i + 1];
+    const hw = creekHalfW(v, w);
+    const bx = creekCenterNorm(v) * w + side * hw * 0.98, by = v * h;
+    const rr = Math.max(2.5, hw * 0.16) * (0.8 + rnd(i * 2.7) * 0.5);
+    const rg3 = c.createLinearGradient(0, by - rr, 0, by + rr * 0.5);
+    rg3.addColorStop(0, nightMix('#C9D0C4', 0.42)); rg3.addColorStop(1, nightMix('#879387', 0.5));
+    c.fillStyle = rg3;
+    c.beginPath(); c.ellipse(bx + side * rr * 0.5, by, rr * 1.2, rr * 0.72, 0, 0, TAU); c.fill();
+    const reedN = 3 + (i % 3);
+    for (let k = 0; k < reedN; k++){
+      const rx = bx + side * (hw * 0.06 + k * hw * 0.045 + rnd(i + k) * 4);
+      const rh = h * (0.05 + rnd(i * 3.1 + k) * 0.035) * (0.7 + unit * 0.3);
+      const sw = Math.sin(t * 1.2 + i + k * 0.8) * w * 0.008;
+      c.strokeStyle = nightMix(k % 2 ? C.bank[0] : C.bank[1], 0.48); c.lineWidth = Math.max(1, scale * 0.004); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(rx, by + 2); c.quadraticCurveTo(rx + sw * 0.4, by - rh * 0.55, rx + sw, by - rh); c.stroke();
+      if (k % 2 === 0){
+        c.fillStyle = nightMix(si === 2 ? '#A8794F' : '#7C6246', 0.5);
+        c.beginPath(); c.ellipse(rx + sw, by - rh, Math.max(1.2, scale * 0.006), Math.max(3, rh * 0.22), sw * 0.02, 0, TAU); c.fill();
+      }
+    }
+  }
+  for (let i = 0; i < 70; i++){
+    const side = i % 2 ? 1 : -1;
+    const v = 0.70 + rnd(i * 5.9 + 2) * 0.32;
+    const hw = creekHalfW(v, w);
+    const bx = creekCenterNorm(v) * w + side * (hw + w * (0.03 + rnd(i * 3.7) * 0.22));
+    const by = v * h + h * 0.02;
+    if (bx < -10 || bx > w + 10) continue;
+    const gh = h * (0.02 + rnd(i * 7.1) * 0.035) * (0.6 + unit * 0.4);
+    const sw = Math.sin(t * 1.4 + i) * w * 0.006;
+    c.strokeStyle = `rgba(${si === 2 ? '210,190,120' : '150,196,138'},${0.62 - 0.22 * n})`;
+    c.lineWidth = Math.max(0.9, scale * 0.0035); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + sw * 0.4, by - gh * 0.55, bx + sw, by - gh); c.stroke();
+    if (i % 5 === 0){
+      const fc = C.flower[i % C.flower.length];
+      c.fillStyle = nightMix(fc, 0.35);
+      const fx = bx + sw, fy = by - gh;
+      const fr = Math.max(1.3, scale * 0.005) * (0.7 + rnd(i) * 0.5);
+      for (let k = 0; k < 5; k++){
+        const a = k * TAU / 5 + i;
+        c.beginPath(); c.arc(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr, fr * 0.72, 0, TAU); c.fill();
+      }
+      c.fillStyle = nightMix('#F2CC63', 0.35);
+      c.beginPath(); c.arc(fx, fy, fr * 0.62, 0, TAU); c.fill();
+    }
+  }
+  if (n < 0.5 && si !== 3){
+    for (let i = 0; i < 4; i++){
+      const v = 0.75 + i * 0.05;
+      const hw = creekHalfW(v, w);
+      const side = i % 2 ? 1 : -1;
+      const bx = creekCenterNorm(v) * w + side * (hw + w * 0.09 + Math.sin(t * 0.5 + i * 2) * w * 0.04);
+      const by = v * h - h * 0.03 + Math.sin(t * 1.2 + i * 1.4) * h * 0.02;
+      const fl = Math.sin(t * 8 + i * 1.7) * 0.5 + 0.5;
+      const bs = Math.max(1.8, scale * 0.009);
+      c.save(); c.translate(bx, by); c.rotate(Math.sin(t * 0.8 + i) * 0.3);
+      c.fillStyle = i % 2 ? (si === 0 ? '#F7D0DB' : '#F8E4A0') : (si === 1 ? '#FFF3C4' : '#FFFFFF');
+      c.globalAlpha = 0.85;
+      c.beginPath(); c.ellipse(-bs * 0.7, -bs * 0.15, bs * (0.5 + 0.5 * fl), bs * 0.9, 0.5, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(bs * 0.7, -bs * 0.15, bs * (0.5 + 0.5 * fl), bs * 0.9, -0.5, 0, TAU); c.fill();
+      c.restore();
+    }
+  }
+  if (n > 0.3){
+    for (let i = 0; i < 16; i++){
+      const bx = w * (0.08 + rnd(i * 4.7 + 1) * 0.84) + Math.sin(t * 0.4 + i * 1.4) * w * 0.03;
+      const by = h * (0.68 + rnd(i * 3.9 + 2) * 0.22) + Math.sin(t * 0.9 + i * 2.1) * h * 0.02;
+      const a = (0.4 + 0.55 * Math.sin(t * 2.2 + i * 1.9)) * n;
+      if (a <= 0.02) continue;
+      const r = Math.max(1.4, scale * 0.007) * (0.7 + rnd(i) * 0.6);
+      const fg2 = c.createRadialGradient(bx, by, 0.5, bx, by, r * 5);
+      fg2.addColorStop(0, `rgba(255,244,170,${a})`); fg2.addColorStop(1, 'rgba(255,244,170,0)');
+      c.fillStyle = fg2; c.beginPath(); c.arc(bx, by, r * 5, 0, TAU); c.fill();
+      c.fillStyle = `rgba(255,252,214,${Math.min(1, a * 1.2)})`; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill();
+    }
+  }
+  // 前景松枝（上方两角框景）
+  {
+    const branchCol = nightMix(si === 2 ? '#56784F' : '#3F6B4E', 0.52);
+    const leafCol = nightMix(si === 2 ? '#7E9655' : '#5C8C61', 0.46);
+    const sway = Math.sin(t * 0.8) * w * 0.004;
+    c.strokeStyle = branchCol; c.lineWidth = Math.max(2, scale * 0.011); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-w * 0.02, h * 0.10); c.quadraticCurveTo(w * 0.10, h * 0.10, w * 0.23 + sway, h * 0.17); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.08, h * 0.11); c.quadraticCurveTo(w * 0.13, h * 0.05, w * 0.19 + sway * 0.6, h * 0.045); c.stroke();
+    const tufts = [[0.035,0.09],[0.07,0.12],[0.105,0.085],[0.135,0.13],[0.17,0.095],[0.20,0.155],[0.23,0.17],[0.14,0.05],[0.19,0.05]];
+    for (let i = 0; i < tufts.length; i++){
+      const [ux, uy] = tufts[i];
+      const lx = ux * w + sway * (0.4 + ux), ly = uy * h;
+      const ls = Math.max(4, w * 0.028) * (0.7 + rnd(i * 3.1) * 0.5);
+      c.fillStyle = i % 2 ? leafCol : branchCol;
+      for (let k = 0; k < 5; k++){
+        const a = -Math.PI / 2 + (k - 2) * 0.42 + Math.sin(t * 0.6 + i + k) * 0.04;
+        c.beginPath(); c.ellipse(lx + Math.cos(a) * ls * 0.8, ly + Math.sin(a) * ls * 0.8, ls * 0.78, ls * 0.28, a, 0, TAU); c.fill();
+      }
+    }
+    c.strokeStyle = branchCol; c.lineWidth = Math.max(1.6, scale * 0.008);
+    c.beginPath(); c.moveTo(w * 1.02, h * 0.08); c.quadraticCurveTo(w * 0.92, h * 0.108, w * 0.85 - sway, h * 0.16); c.stroke();
+    for (let i = 0; i < 4; i++){
+      const lx = w * (0.975 - i * 0.032) - sway * (0.3 + i * 0.2), ly = h * (0.085 + i * 0.022);
+      const ls = Math.max(3.5, w * 0.022) * (0.7 + rnd(i * 5.1) * 0.4);
+      c.fillStyle = i % 2 ? leafCol : branchCol;
+      for (let k = 0; k < 4; k++){
+        const a = -Math.PI / 2 + (k - 1.5) * 0.45 + Math.sin(t * 0.7 + i * 1.1 + k) * 0.05;
+        c.beginPath(); c.ellipse(lx + Math.cos(a) * ls * 0.7, ly + Math.sin(a) * ls * 0.7, ls * 0.7, ls * 0.25, a, 0, TAU); c.fill();
+      }
+    }
+  }
+  c.restore();
+  // ---- 天气与季节飘落 ----
   if (weather === 'rain'){
     c.save();
-    c.strokeStyle = `rgba(${n > 0.5 ? '190,214,228' : '126,164,180'},.4)`;
-    c.lineWidth = Math.max(0.8, scale * 0.004);
-    for (let i = 0; i < 26; i++){
+    c.strokeStyle = `rgba(${n > 0.5 ? '196,220,234' : '126,166,184'},${0.42 - 0.1 * n})`;
+    c.lineWidth = Math.max(0.8, scale * 0.0035); c.lineCap = 'round';
+    for (let i = 0; i < 54; i++){
       const rx = rnd(i * 3.1 + 1) * w, ry = rnd(i * 7.7 + 3) * h;
-      const yy = ((ry + t * 0.42) % 1.1) * h;
-      const xx = ((rx + yy * 0.07) % 1) * w;
-      const ln = h * (0.03 + rnd(i * 5.3) * 0.035);
+      const yy = ((ry + t * 0.48) % 1.1) * h;
+      const xx = ((rx + yy * 0.08) % 1) * w;
+      const ln = h * (0.03 + rnd(i * 5.3) * 0.045);
       c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - ln * 0.18, yy + ln); c.stroke();
     }
     c.restore();
   } else if (weather === 'breeze' || si === 0){
-    for (let i = 0; i < 7; i++){
-      const u = ((t * 0.12 + i * 0.17) % 1);
-      const px = (0.05 + ((i * 0.37 + u) % 0.9)) * w;
-      const py = h * (0.28 + ((i * 0.23 + u * 0.3) % 0.55));
+    for (let i = 0; i < 14; i++){
+      const u = ((t * (0.07 + (i % 3) * 0.015) + i * 0.13) % 1);
+      const fx = ((0.02 + ((i * 0.37 + u) % 0.96)) * w) + Math.sin(t * 0.9 + i) * w * 0.02;
+      const fy = h * (0.2 + ((i * 0.21 + u * 0.55) % 0.7)) + Math.sin(t * 1.3 + i * 1.7) * h * 0.02;
       c.save();
-      c.globalAlpha = Math.sin(Math.PI * u) * (0.55 - 0.2 * n);
-      c.translate(px, py); c.rotate(t * 1.2 + i);
-      c.fillStyle = si === 0 ? '#F6C9D6' : si === 2 ? '#E6C277' : '#CFE6CE';
-      c.beginPath(); c.ellipse(0, 0, Math.max(1.6, scale * 0.014), Math.max(0.8, scale * 0.006), 0, 0, TAU); c.fill();
+      c.globalAlpha = Math.sin(Math.PI * u) * (0.6 - 0.25 * n);
+      c.translate(fx, fy); c.rotate(t * 1.1 + i * 1.3);
+      c.fillStyle = si === 0 ? (i % 2 ? '#F7CBD8' : '#FFF4F5') : si === 2 ? (i % 2 ? '#E8C277' : '#D89A55') : (i % 2 ? '#CFE6CE' : '#F7E8B8');
+      c.beginPath(); c.ellipse(0, 0, Math.max(1.8, scale * 0.012), Math.max(0.8, scale * 0.005), 0, 0, TAU); c.fill();
       c.restore();
     }
   }
   if (si === 3){
-    for (let i = 0; i < 18; i++){
-      const sx = (rnd(i * 4.1) + t * 0.008 * (i % 3 + 1)) % 1;
-      const sy = (rnd(i * 6.7 + 2) + t * 0.03) % 1;
-      c.fillStyle = `rgba(255,255,255,${0.38 + 0.3 * rnd(i)})`;
-      c.beginPath(); c.arc(sx * w, sy * h, Math.max(0.9, scale * 0.007), 0, TAU); c.fill();
+    for (let i = 0; i < 34; i++){
+      const sx = (rnd(i * 4.1) + t * 0.006 * (i % 3 + 1)) % 1;
+      const sy = (rnd(i * 6.7 + 2) + t * 0.028 * (0.7 + (i % 3) * 0.25)) % 1;
+      c.fillStyle = `rgba(255,255,255,${0.4 + 0.32 * rnd(i)})`;
+      c.beginPath(); c.arc(sx * w + Math.sin(t + i) * 4, sy * h, Math.max(0.9, scale * 0.007) * (0.6 + rnd(i * 2.1)), 0, TAU); c.fill();
     }
   }
-  // 暗角
-  const vg = c.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.3, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-  vg.addColorStop(0, 'rgba(10,26,20,0)'); vg.addColorStop(1, `rgba(10,26,20,${0.16 - 0.05 * n})`);
+  const vg = c.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(10,26,20,0)'); vg.addColorStop(1, `rgba(10,26,20,${0.15 - 0.04 * n})`);
   c.fillStyle = vg; c.fillRect(0, 0, w, h);
+  if (o.full){
+    const topG = c.createLinearGradient(0, 0, 0, h * 0.18);
+    topG.addColorStop(0, 'rgba(8,22,18,.34)'); topG.addColorStop(1, 'rgba(8,22,18,0)');
+    c.fillStyle = topG; c.fillRect(0, 0, w, h * 0.18);
+    const botG = c.createLinearGradient(0, h * 0.82, 0, h);
+    botG.addColorStop(0, 'rgba(8,22,18,0)'); botG.addColorStop(1, 'rgba(8,22,18,.38)');
+    c.fillStyle = botG; c.fillRect(0, h * 0.82, w, h * 0.18);
+  }
 }
 function windowRect(){
-  const { W, H, S, cx } = view;
+  const { W, H, S, cx, tableY } = view;
   if (W < 620){
-    const w = clamp(W * 0.2, 64, 88);
-    const h = w * 1.22;
-    return { x: W - w - 10, y: Math.max(64, H * 0.105), w, h };
+    const top = Math.max(56, H * 0.095);
+    let w = clamp(W * 0.27, 92, 114), h = w * 1.24;
+    const availH = Math.max(84, tableY - top - 18);
+    if (h > availH){ h = availH; w = Math.max(70, h / 1.24); }
+    return { x: W - w - 6, y: top, w, h };
   }
-  const gap = W - (cx + 186 * S);
-  const w = clamp(Math.min(W * 0.19, gap - 36), 108, 210);
-  const h = w * 1.27;
-  return { x: W - w - Math.min(40, Math.max(18, W * 0.03)), y: Math.max(98, H * 0.112), w, h };
+  const gap = W - (cx + 184 * S);
+  const top = Math.max(86, Math.min(98, H * 0.105));
+  let w = clamp(Math.min(W * 0.24, gap - 22), 128, 258), h = w * 1.30;
+  const availH = Math.max(96, tableY - top - 26);
+  if (h > availH){ h = availH; w = Math.max(92, h / 1.30); }
+  return { x: W - w - Math.min(24, Math.max(12, W * 0.02)), y: top, w, h };
 }
 function windowAtPoint(px, py){
   const r = windowRect();
@@ -3013,15 +3438,15 @@ function drawRoomWindow(t, pal){
   ctx.fillStyle = `rgba(45,32,20,${0.15 - 0.05 * n})`;
   roundRectPath(ctx, x - fp - 8, sillY + 8 + fp, w + fp * 2 + 16, 5, 2.5); ctx.fill();
   if (hoverWindow){
-    const label = '看窗外 · 青山';
-    ctx.font = '600 12px "Avenir Next","Segoe UI","Microsoft YaHei",sans-serif';
+    const label = '窗外';
+    ctx.font = '600 13px "Avenir Next","Segoe UI","Microsoft YaHei",sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tw = ctx.measureText(label).width + 24;
-    const bx = x + w / 2 - tw / 2, by = Math.max(8, y - fp - 46);
-    roundRectPath(ctx, bx, by, tw, 26, 13);
+    const tw = ctx.measureText(label).width + 36;
+    const bx = x + w / 2 - tw / 2, by = Math.min(view.H - 42, y + h + fp + 16);
+    roundRectPath(ctx, bx, by, tw, 30, 15);
     ctx.fillStyle = 'rgba(251,253,247,.94)'; ctx.fill();
     ctx.strokeStyle = 'rgba(150,180,155,.6)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#3B5948'; ctx.fillText(label, x + w / 2, by + 14);
+    ctx.fillStyle = '#3B5948'; ctx.fillText(label, x + w / 2, by + 16);
   }
   ctx.restore();
 }
@@ -7082,7 +7507,7 @@ function finishMiniEvent(success, early){
   popDewHud(); updateHud(); updateCards(); saveState();
 }
 function tickEvents(dt){
-  if (insideOpen || modalOpen || winterFx) return;
+  if (insideOpen || modalOpen || windowSceneOpen || winterFx) return;
   if (eventBuff){
     eventBuff.t -= dt;
     const sec = Math.ceil(Math.max(0, eventBuff.t));
@@ -7439,7 +7864,7 @@ function bindCanvasPointer(){
     hoverBottleId = id;
     canvas.style.cursor = (win || b) ? 'pointer' : '';
     canvas.title = win
-      ? '点击看向窗外 · 青山'
+      ? '点击打开「窗外」'
       : b ? (state.bottles[b.id] ? `点击进入「${b.name}」里面看看` : lockedBottleTitle(b))
         : '点击瓶子、窗户或瓶内花草，进入瓶子里观看';
   });
@@ -7544,6 +7969,8 @@ const insideTitleEl = $id('insideTitle'), insideSubEl = $id('insideSub'), inside
 const insideActionEl = $id('insideAction');
 const insideBackEl = $id('insideBack'), insidePrevEl = $id('insidePrev'), insideNextEl = $id('insideNext');
 const insideZenBtnEl = $id('insideZenBtn'), insideSnapBtnEl = $id('insideSnapBtn'), insideWaterBtnEl = $id('insideWaterBtn'), insideShareBtnEl = $id('insideShareBtn');
+const windowSceneEl = $id('windowScene'), windowSceneCanvasEl = $id('windowSceneCanvas'), windowSceneBackEl = $id('windowSceneBack');
+const windowSceneSubEl = $id('windowSceneSub'), windowSceneTimeEl = $id('windowSceneTime'), windowSceneWeatherEl = $id('windowSceneWeather');
 const eventExtraEl = $id('eventExtra');
 const tabBtnEls = {};
 tabsEl.querySelectorAll('.tab').forEach(btn => { tabBtnEls[btn.dataset.tab] = btn; });
@@ -8852,7 +9279,6 @@ function openModal(html, actions, label){
 
 function closeModal(){
   if (!modalOpen) return;
-  stopWindowView();
   stopBottlePreview();
   modalBoxEl.classList.remove('is-wide');
   Sound.setTheme('default');
@@ -8874,80 +9300,86 @@ function dismissModal(){
   else closeModal();
 }
 
-/* 窗外的青山：点击房间里的窗户推开的风景弹窗（独立 Canvas 动画，可随鼠标轻轻视差） */
-let windowViewRaf = 0, windowViewCanvasEl = null, windowViewW = 0, windowViewH = 0;
+/* 窗外：点击房间里的窗户进入的全屏青山溪水风景（独立 Canvas 动画，鼠标视差与点击涟漪） */
+let windowViewRaf = 0, windowViewW = 0, windowViewH = 0;
+let windowSceneOpen = false;
 let windowViewPar = { x: 0, y: 0, tx: 0, ty: 0 };
-function stopWindowView(){
-  if (windowViewRaf){ cancelAnimationFrame(windowViewRaf); windowViewRaf = 0; }
-  windowViewCanvasEl = null;
-  modalBoxEl.classList.remove('is-window');
+let windowSceneRipples = [];
+function updateWindowSceneChrome(){
+  setText(windowSceneSubEl, `第 ${state.season} 季 · ${seasonName()} · 窗外`);
+  setText(windowSceneTimeEl, timeLabel(state.dayT));
+  setText(windowSceneWeatherEl, weatherLabel(state.weather));
 }
 function resizeWindowViewCanvas(){
-  if (!windowViewCanvasEl) return;
-  const r = windowViewCanvasEl.getBoundingClientRect();
-  const W = Math.max(160, r.width || 640), H = Math.max(100, r.height || 400);
+  if (!windowSceneCanvasEl) return;
+  const r = windowSceneCanvasEl.getBoundingClientRect();
+  const W = Math.max(160, r.width || window.innerWidth || 800), H = Math.max(100, r.height || window.innerHeight || 600);
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
   windowViewW = W; windowViewH = H;
-  windowViewCanvasEl.width = Math.round(W * DPR);
-  windowViewCanvasEl.height = Math.round(H * DPR);
+  windowSceneCanvasEl.width = Math.round(W * DPR);
+  windowSceneCanvasEl.height = Math.round(H * DPR);
 }
+function closeWindowView(){
+  if (!windowSceneOpen) return;
+  windowSceneOpen = false;
+  if (windowViewRaf){ cancelAnimationFrame(windowViewRaf); windowViewRaf = 0; }
+  windowSceneEl.hidden = true;
+  document.body.classList.remove('is-window-open');
+  windowSceneRipples = [];
+  windowViewPar = { x:0, y:0, tx:0, ty:0 };
+}
+function stopWindowView(){ closeWindowView(); }
 function windowViewFrame(now){
-  if (!modalOpen || !windowViewCanvasEl){ windowViewRaf = 0; return; }
-  const c = windowViewCanvasEl.getContext('2d');
+  if (!windowSceneOpen){ windowViewRaf = 0; return; }
+  const c = windowSceneCanvasEl.getContext('2d');
   if (!c){ windowViewRaf = 0; return; }
-  const r = windowViewCanvasEl.getBoundingClientRect();
-  if (r.width && Math.abs(r.width - windowViewW) > 0.5) resizeWindowViewCanvas();
+  const r = windowSceneCanvasEl.getBoundingClientRect();
+  if (r.width && (Math.abs(r.width - windowViewW) > 0.5 || Math.abs(r.height - windowViewH) > 0.5)) resizeWindowViewCanvas();
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
   const W = windowViewW, H = windowViewH;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   const t = now / 1000;
-  windowViewPar.x += (windowViewPar.tx - windowViewPar.x) * 0.08;
-  windowViewPar.y += (windowViewPar.ty - windowViewPar.y) * 0.08;
-  c.save();
-  c.translate(-windowViewPar.x * 8, -windowViewPar.y * 5);
-  drawMountainScene(c, W + 16, H + 10, t, { weather: state.weather });
-  c.restore();
-  // 玻璃反光与柔光边
-  c.save();
-  c.globalAlpha = 0.08;
-  c.fillStyle = '#FFFFFF';
-  c.beginPath(); c.moveTo(W * 0.04, 0); c.lineTo(W * 0.2, 0); c.lineTo(W * 0.06, H); c.lineTo(-W * 0.04, H); c.closePath(); c.fill();
-  c.globalAlpha = 1;
-  c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 1.5;
-  c.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
-  c.restore();
+  windowViewPar.x += (windowViewPar.tx - windowViewPar.x) * 0.075;
+  windowViewPar.y += (windowViewPar.ty - windowViewPar.y) * 0.075;
+  updateWindowSceneChrome();
+  drawMountainScene(c, W, H, t, { weather: state.weather, par: windowViewPar, full: true });
+  // 点击画面漾起的露光涟漪
+  if (windowSceneRipples.length){
+    windowSceneRipples = windowSceneRipples.filter(rp => t - rp.born < 1.6);
+    for (const rp of windowSceneRipples){
+      const u = (t - rp.born) / 1.6;
+      const a = (1 - u) * 0.55;
+      c.save();
+      c.strokeStyle = `rgba(255,255,255,${a})`;
+      c.lineWidth = 1.6 * (1 - u * 0.4);
+      c.beginPath(); c.ellipse(rp.x, rp.y, 8 + u * 54, 5 + u * 34, 0, 0, TAU); c.stroke();
+      c.strokeStyle = `rgba(210,242,236,${a * 0.6})`;
+      c.beginPath(); c.ellipse(rp.x, rp.y, 4 + u * 28, 3 + u * 17, 0, 0, TAU); c.stroke();
+      for (let k = 0; k < 4; k++){
+        const ang = rp.seed + k * TAU / 4 + u * 0.8;
+        const rr = 10 + u * 40;
+        c.fillStyle = `rgba(255,252,224,${a * 0.85})`;
+        c.beginPath(); c.arc(rp.x + Math.cos(ang) * rr, rp.y + Math.sin(ang) * rr * 0.6, 1.5 * (1 - u * 0.5), 0, TAU); c.fill();
+      }
+      c.restore();
+    }
+  }
   windowViewRaf = requestAnimationFrame(windowViewFrame);
 }
 function openWindowView(){
-  if (modalOpen) return;
+  if (windowSceneOpen || modalOpen || insideOpen) return;
   Sound.wake();
-  const html = `
-    <div class="modal-eyebrow">窗边小景</div>
-    <h2 class="modal-title">窗外的青山</h2>
-    <p class="window-meta">第 ${state.season} 季 · ${seasonName()} · ${timeLabel(state.dayT)} · ${weatherLabel(state.weather)}</p>
-    <div class="window-view"><canvas id="windowViewCanvas" aria-label="窗外的层叠青山"></canvas></div>
-    <p class="window-caption">推开木窗，风从山坳里慢慢吹过来。层叠的青山、薄雾与松林都在窗外——换个天气、等一场日落，景色也会跟着变。</p>
-    <div class="modal-actions">
-      <span class="spacer"></span>
-      <button class="btn-primary" type="button" data-action="close-window" data-autofocus>回到房间</button>
-    </div>`;
-  const closeWin = () => { stopWindowView(); closeModal(); };
-  openModal(html, { 'close-window': closeWin, close: closeWin }, '窗外的青山');
-  modalBoxEl.classList.add('is-window');
-  windowViewCanvasEl = modalBoxEl.querySelector('#windowViewCanvas');
+  hideChipPop();
+  windowSceneOpen = true;
+  windowSceneEl.hidden = false;
+  document.body.classList.add('is-window-open');
   windowViewPar = { x:0, y:0, tx:0, ty:0 };
-  if (windowViewCanvasEl){
-    windowViewCanvasEl.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      const r = windowViewCanvasEl.getBoundingClientRect();
-      windowViewPar.tx = clamp(((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2, -1, 1);
-      windowViewPar.ty = clamp(((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2, -1, 1);
-    });
-    windowViewCanvasEl.addEventListener('pointerleave', () => { windowViewPar.tx = 0; windowViewPar.ty = 0; });
-  }
+  windowSceneRipples = [];
+  updateWindowSceneChrome();
   resizeWindowViewCanvas();
   if (windowViewRaf) cancelAnimationFrame(windowViewRaf);
   windowViewRaf = requestAnimationFrame(windowViewFrame);
+  try { windowSceneBackEl.focus({ preventScroll: true }); } catch (e) {}
   Sound.tab();
 }
 
@@ -11561,7 +11993,7 @@ function showHelp(){
        <ul class="hand-list">
          <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤，添置聚露盘能让自然与伙伴的收露间隔都更短。露珠不会蒸发。</span></li>
          <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多、聚露盘缩短自动收露间隔、小沙漏加快园艺台充能恢复、许愿铃提高心愿与明信片奖励。</span></li>
-         <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量——桌上已经摆出全部 9 只，未解锁的呈淡色，解锁后会亮起暖光；瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。房间右上角的木窗可以点开，慢慢看看窗外的青山（会随昼夜、四季与天气变化）。</span></li>
+         <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量——桌上已经摆出全部 9 只，未解锁的呈淡色，解锁后会亮起暖光；瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。房间右上角的木窗点一下就能全屏看向窗外——窗外的青山层叠、小瀑布、蜿蜒小溪、木桥与松林，还会随昼夜、四季与天气变化。</span></li>
          <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着你邀请的动物伙伴，点一下会有专属回应，还没邀请的偶尔会来串门；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国瓶会自动切换对应国家音乐，底部可直接栽种 / 升级 / 唤醒。</span></li>
          <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
          <li><span class="no">6</span><span><b>天气与昼夜。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。天气每约 20–42 秒加权随机切换（晴 / 雨 / 微风，不会连续重复）：雨天有真实雨声与「雨落玻璃」，微风有风声鸟鸣与「风过叶梢」，晴天有鸟鸣与「晴日拾光」；晴天进入异国瓶还会切到对应国家主题，雨天/微风天仍播放天气曲。小雨时凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风产量 ×${WEATHER.breeze}；晴朗 ×${WEATHER.sunny}。小蜜蜂喜晴（+${fmtPct(PAL_BONUS.bee)}）、小蝴蝶喜风（+${fmtPct(PAL_BONUS.butterfly)}）、青苔蛙喜雨（+${fmtPct(PAL_BONUS.frog)}）、萤火虫夜亮（+${fmtPct(PAL_BONUS.firefly)}）。</span></li>
@@ -11911,6 +12343,29 @@ function bindUI(){
   }
   insideCanvasEl.addEventListener('contextmenu', (e) => { if (insideOpen) e.preventDefault(); });
 
+  // 全屏「窗外」：返回按钮、鼠标视差与点击涟漪
+  windowSceneBackEl.addEventListener('click', () => { Sound.tab(); closeWindowView(); });
+  windowSceneCanvasEl.addEventListener('pointermove', (e) => {
+    if (!windowSceneOpen) return;
+    const r = windowSceneCanvasEl.getBoundingClientRect();
+    const k = e.pointerType === 'touch' ? 1.3 : 2;
+    windowViewPar.tx = clamp(((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * k, -1, 1);
+    windowViewPar.ty = clamp(((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * k, -1, 1);
+  });
+  windowSceneCanvasEl.addEventListener('pointerdown', (e) => {
+    if (!windowSceneOpen) return;
+    const r = windowSceneCanvasEl.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    windowSceneRipples.push({ x, y, born: performance.now() / 1000, seed: Math.random() * TAU });
+    if (windowSceneRipples.length > 12) windowSceneRipples.shift();
+    windowViewPar.tx = clamp(((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2, -1, 1);
+    windowViewPar.ty = clamp(((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2, -1, 1);
+  });
+  windowSceneCanvasEl.addEventListener('pointerleave', () => {
+    if (!windowSceneOpen) return;
+    windowViewPar.tx = 0; windowViewPar.ty = 0;
+  });
+
   // 心愿领取、毕业纪念页入口与明信片放大查看
   panelWishesEl.addEventListener('click', (e) => {
     const gradBtn = e.target.closest('[data-open-grad]');
@@ -11998,7 +12453,11 @@ function bindUI(){
       return;
     }
     if (e.key !== 'Escape') return;
-    if (insideOpen){
+    if (windowSceneOpen){
+      e.preventDefault();
+      closeWindowView();
+    }
+    else if (insideOpen){
       e.preventDefault();
       if (insideZen) setInsideZen(false);
       else closeBottleInside();
@@ -12012,12 +12471,12 @@ function bindUI(){
   window.addEventListener('keydown', () => Sound.wake());
 
   // 尺寸变化
-  window.addEventListener('resize', () => { resizeCanvas(); positionTabInk(); placeChipPop(); resizeInsideCanvas(); if (windowViewCanvasEl) resizeWindowViewCanvas(); });
+  window.addEventListener('resize', () => { resizeCanvas(); positionTabInk(); placeChipPop(); resizeInsideCanvas(); if (windowSceneOpen) resizeWindowViewCanvas(); });
   if (window.ResizeObserver){
     let roRaf = 0;
     const ro = new ResizeObserver(() => {
       if (roRaf) return;
-      roRaf = requestAnimationFrame(() => { roRaf = 0; resizeCanvas(); positionTabInk(); placeChipPop(); resizeInsideCanvas(); });
+      roRaf = requestAnimationFrame(() => { roRaf = 0; resizeCanvas(); positionTabInk(); placeChipPop(); resizeInsideCanvas(); if (windowSceneOpen) resizeWindowViewCanvas(); });
     });
     ro.observe(stageEl);
     ro.observe(tabsEl);

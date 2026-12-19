@@ -506,15 +506,23 @@ async function runBrowser(){
         const gAfter = insidePalList('main');
         palGuestAfter = { len: gAfter.length, kind: insideGuest.kind, last: insideGuest.last, gap: +(insideGuest.next - gT).toFixed(2) };
       } finally { Math.random = origRandPal; }
-      state.pals = { firefly: true, butterfly: true };
+      state.pals = { firefly: true, butterfly: true, ant: true, bird: true };
       resetInsideGuest();
       const palOwnedVisible = insidePalList('main');
       const palOwnedSummary = {
         kinds: palOwnedVisible.map((p) => p.kind).join(','),
         allOwned: palOwnedVisible.every((p) => p.owned && !p.guest),
+        fallbackKinds: palOwnedVisible.filter((p) => p.kind === 'ant' || p.kind === 'bird').map((p) => p.kind).join(','),
       };
+      state.pals = Object.fromEntries(PALS.map((p) => [p.id, true]));
+      resetInsideGuest();
+      const palAllOwned = insidePalList('main');
+      const palAllOwnedSummary = {
+        len: palAllOwned.length,
+        inBounds: palAllOwned.every((p) => p.x >= 0 && p.x <= insideW && p.y >= 0 && p.y <= insideH),
+      };
+      state.pals = { butterfly: true, ant: true, bird: true };
       insideFx = []; insideBits = []; insideLabels = []; insidePalPulses = []; insideTapPulse = [];
-      state.pals.firefly = false;
       const palNow = performance.now() / 1000;
       insideGuest = { id:'main', kind:'firefly', start: palNow - 2, end: palNow + 8, next: 0, last: null };
       const guestPal = insidePalList('main').find((p) => p.kind === 'firefly');
@@ -552,6 +560,7 @@ async function runBrowser(){
         perBottle: Object.values(palPerBottle).join(','),
         uninvitedEmpty: palUninvitedEmpty.length, firstDelay: palFirstDelay,
         guestAuto: palGuestAuto, guestMid: palGuestMid, guestAfter: palGuestAfter, ownedVisible: palOwnedSummary,
+        allOwned: palAllOwnedSummary,
         inBounds: palOwnedVisible.every((p) => p.x >= 0 && p.x <= insideW && p.y >= 0 && p.y <= insideH),
       };
       state.pals = savedPalsForPalTest;
@@ -1022,7 +1031,7 @@ async function runBrowser(){
     ok(report.audio.weatherRand.initial === 'sunny,rain,breeze' && report.audio.weatherRand.rolls === 'breeze,rain,breeze' && report.audio.weatherRand.changedEveryTime && Math.abs(report.audio.weatherRand.timer - 41.78) < 0.02, 'weighted random weather rolls all three and never repeats the same weather twice in a row');
     ok(r16.pals.kinds === 'ant,bee,bird,butterfly,deer,firefly,frog,hedgehog,ladybug,snail,spider,squirrel' && r16.pals.drawKinds === r16.pals.kinds && r16.pals.tapLines === 12 && r16.pals.perBottle === '6,4,4,4,5,4,5,4,5,5' && r16.pals.inBounds, 'all 12 companion kinds render across 10 bottles with tap lines');
     ok(r16.pals.uninvitedEmpty === 0 && r16.pals.firstDelay >= 9.5 && r16.pals.firstDelay <= 22.5 && r16.pals.guestAuto.len === 1 && r16.pals.guestAuto.kind === 'firefly' && r16.pals.guestAuto.owned === false && r16.pals.guestAuto.guest === true && r16.pals.guestAuto.stay === 12 && r16.pals.guestMid.len === 1 && r16.pals.guestMid.fade === 1 && r16.pals.guestAfter.len === 0 && r16.pals.guestAfter.kind === null && r16.pals.guestAfter.last === 'firefly' && r16.pals.guestAfter.gap === 28, 'uninvited companions stay hidden, visit occasionally for a short stay, then leave with a gap');
-    ok(r16.pals.ownedVisible.kinds === 'firefly,butterfly' && r16.pals.ownedVisible.allOwned === true, 'only invited companions stay visible in the bottle');
+    ok(r16.pals.ownedVisible.kinds === 'firefly,butterfly,ant,bird' && r16.pals.ownedVisible.allOwned === true && r16.pals.ownedVisible.fallbackKinds === 'ant,bird' && r16.pals.allOwned.len === 12 && r16.pals.allOwned.inBounds, 'only invited companions stay visible, including any unlisted ones via spare slots');
     ok(r16.pals.unowned.label === '萤火虫来串门 · 伙伴页可邀请' && r16.pals.unowned.pulses === 1 && r16.pals.unowned.palFx === 1 && r16.pals.unowned.bits >= 5 && r16.pals.unowned.tapDelta === 1 && r16.pals.unowned.fxErr === '' && r16.pals.unowned.drawErr === '', 'tapping a visiting uninvited companion gives visit label, pulse, pal fx and bits');
     ok(r16.pals.owned.label === '微光 · 在你掌心亮了亮' && r16.pals.owned.label === r16.pals.owned.expected && r16.pals.owned.pulses === 1 && r16.pals.owned.palFx === 1 && r16.pals.owned.bits >= 5 && r16.pals.owned.tapDelta === 1, 'tapping an invited companion gives its dedicated line and pulse');
     ok(r16.sky.day.night === 0 && r16.sky.day.type === 'sky' && r16.sky.day.sky === 'sun' && r16.sky.day.label === '日光暖融融 ✦' && r16.sky.day.bits >= 6 && r16.sky.day.fxErr === '', 'tapping daytime sun adds sky fx, sun label and star bits');

@@ -57,6 +57,7 @@ ok(!!bgmStatic && bgmStaticKeys.every((k) => {
 }), 'each of the 9 embedded MP3 data URLs decodes to its declared byte size');
 ok(['dewRush', 'sortDew', 'holdDew', 'cupDew', 'memory', 'timing'].every((id) => new RegExp(`id:'${id}'`).test(html)) && !/id:'(meteor|rainCatch|seedChase)'/.test(html), 'garden table now has 6 distinct minigames including sort/hold/cup');
 ok(/const INSIDE_PALS = \{/.test(html) && /function drawInsidePals\(/.test(html) && /function triggerInsidePal\(/.test(html) && /function startInsideWind\(/.test(html) && /function insideSkySpot\(/.test(html), 'inside companions, sky spot and hold-to-wind helpers present');
+ok(/const INSIDE_GUEST = \{/.test(html) && /function resetInsideGuest\(/.test(html) && /function insideGuestPick\(/.test(html) && /function insideGuestAdvance\(/.test(html), 'invited companions stay in bottles while uninvited ones only visit occasionally');
 ok(/id:'dewbowl'/.test(html) && /id:'hourglass'/.test(html) && /id:'wishbell'/.test(html) && /dewbowl: ico\(/.test(html) && /hourglass: ico\(/.test(html) && /wishbell: ico\(/.test(html) && /pal\(\)\{/.test(html), 'three new tools, their icons and pal purchase sound present');
 ok(/<title>一捧春山 · A HANDFUL OF SPRING<\/title>/.test(html) && /<h1>一捧春山<\/h1>/.test(html) && /<span class="en">A HANDFUL OF SPRING<\/span>/.test(html) && !/瓶中花园|TINY TERRARIUM/.test(html), 'new brand 一捧春山 / A HANDFUL OF SPRING replaces old name');
 ok(/const WEATHER_KEYS = \['sunny', 'rain', 'breeze'\]/.test(html) && /const WEATHER_WEIGHTS = \{/.test(html) && /const WEATHER_MUSIC = \{/.test(html) && /function randomWeather\(exclude\)/.test(html) && /function nextWeatherDelay\(\)/.test(html) && /function ensureAmbBed\(/.test(html) && /function updateAmbBed\(/.test(html) && /Sound\.setWeather\(state\.weather\)/.test(html), 'weighted random weather, continuous ambience bed and weather-conditioned music helpers present');
@@ -475,40 +476,86 @@ async function runBrowser(){
         rainSfx,
         weatherRand: { initial: randSeq.join(','), rolls: rollSeq.join(','), changedEveryTime: rollSeq.every((w, i) => i === 0 || w !== rollSeq[i - 1]), timer: +rollTimer.toFixed(2) },
       };
-      // —— 瓶内伙伴：12 种齐全，未邀请/已邀请不同标签，各有脉冲与专属特效 ——
+      // —— 瓶内伙伴：已邀请常驻瓶内，未邀请只在偶尔来串门时出现；12 种齐全，未邀请/已邀请不同标签，各有脉冲与专属特效 ——
       openBottleInside('main'); resizeInsideCanvas();
       insidePar.x = insidePar.tx = 0; insidePar.y = insidePar.ty = 0;
       const palKinds = [...new Set(Object.values(INSIDE_PALS).flat().map((p) => p.kind))].sort();
       const palPerBottle = Object.fromEntries(['main', ...BOTTLES.map((b) => b.id)].map((id) => [id, INSIDE_PALS[id] ? INSIDE_PALS[id].length : 0]));
-      const palListMain = insidePalList('main');
-      const palSummary = {
-        kinds: palKinds.join(','), drawKinds: Object.keys(PAL_INSIDE).sort().join(','), tapLines: Object.keys(PAL_TAP_LINE).length,
-        perBottle: Object.values(palPerBottle).join(','), mainLen: palListMain.length,
-        inBounds: palListMain.every((p) => p.x >= 0 && p.x <= insideW && p.y >= 0 && p.y <= insideH),
+      const savedPalsForPalTest = { ...state.pals };
+      state.pals = {};
+      resetInsideGuest();
+      const palUninvitedEmpty = insidePalList('main');
+      const palFirstDelay = +(insideGuest.next - performance.now() / 1000).toFixed(1);
+      const origRandPal = Math.random;
+      let palGuestAuto = null, palGuestMid = null, palGuestAfter = null;
+      try {
+        Math.random = () => 0;
+        resetInsideGuest();
+        insideGuest.id = 'main'; insideGuest.next = 0;
+        const g1 = insidePalList('main');
+        palGuestAuto = {
+          len: g1.length, kind: g1[0] && g1[0].kind, owned: g1[0] && g1[0].owned, guest: g1[0] && g1[0].guest,
+          stay: +(insideGuest.end - insideGuest.start).toFixed(2),
+        };
+        insideGuest.start = performance.now() / 1000 - 2;
+        insideGuest.end = performance.now() / 1000 + 2;
+        const gMid = insidePalList('main');
+        palGuestMid = { len: gMid.length, fade: gMid[0] ? +gMid[0].fade.toFixed(2) : 0 };
+        const gT = performance.now() / 1000;
+        insideGuest.end = gT - 0.1;
+        const gAfter = insidePalList('main');
+        palGuestAfter = { len: gAfter.length, kind: insideGuest.kind, last: insideGuest.last, gap: +(insideGuest.next - gT).toFixed(2) };
+      } finally { Math.random = origRandPal; }
+      state.pals = { firefly: true, butterfly: true };
+      resetInsideGuest();
+      const palOwnedVisible = insidePalList('main');
+      const palOwnedSummary = {
+        kinds: palOwnedVisible.map((p) => p.kind).join(','),
+        allOwned: palOwnedVisible.every((p) => p.owned && !p.guest),
       };
-      const testPal = insidePalList('main').find((p) => p.kind === 'firefly') || insidePalList('main')[0];
       insideFx = []; insideBits = []; insideLabels = []; insidePalPulses = []; insideTapPulse = [];
-      state.pals[testPal.kind] = false;
+      state.pals.firefly = false;
+      const palNow = performance.now() / 1000;
+      insideGuest = { id:'main', kind:'firefly', start: palNow - 2, end: palNow + 8, next: 0, last: null };
+      const guestPal = insidePalList('main').find((p) => p.kind === 'firefly');
       const palTaps0 = state.seasonStats.insideTaps;
-      const palSrc = insidePalList('main').find((p) => p.key === testPal.key) || testPal;
-      handleInsideTap(palSrc.hx, palSrc.hy);
+      handleInsideTap(guestPal.hx, guestPal.hy);
+      const palDrawErr = (() => {
+        try {
+          const tt = performance.now() / 1000;
+          insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+          drawInsidePals(insideCtx, tt, 'main', tt);
+          return '';
+        } catch (e) { return e.message; }
+      })();
       const palUnowned = {
         label: insideLabels.length ? insideLabels[insideLabels.length - 1].text : '',
         pulses: insidePalPulses.length, palFx: insideFx.filter((f) => f.type === 'pal').length,
         bits: insideBits.length, tapDelta: state.seasonStats.insideTaps - palTaps0,
-        fxErr: renderFxAges([0.15, 0.55, 1.05]),
+        fxErr: renderFxAges([0.15, 0.55, 1.05]), drawErr: palDrawErr,
       };
       insideFx = []; insideBits = []; insideLabels = []; insidePalPulses = []; insideTapPulse = [];
-      state.pals[testPal.kind] = true;
+      state.pals.firefly = true;
+      const palOwnedNow = performance.now() / 1000;
+      insideGuest = { id:'main', kind:null, start:0, end:0, next: palOwnedNow + 999, last:null };
       const palTapsOwned0 = state.seasonStats.insideTaps;
-      const palOwnedSrc = insidePalList('main').find((p) => p.key === testPal.key) || testPal;
-      handleInsideTap(palOwnedSrc.hx, palOwnedSrc.hy);
+      const ownedPal = insidePalList('main').find((p) => p.kind === 'firefly');
+      handleInsideTap(ownedPal.hx, ownedPal.hy);
       const palOwned = {
         label: insideLabels.length ? insideLabels[insideLabels.length - 1].text : '',
-        expected: PAL_TAP_LINE[testPal.kind] || '', pulses: insidePalPulses.length,
+        expected: PAL_TAP_LINE.firefly || '', pulses: insidePalPulses.length,
         palFx: insideFx.filter((f) => f.type === 'pal').length, bits: insideBits.length,
         tapDelta: state.seasonStats.insideTaps - palTapsOwned0,
       };
+      const palSummary = {
+        kinds: palKinds.join(','), drawKinds: Object.keys(PAL_INSIDE).sort().join(','), tapLines: Object.keys(PAL_TAP_LINE).length,
+        perBottle: Object.values(palPerBottle).join(','),
+        uninvitedEmpty: palUninvitedEmpty.length, firstDelay: palFirstDelay,
+        guestAuto: palGuestAuto, guestMid: palGuestMid, guestAfter: palGuestAfter, ownedVisible: palOwnedSummary,
+        inBounds: palOwnedVisible.every((p) => p.x >= 0 && p.x <= insideW && p.y >= 0 && p.y <= insideH),
+      };
+      state.pals = savedPalsForPalTest;
+      resetInsideGuest();
       // —— 点日 / 月：sky 特效 + 标签 ——
       insideFx = []; insideBits = []; insideLabels = []; insideTapPulse = [];
       const savedDayT = state.dayT;
@@ -973,8 +1020,10 @@ async function runBrowser(){
     ok(report.audio.back.theme === 'sunny' && report.audio.back.label === '晴日拾光' && report.audio.back.place === 'default', 'closing the bottle restores sunny weather theme on desktop');
     ok(report.audio.rainSfx.theme === 'rain' && report.audio.rainSfx.label === '雨落玻璃' && report.audio.rainSfx.noise >= 2 && report.audio.rainSfx.tones >= 1 && report.audio.rainSfx.pop, 'rain weather plays noise-based rain SFX, switches to rain music and describes it in weather popover');
     ok(report.audio.weatherRand.initial === 'sunny,rain,breeze' && report.audio.weatherRand.rolls === 'breeze,rain,breeze' && report.audio.weatherRand.changedEveryTime && Math.abs(report.audio.weatherRand.timer - 41.78) < 0.02, 'weighted random weather rolls all three and never repeats the same weather twice in a row');
-    ok(r16.pals.kinds === 'ant,bee,bird,butterfly,deer,firefly,frog,hedgehog,ladybug,snail,spider,squirrel' && r16.pals.drawKinds === r16.pals.kinds && r16.pals.tapLines === 12 && r16.pals.mainLen === 6 && r16.pals.perBottle === '6,4,4,4,5,4,5,4,5,5' && r16.pals.inBounds, 'all 12 companion kinds render across 10 bottles with tap lines');
-    ok(r16.pals.unowned.label === '萤火虫来串门 · 伙伴页可邀请' && r16.pals.unowned.pulses === 1 && r16.pals.unowned.palFx === 1 && r16.pals.unowned.bits >= 5 && r16.pals.unowned.tapDelta === 1 && r16.pals.unowned.fxErr === '', 'tapping an uninvited companion gives visit label, pulse, pal fx and bits');
+    ok(r16.pals.kinds === 'ant,bee,bird,butterfly,deer,firefly,frog,hedgehog,ladybug,snail,spider,squirrel' && r16.pals.drawKinds === r16.pals.kinds && r16.pals.tapLines === 12 && r16.pals.perBottle === '6,4,4,4,5,4,5,4,5,5' && r16.pals.inBounds, 'all 12 companion kinds render across 10 bottles with tap lines');
+    ok(r16.pals.uninvitedEmpty === 0 && r16.pals.firstDelay >= 9.5 && r16.pals.firstDelay <= 22.5 && r16.pals.guestAuto.len === 1 && r16.pals.guestAuto.kind === 'firefly' && r16.pals.guestAuto.owned === false && r16.pals.guestAuto.guest === true && r16.pals.guestAuto.stay === 12 && r16.pals.guestMid.len === 1 && r16.pals.guestMid.fade === 1 && r16.pals.guestAfter.len === 0 && r16.pals.guestAfter.kind === null && r16.pals.guestAfter.last === 'firefly' && r16.pals.guestAfter.gap === 28, 'uninvited companions stay hidden, visit occasionally for a short stay, then leave with a gap');
+    ok(r16.pals.ownedVisible.kinds === 'firefly,butterfly' && r16.pals.ownedVisible.allOwned === true, 'only invited companions stay visible in the bottle');
+    ok(r16.pals.unowned.label === '萤火虫来串门 · 伙伴页可邀请' && r16.pals.unowned.pulses === 1 && r16.pals.unowned.palFx === 1 && r16.pals.unowned.bits >= 5 && r16.pals.unowned.tapDelta === 1 && r16.pals.unowned.fxErr === '' && r16.pals.unowned.drawErr === '', 'tapping a visiting uninvited companion gives visit label, pulse, pal fx and bits');
     ok(r16.pals.owned.label === '微光 · 在你掌心亮了亮' && r16.pals.owned.label === r16.pals.owned.expected && r16.pals.owned.pulses === 1 && r16.pals.owned.palFx === 1 && r16.pals.owned.bits >= 5 && r16.pals.owned.tapDelta === 1, 'tapping an invited companion gives its dedicated line and pulse');
     ok(r16.sky.day.night === 0 && r16.sky.day.type === 'sky' && r16.sky.day.sky === 'sun' && r16.sky.day.label === '日光暖融融 ✦' && r16.sky.day.bits >= 6 && r16.sky.day.fxErr === '', 'tapping daytime sun adds sky fx, sun label and star bits');
     ok(r16.sky.night.night === 1 && r16.sky.night.type === 'sky' && r16.sky.night.sky === 'moon' && r16.sky.night.label === '月色正好 ✦' && r16.sky.night.bits >= 6 && r16.sky.night.fxErr === '', 'tapping nighttime moon adds sky fx, moon label and star bits');

@@ -8270,6 +8270,7 @@ let insideWater = null;    // 浇水演出 { born, dur, id }
 let insideWaterTimer = 0;
 let insideEggs = [];       // 隐藏彩蛋小动画 { kind, x, y, born, life, idx }
 let insidePalPulses = [];  // 伙伴被点后的专属回应 { key, born }
+let insideGuest = { id:null, kind:null, start:0, end:0, next:0, last:null }; // 未邀请伙伴偶尔来串门
 let insideHoldTimer = 0, insideHoldAt = null; // 长按起风
 // 每只瓶子的隐藏彩蛋点（主瓶用画面归一化坐标 fx/fy；小瓶用花木层逻辑坐标 ox/oy）
 const INSIDE_EGGS = {
@@ -8303,7 +8304,8 @@ const INSIDE_SEASON_BURST = [
   ['#E8B45A','#D98A46','#F2D187','#F7E7C0','#DDEEDD'], // 秋
   ['#FFFFFF','#E6F0F5','#DCE9F2','#F7FAFC','#EAF4D8'], // 冬
 ];
-/* 瓶中常驻 / 来串门的小动物伙伴：每只瓶子都有自己的小住客，点一下会有专属回应 */
+/* 瓶中动物伙伴：已邀请的常驻在自己的瓶子里；还没邀请的平时不出现，偶尔来串门一小会儿 */
+const INSIDE_GUEST = { first:[10, 22], stay:[12, 19], gap:[28, 60], fade:0.7 };
 const INSIDE_PALS = {
   main: [
     { kind:'firefly', fx:0.15, fy:0.32, air:true },
@@ -8423,6 +8425,7 @@ function openBottleInside(id){
   Sound.setTheme(entry.main ? 'default' : (entry.flag || 'default'));
   insidePar.x = insidePar.tx = 0; insidePar.y = insidePar.ty = 0;
   insideFx = []; insideBits = []; insideTapPulse = []; insideLabels = []; insideEggs = []; insidePalPulses = [];
+  resetInsideGuest();
   clearInsideHold();
   clearInsideWater();
   setInsideZen(false);
@@ -8441,6 +8444,7 @@ function closeBottleInside(){
   document.body.classList.remove('is-inside');
   Sound.setTheme('default');
   insideFx = []; insideBits = []; insideTapPulse = []; insideLabels = []; insideEggs = []; insidePalPulses = [];
+  resetInsideGuest();
   clearInsideHold();
   clearInsideWater();
 }
@@ -8538,11 +8542,48 @@ function insideSkySpot(){
   const night = insideId === 'main' ? nightAmt(state.dayT) : (th.night ? 1 : 0);
   return { x: W * 0.77 - insidePar.x * 16 * 0.4, y: (night > 0.5 ? H * 0.2 : H * 0.19) - insidePar.y * 10 * 0.3, night };
 }
-function insidePalList(id){
+function resetInsideGuest(){
+  insideGuest = { id:null, kind:null, start:0, end:0, next:0, last:null };
+}
+function insideGuestPick(id){
   const list = INSIDE_PALS[id] || INSIDE_PALS.main;
+  const unowned = list.filter(p => !state.pals[p.kind]);
+  if (!unowned.length) return null;
+  const fresh = unowned.filter(p => p.kind !== insideGuest.last);
+  const pool = fresh.length ? fresh : unowned;
+  return pool[Math.floor(Math.random() * pool.length)].kind;
+}
+function insideGuestAdvance(id, nowSec){
+  const G = INSIDE_GUEST;
+  if (insideGuest.id !== id){
+    insideGuest = { id, kind:null, start:0, end:0, next: nowSec + G.first[0] + Math.random() * (G.first[1] - G.first[0]), last:null };
+  }
+  if (insideGuest.kind){
+    if (nowSec >= insideGuest.end){
+      insideGuest.last = insideGuest.kind;
+      insideGuest.kind = null;
+      insideGuest.next = nowSec + G.gap[0] + Math.random() * (G.gap[1] - G.gap[0]);
+    }
+  } else if (nowSec >= insideGuest.next){
+    const kind = insideGuestPick(id);
+    if (kind){
+      insideGuest.kind = kind;
+      insideGuest.start = nowSec;
+      insideGuest.end = nowSec + G.stay[0] + Math.random() * (G.stay[1] - G.stay[0]);
+    } else {
+      insideGuest.next = nowSec + G.gap[1];
+    }
+  }
+  return insideGuest.kind;
+}
+function insidePalList(id){
+  const base = INSIDE_PALS[id] || INSIDE_PALS.main;
   const W = insideW, H = insideH, u = insidePalU();
   const t = performance.now() / 1000;
-  return list.map((p, i) => {
+  const guestKind = insideGuestAdvance(id, t);
+  // 已邀请的伙伴常驻瓶内；未邀请的只在偶尔来串门的那一小会儿出现
+  const active = base.map((p, idx) => ({ p, idx })).filter(({ p }) => state.pals[p.kind] || p.kind === guestKind);
+  return active.map(({ p, idx: i }) => {
     const s = u * (p.scale || 1);
     const ph = i * 1.7 + p.fx * 5 + p.fy * 3;
     let dx = 0, dy = 0;
@@ -8554,11 +8595,16 @@ function insidePalList(id){
     }
     const x = p.fx * W + dx, y = p.fy * H + dy;
     const bodyLift = (p.kind === 'deer' ? 22 : 14) * s;
+    const owned = !!state.pals[p.kind];
+    const guest = !owned && p.kind === guestKind;
+    const fade = guest
+      ? Math.min(clamp((t - insideGuest.start) / INSIDE_GUEST.fade, 0, 1), clamp((insideGuest.end - t) / INSIDE_GUEST.fade, 0, 1))
+      : 1;
     return {
       p, i, kind: p.kind, key: p.kind + ':' + p.fx + ':' + p.fy, x, y, s,
       hx: x + (p.kind === 'deer' ? 3 * s : 0), hy: p.air ? y : y - bodyLift,
       r: (p.kind === 'deer' ? 34 : 27) * clamp(u, 1.02, 1.35),
-      owned: !!state.pals[p.kind],
+      owned, guest, fade,
     };
   });
 }
@@ -8667,6 +8713,7 @@ function switchInside(dir){
   insideIndex = (idx + dir + insidePlaylist.length) % insidePlaylist.length;
   insideId = entry.main ? 'main' : entry.id;
   insideFx = []; insideBits = []; insideTapPulse = []; insideLabels = []; insideEggs = []; insidePalPulses = [];
+  resetInsideGuest();
   clearInsideHold();
   clearInsideWater();
   Sound.wake();
@@ -9900,19 +9947,21 @@ function drawInsidePals(c, t, id, nowSec){
     const pa = pulse ? clamp((nowSec - pulse.born) / 0.95, 0, 1) : 0;
     const bounce = Math.sin(pa * Math.PI);
     const fn = PAL_INSIDE[pal.kind];
+    const fade = pal.fade == null ? 1 : pal.fade;
     c.save();
+    c.globalAlpha = fade;
     c.translate(pal.x, pal.y);
     if (!pal.p.air){
-      c.save(); c.globalAlpha = 0.16 + bounce * 0.06; c.fillStyle = '#22382A';
+      c.save(); c.globalAlpha = (0.16 + bounce * 0.06) * fade; c.fillStyle = '#22382A';
       c.beginPath(); c.ellipse(0, 2 * s, 15 * s, 4.2 * s, 0, 0, TAU); c.fill(); c.restore();
       if (!pal.owned){
-        c.save(); c.strokeStyle = `rgba(255,250,232,${0.3 + 0.12 * Math.sin(t * 2 + pal.i)})`;
+        c.save(); c.strokeStyle = `rgba(255,250,232,${(0.3 + 0.12 * Math.sin(t * 2 + pal.i)) * fade})`;
         c.lineWidth = 1.2; c.setLineDash([3.5, 4.5]); c.lineDashOffset = -t * 6;
         c.beginPath(); c.ellipse(0, 1.5 * s, 19 * s, 5.6 * s, 0, 0, TAU); c.stroke(); c.restore();
       }
     } else {
       c.save(); const g = c.createRadialGradient(0, 0, 2 * s, 0, 0, 24 * s);
-      g.addColorStop(0, 'rgba(255,252,226,.26)'); g.addColorStop(1, 'rgba(255,252,226,0)');
+      g.addColorStop(0, `rgba(255,252,226,${0.26 * fade})`); g.addColorStop(1, 'rgba(255,252,226,0)');
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, 24 * s, 0, TAU); c.fill(); c.restore();
     }
     c.scale(s, s);
@@ -10783,7 +10832,7 @@ function showHelp(){
          <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤，添置聚露盘能让自然与伙伴的收露间隔都更短。露珠不会蒸发。</span></li>
          <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多、聚露盘缩短自动收露间隔、小沙漏加快园艺台充能恢复、许愿铃提高心愿与明信片奖励。</span></li>
          <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量；瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。</span></li>
-         <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着动物伙伴，点一下会有专属回应（还没邀请的会来串门）；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国瓶会自动切换对应国家音乐，底部可直接栽种 / 升级 / 唤醒。</span></li>
+         <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着你邀请的动物伙伴，点一下会有专属回应，还没邀请的偶尔会来串门；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国瓶会自动切换对应国家音乐，底部可直接栽种 / 升级 / 唤醒。</span></li>
          <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
          <li><span class="no">6</span><span><b>天气与昼夜。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。天气每约 20–42 秒加权随机切换（晴 / 雨 / 微风，不会连续重复）：雨天有真实雨声与「雨落玻璃」，微风有风声鸟鸣与「风过叶梢」，晴天有鸟鸣与「晴日拾光」；晴天进入异国瓶还会切到对应国家主题，雨天/微风天仍播放天气曲。小雨时凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风产量 ×${WEATHER.breeze}；晴朗 ×${WEATHER.sunny}。小蜜蜂喜晴（+${fmtPct(PAL_BONUS.bee)}）、小蝴蝶喜风（+${fmtPct(PAL_BONUS.butterfly)}）、青苔蛙喜雨（+${fmtPct(PAL_BONUS.frog)}）、萤火虫夜亮（+${fmtPct(PAL_BONUS.firefly)}）。</span></li>
          <li><span class="no">7</span><span><b>换季与年轮。</b>本季累计 ${fmtInt(WINTER_NEED)} 露珠后可换季（春夏秋冬轮转，景色一起换）。换季得永久年轮：每枚产量 +${fmtPct(RING_BASE)}，有小鹿时 +${fmtPct(ringWithDeer)}，首次换季额外 +1 枚。新季主瓶植物、器具与露珠从头开始；世界植物保留等级但休眠（唤醒花该植物价格的 ${Math.round(WAKE_RATIO * 100)}% 露珠）；伙伴、瓶子、图鉴、年轮和设置都会留下。</span></li>

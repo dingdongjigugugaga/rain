@@ -58,6 +58,7 @@ ok(!!bgmStatic && bgmStaticKeys.every((k) => {
 ok(['dewRush', 'sortDew', 'holdDew', 'cupDew', 'memory', 'timing'].every((id) => new RegExp(`id:'${id}'`).test(html)) && !/id:'(meteor|rainCatch|seedChase)'/.test(html), 'garden table now has 6 distinct minigames including sort/hold/cup');
 ok(/const INSIDE_PALS = \{/.test(html) && /function drawInsidePals\(/.test(html) && /function triggerInsidePal\(/.test(html) && /function startInsideWind\(/.test(html) && /function insideSkySpot\(/.test(html), 'inside companions, sky spot and hold-to-wind helpers present');
 ok(/const INSIDE_GUEST = \{/.test(html) && /function resetInsideGuest\(/.test(html) && /function insideGuestPick\(/.test(html) && /function insideGuestAdvance\(/.test(html), 'invited companions stay in bottles while uninvited ones only visit occasionally');
+ok(/function drawMountainScene\(/.test(html) && /function openWindowView\(/.test(html) && /id="windowViewCanvas"/.test(html) && /function drawBottleRiser\(/.test(html) && /function tapLockedBottle\(/.test(html) && /const GAME_RECHARGE = 120;/.test(html), 'room wall, bottle riser, animated window mountains, locked bottle hints and 2-minute charge recovery present');
 ok(/id:'dewbowl'/.test(html) && /id:'hourglass'/.test(html) && /id:'wishbell'/.test(html) && /dewbowl: ico\(/.test(html) && /hourglass: ico\(/.test(html) && /wishbell: ico\(/.test(html) && /pal\(\)\{/.test(html), 'three new tools, their icons and pal purchase sound present');
 ok(/<title>一捧春山 · A HANDFUL OF SPRING<\/title>/.test(html) && /<h1>一捧春山<\/h1>/.test(html) && /<span class="en">A HANDFUL OF SPRING<\/span>/.test(html) && !/瓶中花园|TINY TERRARIUM/.test(html), 'new brand 一捧春山 / A HANDFUL OF SPRING replaces old name');
 ok(/const WEATHER_KEYS = \['sunny', 'rain', 'breeze'\]/.test(html) && /const WEATHER_WEIGHTS = \{/.test(html) && /const WEATHER_MUSIC = \{/.test(html) && /function randomWeather\(exclude\)/.test(html) && /function nextWeatherDelay\(\)/.test(html) && /function ensureAmbBed\(/.test(html) && /function updateAmbBed\(/.test(html) && /Sound\.setWeather\(state\.weather\)/.test(html), 'weighted random weather, continuous ambience bed and weather-conditioned music helpers present');
@@ -205,15 +206,78 @@ async function runBrowser(){
         dew: Math.round(state.dew), toast: toastEl.textContent,
         statsZero: Object.values(state.seasonStats).every((v) => v === 0),
       };
-      // 全 9 瓶两排布局与命中
-      for (const b of BOTTLES){ state.bottles[b.id] = true; if (b.plantId){ state.worldPlants[b.plantId] = 6; state.worldAwake[b.plantId] = true; } }
+      // 全 9 瓶（含未解锁）都摆在桌子上：两排错落、不规则但全部可命中
+      state.bottles = {};
       state.dayT = 0.42; state.weather = 'breeze'; updateCards(); resizeCanvas();
+      const layLocked = deskBottleLayout();
+      for (const b of BOTTLES){ state.bottles[b.id] = true; if (b.plantId){ state.worldPlants[b.plantId] = 6; state.worldAwake[b.plantId] = true; } }
+      updateCards(); resizeCanvas();
       const lay = deskBottleLayout();
+      const backLay = lay.filter((s) => s.tier === 'back'), frontLay = lay.filter((s) => s.tier === 'front');
       out.layout = {
-        n: lay.length, rowCount: new Set(lay.map((s) => Math.round(s.y))).size,
+        n: lay.length, back: backLay.length, front: frontLay.length, tiers: [...new Set(lay.map((s) => s.tier))].sort().join(','),
+        lockedN: layLocked.length, lockedOwned: layLocked.filter((s) => s.owned).length, owned: lay.filter((s) => s.owned).length,
         hitsOk: lay.every((s) => (bottleAtPoint(s.x, s.y - 40 * s.k) || {}).id === s.b.id),
+        irregular: new Set(frontLay.map((s) => s.y.toFixed(1))).size > 1 && frontLay.some((s) => Math.abs(s.rot) > 0.01) && new Set(lay.map((s) => s.x.toFixed(1))).size === 9,
+        inBounds: lay.every((s) => s.x - 36 * s.k >= -2 && s.x + 36 * s.k <= view.W + 2 && s.y >= 0 && s.y <= view.H),
         kFront: +Math.max(...lay.map((s) => s.k)).toFixed(2),
       };
+      // 未解锁小瓶提示 + 房间窗户看窗外青山
+      {
+        const savedRoom = { bottles: { ...state.bottles }, totalDew: state.totalDew, dew: state.dew, tab: activeTab, dayT: state.dayT, weather: state.weather };
+        state.bottles = {}; state.totalDew = 0; state.dew = 0; updateCards(); resizeCanvas();
+        const bLock = BOTTLE_BY_ID.bamboo;
+        const lockSpot = deskBottleSpotOf(bLock.id);
+        const rectGL = canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectGL.left + lockSpot.x, clientY: rectGL.top + lockSpot.y - 40 * lockSpot.k, bubbles: true }));
+        const toastNeed = toastEl.textContent;
+        const clickNoOpen = !modalOpen && !insideOpen;
+        state.totalDew = bLock.need; state.dew = 0;
+        tapLockedBottle(bLock);
+        const toastCost = toastEl.textContent;
+        state.dew = bLock.cost;
+        tapLockedBottle(bLock);
+        const lockedTap = { toastNeed, clickNoOpen, toastCost, toastReady: toastEl.textContent, tabAfter: activeTab, owned: !!state.bottles.bamboo };
+        state.bottles = savedRoom.bottles; state.totalDew = savedRoom.totalDew; state.dew = savedRoom.dew; state.dayT = savedRoom.dayT; state.weather = savedRoom.weather;
+        setTab(savedRoom.tab); updateCards();
+        resizeCanvas();
+        const winR = windowRect();
+        const winHit = windowAtPoint(winR.x + winR.w / 2, winR.y + winR.h / 2);
+        const winMiss = windowAtPoint(5, 5);
+        let winPix = 0, winErr = '';
+        try {
+          const tc = document.createElement('canvas'); tc.width = 320; tc.height = 200;
+          const tctx = tc.getContext('2d');
+          const savedDay = state.dayT, savedWeather = state.weather, savedSeason = state.season;
+          for (const [se, d, w] of [[1, 0.5, 'sunny'], [2, 0.95, 'rain'], [3, 0.32, 'breeze'], [4, 0.95, 'sunny']]){
+            state.season = se; state.dayT = d; state.weather = w;
+            drawMountainScene(tctx, 320, 200, 1.2 + se, { weather: w });
+          }
+          winPix = tctx.getImageData(160, 120, 1, 1).data[3];
+          state.dayT = savedDay; state.weather = savedWeather; state.season = savedSeason;
+        } catch (e) { winErr = e.message; }
+        const rectGW = canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectGW.left + winR.x + winR.w / 2, clientY: rectGW.top + winR.y + winR.h / 2, bubbles: true }));
+        await sleep(120);
+        const wc = modalBoxEl.querySelector('#windowViewCanvas');
+        const openedWin = {
+          open: modalOpen, label: modalBoxEl.getAttribute('aria-label'), cls: modalBoxEl.classList.contains('is-window'),
+          canvas: !!wc, w: wc ? wc.width : 0, raf: windowViewRaf > 0,
+        };
+        const wcBtn = modalBoxEl.querySelector('[data-action="close-window"]');
+        if (wcBtn) wcBtn.click();
+        const closedWin = { open: modalOpen, cls: modalBoxEl.classList.contains('is-window'), raf: windowViewRaf, winCanvas: !!windowViewCanvasEl };
+        openWindowView();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        const escClosed = !modalOpen && !windowViewCanvasEl && !modalBoxEl.classList.contains('is-window');
+        out.room = {
+          lockedTap,
+          window: {
+            inCanvas: winR.x > 0 && winR.x + winR.w <= view.W + 1 && winR.y > 0 && winR.y + winR.h < view.tableY,
+            hit: winHit, miss: winMiss, pix: winPix, err: winErr, opened: openedWin, closed: closedWin, escClosed,
+          },
+        };
+      }
       // 明信片放大弹窗与分享按钮
       state.postcards = [true, false, false, false]; renderCodex(); setTab('codex');
       const pcBtn = codexBodyEl.querySelector('button.postcard[data-pc-index="0"]');
@@ -943,7 +1007,7 @@ async function runBrowser(){
       const recBase = gameRechargeTime();
       state.tools.hourglass = 5;
       const recFast = gameRechargeTime();
-      state.gameCharges = 2; state.chargeT = 319; state.letterCooldown = 999; state.inbox = [];
+      state.gameCharges = 2; state.chargeT = 79; state.letterCooldown = 999; state.inbox = [];
       tickEvents(2);
       const hourglassFx = { base: recBase, fast: recFast, charges: state.gameCharges, chargeT: state.chargeT, waitText: chargeWaitText() };
       state.plants = { moss: 10, clover: 10 }; state.rings = 5;
@@ -998,7 +1062,9 @@ async function runBrowser(){
     ok(report.winter.season === 2 && report.winter.seasonName === '夏' && report.winter.wishes.join(',') === 'game2,targets16,tap6', 'winter advances season & rotates wishes');
     ok(report.winter.done.length === 0 && report.winter.statsZero, 'new season resets wish progress & stats');
     ok(report.winter.postcardsAfter[0] === true && report.winter.toast.includes('心愿自动结算'), 'completed unclaimed wishes auto-settle at winter (postcard + bonus)');
-    ok(report.layout.n === 9 && report.layout.rowCount === 2 && report.layout.hitsOk, '9 bottles use two-row layout and every slot is hittable');
+    ok(report.layout.n === 9 && report.layout.tiers === 'back,front' && report.layout.back === 4 && report.layout.front === 5 && report.layout.hitsOk && report.layout.lockedN === 9 && report.layout.lockedOwned === 0 && report.layout.owned === 9 && report.layout.irregular && report.layout.inBounds, 'all 9 bottles (locked and unlocked) sit on the table in an irregular two-tier layout and every slot is hittable');
+    ok(report.room.lockedTap.toastNeed.includes('累计露珠还差') && report.room.lockedTap.clickNoOpen && report.room.lockedTap.toastCost.includes('露珠还差') && report.room.lockedTap.toastReady.includes('可以添置') && report.room.lockedTap.toastReady.includes('青竹瓶') && report.room.lockedTap.tabAfter === 'bottles' && report.room.lockedTap.owned === false, 'tapping a locked bottle on the table gives unlock / afford hints and opens bottles tab when ready');
+    ok(report.room.window.inCanvas && report.room.window.hit && !report.room.window.miss && report.room.window.pix > 0 && report.room.window.err === '' && report.room.window.opened.open && report.room.window.opened.label === '窗外的青山' && report.room.window.opened.cls && report.room.window.opened.canvas && report.room.window.opened.w > 0 && report.room.window.opened.raf && !report.room.window.closed.open && !report.room.window.closed.cls && report.room.window.closed.raf === 0 && !report.room.window.closed.winCanvas && report.room.window.escClosed, 'room window opens an animated green-mountains view modal and closes via button / Esc');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');
     ok(report.insideErrs.length === 0, 'all bottle inside scenes render without error');
     ok(report.lotusTheme.id === 'lotus' && report.lotusTheme.title === '莲池瓶' && report.lotusTheme.theme === 'in' && report.lotusTheme.label === '天竺莲谣', 'lotus inside scene uses 天竺莲谣 theme');
@@ -1071,7 +1137,7 @@ async function runBrowser(){
     ok(report.grad.pcSaved.length === 1 && report.grad.pcSaved[0].href.startsWith('data:image/png;base64,') && report.grad.pcSaved[0].name.includes('一捧春山') && report.grad.pcSaved[0].name.includes('明信片') && report.grad.pcSaved[0].name.includes('春-樱信') && report.grad.pcSaveToast.includes('已保存') && report.grad.pcCopied.includes('春 · 樱信') && report.grad.pcShareToast.includes('已复制'), 'postcard saves PNG and copies unified share copy');
     ok(report.grad.insideShare.exists && report.grad.insideShare.copied === report.grad.insideShare.expected && report.grad.insideShare.copied.includes('一捧春山') && report.grad.insideShare.copied.includes('A HANDFUL OF SPRING') && report.grad.insideShare.copied.includes('樱庭瓶') && report.grad.insideShare.copied.includes('tiny-terrarium') && report.grad.insideShare.toast.includes('已复制'), 'inside view share button copies branded bottle text with URL');
     ok(report.grad.welcomeInfo.pCount === 3 && report.grad.welcomeInfo.len < 190 && report.grad.helpInfo.open && report.grad.helpInfo.items === 7 && report.grad.helpInfo.notes === 3 && report.grad.helpInfo.hasRange, 'welcome trimmed to 3 lines; help split into 7 short items + 3 notes with volume sliders');
-    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风', '聚露盘', '小沙漏', '许愿铃', '雨落玻璃', '风过叶梢', '晴日拾光', '20–42'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture, weather music/sounds and new tools without retired games');
+    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风', '聚露盘', '小沙漏', '许愿铃', '雨落玻璃', '风过叶梢', '晴日拾光', '20–42', '2 分钟', '窗外的青山'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture, weather music/sounds and new tools without retired games');
     ok(report.grad.coachDuringGrace === false && report.grad.coachAfterGrace.on && report.grad.coachAfterGrace.tools && report.grad.coachAfterGrace.text.includes('器具页'), 'coach tips wait out grace period after welcome then fire when actionable');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
     const T = report.tools;
@@ -1079,7 +1145,7 @@ async function runBrowser(){
     ok(T.data.oldNorm.watering === 2 && T.data.oldNorm.trowel === 1 && T.data.oldNorm.dewbowl === 3 && T.data.oldNorm.hourglass === 6 && T.data.oldNorm.wishbell === 0, 'old saves migrate new tools to 0 and clamp them by max level');
     ok(T.buyDewbowl.lv === 1 && T.buyDewbowl.spent === T.buyDewbowl.cost && T.buyDewbowl.toast.includes('聚露盘') && T.buyDewbowl.toast.includes('Lv.1'), 'buying 聚露盘 spends 360 dew, levels up and toasts');
     ok(T.dewbowl.garden === T.dewbowl.expectedGarden && T.dewbowl.ant === T.dewbowl.expectedAnt && T.dewbowl.gardenG === T.dewbowl.expectedGarden && T.dewbowl.antG === T.dewbowl.expectedAnt && T.dewbowl.garden < 4 && T.dewbowl.ant < 2.5, '聚露盘 shortens natural and collector gather intervals at Lv.5');
-    ok(T.hourglass.base === 480 && T.hourglass.fast === 320 && T.hourglass.charges === 3 && T.hourglass.chargeT === 0 && T.hourglass.waitText.length > 0, '小沙漏 speeds charge recovery (480s to 320s at Lv.5)');
+    ok(T.hourglass.base === 120 && T.hourglass.fast === 80 && T.hourglass.charges === 3 && T.hourglass.chargeT === 0 && T.hourglass.waitText.length > 0, 'garden table recharges every 2 minutes and 小沙漏 speeds it up (120s to 80s at Lv.5)');
     ok(T.wishbell.boosted === T.wishbell.expected && T.wishbell.postBoosted === T.wishbell.postExpected && T.wishbell.boosted > T.wishbell.base && T.wishbell.postBoosted > T.wishbell.postBase && T.wishbell.text.includes('奖励 +'), '许愿铃 boosts wish and postcard rewards and updates wish card text');
     ok(T.palBuy.owned && T.palBuy.discovered && T.palBuy.spent === 3000 && T.palBuy.hasSound && T.palBuy.osc >= 6 && T.palBuy.toast.includes('小蚂蚁') && T.palBuy.toast.includes('住进了花园'), 'buying a companion plays dedicated pal sound (6 tones) with toast and discovery');
     ok(T.palSilent === 0, 'pal sound stays silent when sound is disabled');

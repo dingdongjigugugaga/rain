@@ -110,7 +110,7 @@ body.is-music-off .round-btn .mus-on{display:none}
 body.is-music-off .round-btn .mus-off{display:block}
 /* 舞台底部小提示 */
 .hint{
-  position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;
+  position:absolute;left:50%;bottom:126px;transform:translateX(-50%);z-index:3;
   display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
   padding:8px 16px 8px 12px;border-radius:999px;
   color:var(--ui-ink);background:var(--ui-bg);
@@ -433,6 +433,16 @@ body.is-night .coach-tip{background:rgba(34,53,45,.94);border-color:rgba(160,190
 .grad-btn:disabled{background:rgba(120,140,124,.14);color:var(--ink-3);box-shadow:none;cursor:default}
 .grad-view{margin:4px 0 12px;border-radius:18px;overflow:hidden;border:1px solid #E2D5BC;background:#F6F1E4;box-shadow:0 22px 40px -28px rgba(60,70,45,.5)}
 .grad-poster{display:block;width:100%;height:auto}
+/* 窗外的青山：全屏由房间窗户打开的风景弹窗 */
+.modal.is-window{width:min(860px,100%);padding:22px 22px 20px}
+.window-view{margin:10px 0 4px;border-radius:18px;overflow:hidden;border:5px solid #C3A883;background:#DCE8DF;box-shadow:0 24px 42px -28px rgba(40,60,45,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
+.window-view canvas{display:block;width:100%;height:auto;aspect-ratio:16 / 10;max-height:64vh;background:#DCE8DF}
+.window-caption{font-size:12px;line-height:1.7;color:var(--ink-3);letter-spacing:.03em;margin:10px 2px 0}
+.window-meta{font-size:11px;letter-spacing:.08em;color:var(--ink-3);margin:-2px 0 2px}
+@media (max-width:560px){
+  .modal.is-window{padding:18px 14px 16px;border-radius:20px}
+  .window-view{border-width:4px;border-radius:14px}
+}
 
 /* 收藏页：心愿 + 图鉴里的季节明信片 */
 .codex-wishes{display:flex;flex-direction:column;gap:8px;padding-bottom:11px;margin-bottom:2px;border-bottom:1px dashed var(--line-2)}
@@ -1039,7 +1049,7 @@ body.is-inside .toast{z-index:70}
   .brand .en{font-size:8.5px;margin-top:4px}
   .stage-tools{top:15px;right:15px}
   .round-btn{width:36px;height:36px}
-  .hint{bottom:14px;font-size:11.5px;padding:7px 14px 7px 10px}
+  .hint{top:auto;bottom:86px;font-size:10.5px;padding:6px 12px 6px 9px}
   .stage-side{left:14px;top:78px;gap:6px}
   .side-btn{height:32px;padding:0 10px 0 8px;font-size:11px}
   .side-btn svg{width:15px;height:15px}
@@ -1270,7 +1280,7 @@ const WAKE_RATIO = 0.05;         // 新季唤醒休眠的世界植物：其价�
 const MAILBOX_MAX = 3;           // 信箱最多存几封未读来信
 const LETTER_MIN = 90, LETTER_MAX = 150;   // 新来信间隔（秒，主界面进行时计时）
 const MAX_GAME_CHARGES = 3;      // 园艺台最多存几次小游戏充能
-const GAME_RECHARGE = 480;       // 每 8 分钟恢复 1 次充能
+const GAME_RECHARGE = 120;       // 每 2 分钟恢复 1 次充能
 const BUFF_DURATION = 60;        // 祝福类临时增益持续秒数
 const LETTER_EVENTS = ['cloverBless', 'snailVisit', 'dewFountain'];
 const COACH_KEYS = ['tools', 'pals', 'bottles', 'codex'];
@@ -2551,6 +2561,472 @@ function drawClouds(t, pal){
 }
 
 /* --------------------------------------------------------------------------
+   7.5 房间、架子、窗户与窗外的青山
+   -------------------------------------------------------------------------- */
+const MOUNTAIN_SEASON_COLS = [
+  ['#A9CCBF', '#84B69F', '#609B7F', '#457E65'], // 春
+  ['#9CC7B5', '#75AF91', '#519170', '#387659'], // 夏
+  ['#B9C7A2', '#93AE7D', '#6E9566', '#517B57'], // 秋
+  ['#B8CAD1', '#96B3B7', '#77989C', '#5F8388'], // 冬
+];
+const MOUNTAIN_RIDGES = [
+  [[0,0.60],[0.07,0.53],[0.13,0.57],[0.22,0.45],[0.30,0.54],[0.37,0.49],[0.46,0.38],[0.55,0.51],[0.62,0.46],[0.71,0.40],[0.80,0.54],[0.88,0.48],[0.95,0.55],[1,0.52]],
+  [[0,0.70],[0.06,0.64],[0.14,0.68],[0.24,0.56],[0.33,0.66],[0.42,0.60],[0.52,0.51],[0.61,0.65],[0.70,0.59],[0.80,0.50],[0.90,0.64],[1,0.58]],
+  [[0,0.82],[0.10,0.76],[0.18,0.80],[0.28,0.70],[0.38,0.80],[0.50,0.72],[0.60,0.81],[0.72,0.69],[0.84,0.79],[0.93,0.74],[1,0.80]],
+];
+function ridgeYAt(pts, x){
+  for (let i = 1; i < pts.length; i++){
+    if (x <= pts[i][0]){
+      const a = pts[i - 1], b = pts[i];
+      const u = (x - a[0]) / Math.max(0.0001, b[0] - a[0]);
+      return a[1] + (b[1] - a[1]) * u;
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+/* 窗外 / 窗景弹窗共用的青山风景：层叠青山、薄雾、松林、飞鸟，随昼夜、四季与天气变化 */
+function drawMountainScene(c, w, h, t, opts){
+  if (!w || !h) return;
+  const o = opts || {};
+  const pal = o.pal || paletteAt(state.dayT);
+  const n = clamp(pal.night, 0, 1);
+  const si = seasonIndex();
+  const cols = MOUNTAIN_SEASON_COLS[si];
+  const nightMix = (hex, amt) => rgbCss(mixRgb(rgbOf(hex), NIGHT_INK, n * (amt == null ? 0.5 : amt)));
+  const scale = Math.min(w, h);
+  // 天空
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, pal.skyTop);
+  sky.addColorStop(0.55, pal.skyMid);
+  sky.addColorStop(1, mixHex(pal.skyBot, '#E7F2E9', 0.25));
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  if (n > 0.04){
+    for (let i = 0; i < 24; i++){
+      const sx = rnd(i * 5.7 + 1) * w, sy = rnd(i * 9.1 + 3) * h * 0.52;
+      const tw = 0.55 + 0.45 * Math.sin(t * (0.9 + (i % 4) * 0.35) + i * 1.9);
+      c.fillStyle = `rgba(255,250,228,${(0.35 + 0.55 * tw) * n})`;
+      c.beginPath(); c.arc(sx, sy, Math.max(0.7, scale * 0.006) * (0.7 + rnd(i * 3.3) * 0.7), 0, TAU); c.fill();
+    }
+  }
+  const td = state.dayT;
+  if (td > 0.16 && td < 0.86){
+    const p = (td - 0.16) / 0.70;
+    const a = Math.min(smooth(0, 0.14, p), 1 - smooth(0.82, 1, p));
+    if (a > 0.01){
+      const sx = w * (0.16 + 0.68 * p), sy = h * (0.42 - Math.sin(Math.PI * p) * 0.24);
+      const r = Math.max(6, scale * 0.052);
+      const sg = c.createRadialGradient(sx, sy, r * 0.3, sx, sy, r * 5.2);
+      sg.addColorStop(0, `rgba(250,224,162,${0.55 * a})`);
+      sg.addColorStop(0.45, `rgba(248,214,150,${0.18 * a})`);
+      sg.addColorStop(1, 'rgba(248,214,150,0)');
+      c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, r * 5.2, 0, TAU); c.fill();
+      c.fillStyle = `rgba(248,221,160,${0.95 * a})`;
+      c.beginPath(); c.arc(sx, sy, r, 0, TAU); c.fill();
+      c.fillStyle = `rgba(255,243,214,${0.75 * a})`;
+      c.beginPath(); c.arc(sx - r * 0.24, sy - r * 0.26, r * 0.42, 0, TAU); c.fill();
+    }
+  }
+  const mu = ((td - 0.84) + 1) % 1;
+  if (mu < 0.34){
+    const p = mu / 0.34;
+    const a = Math.min(smooth(0, 0.1, p), 1 - smooth(0.9, 1, p));
+    if (a > 0.01){
+      const mx = w * (0.74 - 0.46 * p), my = h * (0.34 - Math.sin(Math.PI * p) * 0.17);
+      const r = Math.max(5.5, scale * 0.044);
+      const mg = c.createRadialGradient(mx, my, r * 0.3, mx, my, r * 5);
+      mg.addColorStop(0, `rgba(214,230,240,${0.4 * a})`);
+      mg.addColorStop(1, 'rgba(200,220,236,0)');
+      c.fillStyle = mg; c.beginPath(); c.arc(mx, my, r * 5, 0, TAU); c.fill();
+      c.fillStyle = `rgba(246,242,224,${0.95 * a})`;
+      c.beginPath(); c.arc(mx, my, r, 0, TAU); c.fill();
+      c.fillStyle = `rgba(214,212,196,${0.45 * a})`;
+      c.beginPath(); c.arc(mx - r * 0.3, my + r * 0.16, r * 0.2, 0, TAU); c.fill();
+    }
+  }
+  // 云朵
+  const day = 1 - n * 0.9;
+  if (day > 0.05){
+    c.fillStyle = mixHex('#FFFFFF', '#F4E8DA', 0.16 + 0.2 * (1 - day));
+    for (let i = 0; i < 3; i++){
+      const span = w + scale * 1.1;
+      const cx = ((rnd(i * 4.3 + 2) * span + t * (5 + i * 2.4)) % span) - scale * 0.55;
+      const cy = h * (0.15 + i * 0.075);
+      const u = clamp(scale * 0.012, 0.45, 1.6) * (0.8 + i * 0.15);
+      c.save(); c.globalAlpha = 0.45 * day;
+      c.beginPath();
+      for (const [ox, oy, rr] of [[-30, 5, 15], [-12, -5, 19], [10, -8, 22], [30, 2, 16], [10, 7, 17]]){
+        c.moveTo(cx + ox * u + rr * u, cy + oy * u);
+        c.arc(cx + ox * u, cy + oy * u, rr * u, 0, TAU);
+      }
+      c.fill(); c.restore();
+    }
+  }
+  // 飞鸟
+  c.save();
+  c.strokeStyle = `rgba(${n > 0.5 ? '235,242,236' : '54,86,72'},${0.48 - 0.16 * n})`;
+  c.lineWidth = Math.max(1, scale * 0.007);
+  c.lineCap = 'round';
+  for (let i = 0; i < 4; i++){
+    const span = w + 80;
+    const bx = ((t * (8 + i * 3) + i * w * 0.31) % span) - 40;
+    const by = h * (0.2 + i * 0.055) + Math.sin(t * 0.9 + i * 1.7) * h * 0.018;
+    const fl = Math.sin(t * 5.2 + i * 1.9) * 0.5 + 0.5;
+    const bw = Math.max(2.2, scale * 0.022);
+    c.beginPath();
+    c.moveTo(bx - bw, by - bw * 0.35 * fl);
+    c.quadraticCurveTo(bx - bw * 0.35, by - bw * 0.6 * fl, bx, by);
+    c.quadraticCurveTo(bx + bw * 0.35, by - bw * 0.6 * fl, bx + bw, by - bw * 0.35 * fl);
+    c.stroke();
+  }
+  c.restore();
+  // 层叠青山
+  const drawRidge = (pts, fill, edge, edgeA) => {
+    c.beginPath();
+    c.moveTo(0, h);
+    for (const pt of pts) c.lineTo(pt[0] * w, pt[1] * h);
+    c.lineTo(w, h); c.closePath();
+    c.fillStyle = fill; c.fill();
+    if (edge){
+      c.strokeStyle = edge; c.lineWidth = Math.max(1, scale * 0.006); c.globalAlpha = edgeA || 0.3;
+      c.beginPath();
+      for (let i = 0; i < pts.length; i++){
+        const px = pts[i][0] * w, py = pts[i][1] * h;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.stroke(); c.globalAlpha = 1;
+    }
+  };
+  const far = MOUNTAIN_RIDGES[0], mid = MOUNTAIN_RIDGES[1], near = MOUNTAIN_RIDGES[2];
+  drawRidge(far, nightMix(cols[0], 0.38), 'rgba(255,255,255,.22)', 0.35);
+  if (si === 3){
+    c.fillStyle = `rgba(248,252,255,${0.72 - 0.32 * n})`;
+    for (let i = 1; i < far.length - 1; i++){
+      const p = far[i], l = far[i - 1], r = far[i + 1];
+      if (p[1] < l[1] && p[1] < r[1]){
+        const px = p[0] * w, py = p[1] * h;
+        const cw = w * 0.026, ch = h * 0.045;
+        c.beginPath(); c.moveTo(px, py); c.lineTo(px - cw, py + ch); c.lineTo(px - cw * 0.25, py + ch * 0.72); c.lineTo(px, py + ch); c.lineTo(px + cw * 0.35, py + ch * 0.68); c.lineTo(px + cw, py + ch); c.closePath(); c.fill();
+      }
+    }
+  }
+  const mist = (yy, alpha, sp, ph) => {
+    c.save();
+    c.globalAlpha = alpha * (1 - 0.45 * n);
+    c.translate(w * 0.5 + Math.sin(t * sp + ph) * w * 0.12, h * yy);
+    c.scale(w * 0.75, h * 0.075);
+    const rg = c.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+    rg.addColorStop(0, 'rgba(248,253,248,.95)');
+    rg.addColorStop(0.6, 'rgba(248,253,248,.42)');
+    rg.addColorStop(1, 'rgba(248,253,248,0)');
+    c.fillStyle = rg; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill();
+    c.restore();
+  };
+  mist(0.57, 0.55, 0.25, 0.3);
+  drawRidge(mid, nightMix(cols[1], 0.46), 'rgba(230,248,236,.3)', 0.34);
+  mist(0.70, 0.5, 0.19, 2.1);
+  drawRidge(near, nightMix(cols[2], 0.52), 'rgba(220,244,226,.28)', 0.3);
+  // 近处松林剪影
+  const pines = [[0.06, 0.055], [0.13, 0.075], [0.21, 0.05], [0.33, 0.07], [0.44, 0.052], [0.58, 0.066], [0.69, 0.075], [0.79, 0.055], [0.90, 0.07], [0.96, 0.048]];
+  c.fillStyle = nightMix(cols[3], 0.56);
+  for (let i = 0; i < pines.length; i++){
+    const [px, ph0] = pines[i];
+    const baseY = ridgeYAt(near, px) * h + h * 0.02;
+    const th = h * ph0 * 1.35;
+    const sway = Math.sin(t * 0.9 + i * 1.3) * w * 0.004;
+    const tw = th * 0.26;
+    for (let k = 0; k < 3; k++){
+      const y0 = baseY - th * (k * 0.28);
+      const ww = tw * (1 - k * 0.2);
+      c.beginPath();
+      c.moveTo(px * w + sway * (k + 1) * 0.3, y0 - th * 0.46);
+      c.lineTo(px * w - ww, y0);
+      c.lineTo(px * w + ww, y0);
+      c.closePath(); c.fill();
+    }
+    c.fillRect(px * w - th * 0.025, baseY - th * 0.06, th * 0.05, th * 0.12);
+  }
+  // 前景草坡与草叶
+  const fg = c.createLinearGradient(0, h * 0.84, 0, h);
+  fg.addColorStop(0, nightMix(cols[3], 0.5));
+  fg.addColorStop(1, nightMix(cols[3], 0.72));
+  c.fillStyle = fg;
+  c.beginPath();
+  c.moveTo(0, h * 0.9);
+  c.quadraticCurveTo(w * 0.25, h * 0.84, w * 0.5, h * 0.89);
+  c.quadraticCurveTo(w * 0.76, h * 0.93, w, h * 0.86);
+  c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+  c.strokeStyle = `rgba(${si === 2 ? '225,214,170' : '176,214,170'},${0.6 - 0.2 * n})`;
+  c.lineWidth = Math.max(0.8, scale * 0.004);
+  c.lineCap = 'round';
+  for (let i = 0; i < 16; i++){
+    const gx = rnd(i * 3.9 + 1) * w;
+    const gy = h * (0.885 + rnd(i * 2.7) * 0.09);
+    const gh = h * (0.02 + rnd(i * 5.1) * 0.03);
+    const sw = Math.sin(t * 1.4 + i) * w * 0.006;
+    c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + sw * 0.4, gy - gh * 0.6, gx + sw, gy - gh); c.stroke();
+  }
+  // 天气：雨丝 / 微风落瓣 / 冬日细雪
+  const weather = o.weather || state.weather;
+  if (weather === 'rain'){
+    c.save();
+    c.strokeStyle = `rgba(${n > 0.5 ? '190,214,228' : '126,164,180'},.4)`;
+    c.lineWidth = Math.max(0.8, scale * 0.004);
+    for (let i = 0; i < 26; i++){
+      const rx = rnd(i * 3.1 + 1) * w, ry = rnd(i * 7.7 + 3) * h;
+      const yy = ((ry + t * 0.42) % 1.1) * h;
+      const xx = ((rx + yy * 0.07) % 1) * w;
+      const ln = h * (0.03 + rnd(i * 5.3) * 0.035);
+      c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx - ln * 0.18, yy + ln); c.stroke();
+    }
+    c.restore();
+  } else if (weather === 'breeze' || si === 0){
+    for (let i = 0; i < 7; i++){
+      const u = ((t * 0.12 + i * 0.17) % 1);
+      const px = (0.05 + ((i * 0.37 + u) % 0.9)) * w;
+      const py = h * (0.28 + ((i * 0.23 + u * 0.3) % 0.55));
+      c.save();
+      c.globalAlpha = Math.sin(Math.PI * u) * (0.55 - 0.2 * n);
+      c.translate(px, py); c.rotate(t * 1.2 + i);
+      c.fillStyle = si === 0 ? '#F6C9D6' : si === 2 ? '#E6C277' : '#CFE6CE';
+      c.beginPath(); c.ellipse(0, 0, Math.max(1.6, scale * 0.014), Math.max(0.8, scale * 0.006), 0, 0, TAU); c.fill();
+      c.restore();
+    }
+  }
+  if (si === 3){
+    for (let i = 0; i < 18; i++){
+      const sx = (rnd(i * 4.1) + t * 0.008 * (i % 3 + 1)) % 1;
+      const sy = (rnd(i * 6.7 + 2) + t * 0.03) % 1;
+      c.fillStyle = `rgba(255,255,255,${0.38 + 0.3 * rnd(i)})`;
+      c.beginPath(); c.arc(sx * w, sy * h, Math.max(0.9, scale * 0.007), 0, TAU); c.fill();
+    }
+  }
+  // 暗角
+  const vg = c.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.3, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  vg.addColorStop(0, 'rgba(10,26,20,0)'); vg.addColorStop(1, `rgba(10,26,20,${0.16 - 0.05 * n})`);
+  c.fillStyle = vg; c.fillRect(0, 0, w, h);
+}
+function windowRect(){
+  const { W, H, S, cx } = view;
+  if (W < 620){
+    const w = clamp(W * 0.2, 64, 88);
+    const h = w * 1.22;
+    return { x: W - w - 10, y: Math.max(64, H * 0.105), w, h };
+  }
+  const gap = W - (cx + 186 * S);
+  const w = clamp(Math.min(W * 0.19, gap - 36), 108, 210);
+  const h = w * 1.27;
+  return { x: W - w - Math.min(40, Math.max(18, W * 0.03)), y: Math.max(98, H * 0.112), w, h };
+}
+function windowAtPoint(px, py){
+  const r = windowRect();
+  return px >= r.x - 14 && px <= r.x + r.w + 14 && py >= r.y - 14 && py <= r.y + r.h + 24;
+}
+function drawRoomWall(t, pal){
+  const { W, H, S, tableY } = view;
+  const n = pal.night;
+  const wAmt = 0.58 * (1 - n * 0.5);
+  const top = mixHex(pal.skyTop, '#E7EFE8', wAmt);
+  const mid = mixHex(pal.skyMid, '#DCE8DF', wAmt + 0.04);
+  const bot = mixHex(pal.skyBot, '#CFDFD5', wAmt + 0.02);
+  const g = ctx.createLinearGradient(0, 0, 0, tableY);
+  g.addColorStop(0, top); g.addColorStop(0.6, mid); g.addColorStop(1, bot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, tableY + 1);
+  // 墙面细微颗粒
+  for (let i = 0; i < 26; i++){
+    const x = rnd(i * 6.3 + 2) * W, y = rnd(i * 4.1 + 5) * tableY;
+    ctx.fillStyle = `rgba(255,255,255,${0.035 + 0.02 * rnd(i)})`;
+    ctx.beginPath(); ctx.arc(x, y, 1 + rnd(i * 2.7) * 2.2, 0, TAU); ctx.fill();
+  }
+  // 墙裙与腰线
+  const wainH = Math.min(132, Math.max(72, H * 0.145));
+  const wainY = tableY - wainH;
+  if (wainY > H * 0.42){
+    ctx.fillStyle = `rgba(255,255,255,${0.055 - 0.02 * n})`;
+    ctx.fillRect(0, wainY, W, wainH);
+    ctx.fillStyle = `rgba(255,255,255,${0.28 - 0.12 * n})`;
+    ctx.fillRect(0, wainY - 2.5, W, 2.5);
+    ctx.fillStyle = `rgba(72,98,84,${0.12 - 0.04 * n})`;
+    ctx.fillRect(0, wainY + 2, W, 1.5);
+    const step = Math.max(54, 62 * S);
+    ctx.strokeStyle = `rgba(86,112,98,${0.1 - 0.03 * n})`;
+    ctx.lineWidth = 1;
+    for (let x = step * 0.5; x < W; x += step){
+      ctx.beginPath(); ctx.moveTo(x, wainY + 7); ctx.lineTo(x, tableY - 2); ctx.stroke();
+    }
+  }
+  // 窗光洒在墙上的柔和光晕
+  const r = windowRect();
+  const glowX = r.x + r.w * 0.5, glowY = r.y + r.h * 0.55;
+  const lg = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, Math.max(r.w, r.h) * 1.65);
+  const dayF = 1 - n * 0.78;
+  lg.addColorStop(0, `rgba(255,248,214,${0.18 * dayF})`);
+  lg.addColorStop(1, 'rgba(255,248,214,0)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(0, 0, W, tableY);
+}
+function drawWallShelf(t, pal){
+  const { W, H, S, cx, tableY } = view;
+  const leftGap = cx - 190 * S;
+  if (leftGap < 205) return;
+  const n = pal.night;
+  const shelfW = Math.min(176, leftGap - 64);
+  const sx = Math.max(26, (leftGap - shelfW) * 0.42);
+  const sy = Math.min(tableY - 240, Math.max(275, H * 0.40));
+  // 小画框
+  const fw = Math.min(96, shelfW * 0.6), fh = fw * 0.78;
+  const fx = sx + shelfW * 0.5 - fw * 0.5, fy = sy - fh - 78;
+  if (fy > 190){
+    ctx.strokeStyle = dim('#9B8467', n); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(fx + fw * 0.2, fy - 5); ctx.lineTo(sx + shelfW * 0.5, fy - 24); ctx.lineTo(fx + fw * 0.8, fy - 5); ctx.stroke();
+    roundRectPath(ctx, fx - 5, fy - 5, fw + 10, fh + 10, 4); ctx.fillStyle = dim('#CDB491', n); ctx.fill();
+    roundRectPath(ctx, fx, fy, fw, fh, 2); ctx.fillStyle = dim('#F3EFE2', n); ctx.fill();
+    ctx.save();
+    ctx.translate(fx + fw * 0.5, fy + fh * 0.76);
+    ctx.strokeStyle = dim('#6F9B78', n); ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -fh * 0.3, -4, -fh * 0.58); ctx.stroke();
+    for (let i = 0; i < 4; i++){
+      const ly = -fh * (0.14 + i * 0.11), lx = (i % 2 ? 1 : -1) * (6 + i * 1.4);
+      ctx.fillStyle = dim(i % 2 ? '#8DB595' : '#A9C7A2', n);
+      ctx.beginPath(); ctx.ellipse(lx, ly, 8, 3.4, i % 2 ? -0.5 : 0.5, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // 隔板与小支架
+  ctx.fillStyle = `rgba(40,55,40,${0.12 - 0.04 * n})`;
+  roundRectPath(ctx, sx + 4, sy + 6, shelfW, 8, 4); ctx.fill();
+  roundRectPath(ctx, sx, sy, shelfW, 8, 3);
+  const g = ctx.createLinearGradient(0, sy, 0, sy + 8);
+  g.addColorStop(0, dim('#D8C3A2', n)); g.addColorStop(1, dim('#A98A63', n));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = dim('#9D8060', n);
+  for (const bx of [sx + 18, sx + shelfW - 18]){
+    ctx.beginPath(); ctx.moveTo(bx - 4, sy + 8); ctx.lineTo(bx + 4, sy + 8); ctx.lineTo(bx + 3, sy + 21); ctx.lineTo(bx - 3, sy + 21); ctx.closePath(); ctx.fill();
+  }
+  const k = Math.max(0.75, S * 0.82);
+  // 小盆栽与垂藤
+  ctx.save();
+  ctx.translate(sx + shelfW * 0.27, sy);
+  ctx.scale(k, k);
+  ctx.fillStyle = `rgba(40,55,40,${0.12 - 0.03 * n})`;
+  ctx.beginPath(); ctx.ellipse(0, 1, 16, 3.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = dim('#C7A27D', n);
+  ctx.beginPath(); ctx.moveTo(-12, -18); ctx.lineTo(12, -18); ctx.lineTo(9, 0); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = dim('#D8B58F', n); ctx.fillRect(-14, -21, 28, 4);
+  for (let i = 0; i < 7; i++){
+    const a = -Math.PI / 2 + (i - 3) * 0.32 + Math.sin(t * 1.1 + i) * 0.05;
+    const len = 26 + rnd(i * 3.2) * 12;
+    const ex = Math.cos(a) * len, ey = -21 + Math.sin(a) * len;
+    ctx.strokeStyle = dim(i % 2 ? '#6E9E79' : '#82AF86', n); ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo((i - 3) * 2, -20); ctx.quadraticCurveTo(ex * 0.5, -20 + ey * 0.5, ex, ey); ctx.stroke();
+    ctx.fillStyle = dim(i % 2 ? '#7BAE85' : '#90BC91', n);
+    ctx.beginPath(); ctx.ellipse(ex, ey, 5.2, 2.6, a, 0, TAU); ctx.fill();
+  }
+  ctx.strokeStyle = dim('#6F9C77', n); ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(10, -20); ctx.quadraticCurveTo(24, -12, 20, 18 + Math.sin(t * 0.8) * 1.5); ctx.stroke();
+  ctx.restore();
+  // 两本书与小瓶子摆件
+  ctx.save();
+  ctx.translate(sx + shelfW * 0.72, sy);
+  ctx.scale(k, k);
+  ctx.fillStyle = dim('#9DB5A1', n); roundRectPath(ctx, -24, -16, 42, 16, 2); ctx.fill();
+  ctx.fillStyle = dim('#D8A184', n); roundRectPath(ctx, -18, -30, 34, 14, 2); ctx.fill();
+  ctx.fillStyle = dim('#F1EAD9', n); roundRectPath(ctx, -13, -26, 22, 3, 1); ctx.fill();
+  ctx.fillStyle = dim('#B8C8B0', n); roundRectPath(ctx, 10, -24, 7, 24, 2); ctx.fill();
+  ctx.restore();
+}
+function drawRoomWindow(t, pal){
+  const r = windowRect();
+  const { x, y, w, h } = r;
+  const n = pal.night;
+  const dayF = 1 - n * 0.78;
+  const fp = clamp(w * 0.05, 5, 9);
+  ctx.save();
+  // 墙面投影
+  ctx.fillStyle = `rgba(38,58,46,${0.14 - 0.05 * n})`;
+  roundRectPath(ctx, x - fp + 3, y - fp + 8, w + fp * 2, h + fp * 2 + 4, 14); ctx.fill();
+  // 窗帘杆
+  ctx.fillStyle = dim('#B79B78', n);
+  roundRectPath(ctx, x - fp - 22, y - fp - 16, w + fp * 2 + 44, 6, 3); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - fp - 22, y - fp - 13, 5.5, 0, TAU); ctx.arc(x + w + fp + 22, y - fp - 13, 5.5, 0, TAU); ctx.fill();
+  // 两侧窗帘
+  const curtainCol = dim('#C3D7C7', n), curtainDark = dim('#9FBAAC', n);
+  const cw = Math.max(14, w * 0.19);
+  for (const side of [0, 1]){
+    const sx = side ? x + w + fp - cw * 0.35 : x - fp - cw * 0.65;
+    const sway = Math.sin(t * 0.7 + side * 1.8) * w * 0.012;
+    const cg = ctx.createLinearGradient(sx, 0, sx + cw, 0);
+    cg.addColorStop(0, curtainCol); cg.addColorStop(0.55, curtainDark); cg.addColorStop(1, curtainCol);
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(sx + (side ? cw * 0.25 : 0), y - fp - 12);
+    ctx.lineTo(sx + (side ? cw : cw * 0.75), y - fp - 12);
+    ctx.quadraticCurveTo(sx + (side ? cw - 4 : cw * 0.2) + sway, y + h * 0.5, sx + (side ? cw - 6 : cw * 0.55) + sway, y + h + fp + 16);
+    ctx.lineTo(sx + (side ? cw * 0.6 : -cw * 0.05) + sway * 0.7, y + h + fp + 20);
+    ctx.quadraticCurveTo(sx + (side ? cw * 0.12 : cw * 0.1) + sway * 0.5, y + h * 0.5, sx + (side ? cw * 0.18 : 0), y - fp - 12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${0.18 * dayF})`; ctx.lineWidth = 1;
+    for (let k = 0; k < 2; k++){
+      const fx = sx + (side ? cw * (0.45 + k * 0.22) : cw * (0.25 + k * 0.2)) + sway * (0.4 + k * 0.2);
+      ctx.beginPath(); ctx.moveTo(fx, y - fp - 8); ctx.quadraticCurveTo(fx + sway, y + h * 0.5, fx + sway * 0.8, y + h + fp + 10); ctx.stroke();
+    }
+  }
+  // 窗框
+  roundRectPath(ctx, x - fp, y - fp, w + fp * 2, h + fp * 2, 12 + fp);
+  const fg = ctx.createLinearGradient(0, y - fp, 0, y + h + fp);
+  fg.addColorStop(0, dim('#E9D8BD', n)); fg.addColorStop(0.5, dim('#CEB08B', n)); fg.addColorStop(1, dim('#A88966', n));
+  ctx.fillStyle = fg; ctx.fill();
+  roundRectPath(ctx, x - 2, y - 2, w + 4, h + 4, 7); ctx.fillStyle = dim('#8C7154', n); ctx.fill();
+  // 窗内青山
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, 6); ctx.clip();
+  ctx.translate(x, y);
+  drawMountainScene(ctx, w, h, t, { pal });
+  ctx.globalAlpha = 0.14 * dayF + 0.04;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.moveTo(w * 0.10 + Math.sin(t * 0.4) * w * 0.01, 0); ctx.lineTo(w * 0.32, 0); ctx.lineTo(w * 0.02, h); ctx.lineTo(-w * 0.12, h); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (state.weather === 'rain'){
+    for (let i = 0; i < 7; i++){
+      const dx = w * (0.12 + rnd(i * 4.3 + 2) * 0.78);
+      const dy = h * (0.15 + ((rnd(i * 6.1) + t * 0.03) % 0.7));
+      ctx.fillStyle = 'rgba(246,252,255,.5)';
+      ctx.beginPath(); ctx.ellipse(dx, dy, Math.max(1.2, w * 0.008), Math.max(2.4, w * 0.018), 0, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+  // 窗棂
+  ctx.fillStyle = dim('#D9C3A3', n);
+  const bar = Math.max(3, w * 0.022);
+  ctx.fillRect(x + w * 0.5 - bar / 2, y, bar, h);
+  ctx.fillRect(x, y + h * 0.46 - bar / 2, w, bar);
+  ctx.fillStyle = `rgba(70,50,30,${0.12 - 0.03 * n})`;
+  ctx.fillRect(x + w * 0.5 + bar / 2, y, 1.2, h);
+  ctx.fillRect(x, y + h * 0.46 + bar / 2, w, 1.2);
+  roundRectPath(ctx, x - fp, y - fp, w + fp * 2, h + fp * 2, 12 + fp);
+  ctx.strokeStyle = `rgba(255,255,255,${0.36 - 0.16 * n})`; ctx.lineWidth = 1.6; ctx.stroke();
+  // 窗台
+  const sillY = y + h + fp + 4;
+  roundRectPath(ctx, x - fp - 12, sillY - 4, w + fp * 2 + 24, 10 + fp, 5);
+  const sg = ctx.createLinearGradient(0, sillY, 0, sillY + 10 + fp);
+  sg.addColorStop(0, dim('#EFE1C9', n)); sg.addColorStop(1, dim('#B89A75', n));
+  ctx.fillStyle = sg; ctx.fill();
+  ctx.fillStyle = `rgba(45,32,20,${0.15 - 0.05 * n})`;
+  roundRectPath(ctx, x - fp - 8, sillY + 8 + fp, w + fp * 2 + 16, 5, 2.5); ctx.fill();
+  if (hoverWindow){
+    const label = '看窗外 · 青山';
+    ctx.font = '600 12px "Avenir Next","Segoe UI","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width + 24;
+    const bx = x + w / 2 - tw / 2, by = Math.max(8, y - fp - 46);
+    roundRectPath(ctx, bx, by, tw, 26, 13);
+    ctx.fillStyle = 'rgba(251,253,247,.94)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(150,180,155,.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#3B5948'; ctx.fillText(label, x + w / 2, by + 14);
+  }
+  ctx.restore();
+}
+
+/* --------------------------------------------------------------------------
    8. 桌面与摆件
    -------------------------------------------------------------------------- */
 function drawTable(t, pal){
@@ -2685,42 +3161,58 @@ function drawBooks(t, pal){
 }
 
 /* --------------------------------------------------------------------------
-   8.5 桌上添置的主题小玻璃瓶（随着进度逐渐出现在主瓶前方的桌面上）
+   8.5 房间桌面上的主题小玻璃瓶（9 只全部摆出来：已解锁的发光高亮，未解锁的以淡色等待）
    -------------------------------------------------------------------------- */
-/* 桌面小瓶排布：只排列已拥有的小瓶，数量越多越向两侧均匀铺开，并自动缩小避免重叠 */
 function ownedBottles(){ return BOTTLES.filter(b => state.bottles[b.id]); }
+/* 桌面小瓶排布：固定前后两排（后 4 前 5），但不规则地错落、偏斜与大小微调，像随手摆出来的小收藏架 */
+const DESK_BOTTLE_JITTER = {
+  back: [
+    { dx:-0.10, dy: 0.0, k:0.94, rot:-0.026 },
+    { dx: 0.07, dy: 0.0, k:1.00, rot: 0.018 },
+    { dx:-0.05, dy: 0.0, k:0.87, rot: 0.028 },
+    { dx: 0.11, dy: 0.0, k:0.96, rot:-0.020 },
+  ],
+  front: [
+    { dx: 0.06, dy: 2.0, k:0.95, rot: 0.022 },
+    { dx:-0.05, dy:-2.5, k:1.00, rot:-0.018 },
+    { dx: 0.03, dy: 3.5, k:0.90, rot: 0.015 },
+    { dx:-0.07, dy:-1.0, k:0.98, rot:-0.024 },
+    { dx: 0.04, dy: 1.5, k:0.92, rot: 0.020 },
+  ],
+};
 function deskBottleLayout(){
   const { W, S, cx, tableY, H } = view;
-  const owned = ownedBottles();
-  const n = owned.length;
-  if (!n) return [];
   const strip = H - tableY;
   const y = tableY + Math.max(24, strip * 0.76);
-  // 常规数量单排；9 只时改为「前排 5 + 后排 4」错落两排，避免被压到约 30px 看不清
-  if (n < 9){
-    const maxSpan = Math.max(0, Math.min(W - 40, 430 * S));
-    const spacing = n > 1 ? Math.min(maxSpan / (n - 1), 190 * S) : 0;
-    const kBySpace = n > 1 ? spacing / 78 : 0.9;
-    const k = clamp(Math.min(S * (W < 620 ? 0.78 : 0.72), kBySpace), 0.36, 0.95);
-    const startX = cx - spacing * (n - 1) / 2;
-    return owned.map((b, j) => ({ b, x: startX + spacing * j, y, k }));
-  }
-  const back = owned.slice(0, n - 5);
-  const front = owned.slice(-5);
-  const maxSpan = Math.max(0, Math.min(W - 36, 520 * S));
+  const back = BOTTLES.slice(0, 4), front = BOTTLES.slice(4);
+  const maxSpan = Math.max(0, Math.min(W - 36, (W < 620 ? 470 : 520) * S));
   const spacing = Math.min(maxSpan / 4, 170 * S);
-  const kFront = clamp(Math.min(S * (W < 620 ? 0.86 : 0.88), spacing / 78), 0.36, 1.02);
-  const kBack = clamp(kFront * 0.84, 0.34, 0.88);
-  const yBack = y - Math.max(10, Math.min(strip * 0.2, 20 * S));
-  const frontSpots = front.map((b, j) => ({ b, x: cx + (j - (front.length - 1) / 2) * spacing, y, k: kFront }));
-  // 后排放在前排瓶与瓶之间的空隙里（间距与前排相同、居中即正好错位半格）
-  const backSpots = back.map((b, j) => ({ b, x: cx + (j - (back.length - 1) / 2) * spacing, y: yBack, k: kBack }));
+  const kFront = clamp(Math.min(S * (W < 620 ? 0.84 : 0.88), spacing / 78), 0.36, 1.00);
+  const kBack = clamp(kFront * 0.84, 0.34, 0.86);
+  const yBack = y - Math.max(12, Math.min(strip * 0.2, 20 * S));
+  const jScale = W < 620 ? 0.55 : 1;
+  const backSpots = back.map((b, j) => {
+    const jt = DESK_BOTTLE_JITTER.back[j % 4];
+    const k = clamp(kBack * jt.k, 0.34, 0.95);
+    return {
+      b, x: cx + (j - (back.length - 1) / 2) * spacing + jt.dx * spacing * jScale,
+      y: yBack + jt.dy * S * jScale, k, rot: jt.rot * jScale, tier:'back', owned: !!state.bottles[b.id],
+    };
+  });
+  const frontSpots = front.map((b, j) => {
+    const jt = DESK_BOTTLE_JITTER.front[j % 5];
+    const k = clamp(kFront * jt.k, 0.36, 1.02);
+    return {
+      b, x: cx + (j - (front.length - 1) / 2) * spacing + jt.dx * spacing * jScale,
+      y: y + jt.dy * S * jScale, k, rot: jt.rot * jScale, tier:'front', owned: !!state.bottles[b.id],
+    };
+  });
   return [...backSpots, ...frontSpots];
 }
 function deskBottleSpotOf(id){
   const list = deskBottleLayout();
   for (const e of list) if (e.b.id === id) return e;
-  return { x: view.cx, y: view.tableY + 60, k: 0.6 };
+  return { x: view.cx, y: view.tableY + 60, k: 0.6, rot:0, owned:false, tier:'front' };
 }
 /* 命中测试：点在桌面小瓶上（含国旗与小范围外扩） */
 function bottleAtPoint(px, py){
@@ -2734,7 +3226,26 @@ function bottleAtPoint(px, py){
   }
   return null;
 }
+function lockedBottleTitle(b){
+  if (state.totalDew < b.need) return `「${b.name}」还没解锁 · 累计露珠还差 ${fmtInt(Math.ceil(b.need - state.totalDew))}`;
+  if (state.dew < b.cost) return `「${b.name}」已可添置 · 露珠还差 ${fmtInt(Math.ceil(b.cost - state.dew))}`;
+  return `「${b.name}」已可添置 · 点开瓶子页带它回家`;
+}
+function tapLockedBottle(b){
+  if (state.totalDew < b.need){
+    denyBuy();
+    showToast(`累计露珠还差 ${fmtInt(Math.ceil(b.need - state.totalDew))}，才能解锁「${b.name}」`, 2800);
+  } else if (state.dew < b.cost){
+    denyBuy();
+    showToast(`露珠还差 ${fmtInt(Math.ceil(b.cost - state.dew))}，就能把「${b.name}」摆上桌面`, 2600);
+  } else {
+    Sound.tab();
+    setTab('bottles');
+    showToast(`「${b.name}」已经可以添置啦 · 在瓶子页把它摆上桌面吧`, 2800);
+  }
+}
 let hoverBottleId = null;
+let hoverWindow = false;
 
 const BOTTLE_DRAW = {
   /* 苔玉瓶：圆滚滚的玻璃球缸，装在木托上 */
@@ -3505,22 +4016,101 @@ const BOTTLE_DRAW = {
   },
 };
 
-/* 桌面小瓶：摆在主瓶前的桌面上，只绘制已添置的那些；异国瓶会传入瓶中植物等级 */
+/* 桌面后排的小木架：让后排 4 只小瓶有依托地错落立在桌上 */
+function drawBottleRiser(spots, pal){
+  const backs = spots.filter(s => s.tier === 'back');
+  if (!backs.length) return;
+  const n = pal.night;
+  const yTop = Math.max(...backs.map(s => s.y)) + 2.5;
+  const minX = Math.min(...backs.map(s => s.x - 36 * s.k));
+  const maxX = Math.max(...backs.map(s => s.x + 36 * s.k));
+  const x0 = Math.max(12, minX - 18), x1 = Math.min(view.W - 12, maxX + 18);
+  const th = Math.max(5, 6.5 * view.S * 0.8);
+  ctx.save();
+  ctx.fillStyle = `rgba(46,34,24,${0.16 - 0.05 * n})`;
+  roundRectPath(ctx, x0 + 4, yTop + th, x1 - x0, 6, 3); ctx.fill();
+  ctx.fillStyle = dim('#9C7D59', n);
+  for (const lx of [x0 + 26, x1 - 26]){
+    roundRectPath(ctx, lx - 5, yTop + th - 1, 10, 18, 2.5); ctx.fill();
+  }
+  roundRectPath(ctx, x0, yTop, x1 - x0, th, 3.5);
+  const g = ctx.createLinearGradient(0, yTop, 0, yTop + th);
+  g.addColorStop(0, dim('#E4D2B4', n)); g.addColorStop(0.55, dim('#CDB08A', n)); g.addColorStop(1, dim('#A98A63', n));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = `rgba(255,255,255,${0.32 - 0.14 * n})`;
+  roundRectPath(ctx, x0 + 4, yTop + 1.2, x1 - x0 - 8, 1.6, 0.8); ctx.fill();
+  ctx.strokeStyle = `rgba(80,56,34,${0.22 - 0.06 * n})`; ctx.lineWidth = 1;
+  roundRectPath(ctx, x0, yTop, x1 - x0, th, 3.5); ctx.stroke();
+  ctx.restore();
+}
+function drawLockedBadge(x, y, sc, n, hovered){
+  ctx.save();
+  ctx.globalAlpha = hovered ? 1 : 0.86;
+  const r = 8.5 * sc;
+  ctx.fillStyle = `rgba(250,248,240,${0.86 - 0.15 * n})`;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(120,138,122,${0.45 - 0.1 * n})`; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = dim('#6F7E6E', n);
+  roundRectPath(ctx, x - r * 0.38, y - r * 0.08, r * 0.76, r * 0.62, r * 0.14); ctx.fill();
+  ctx.strokeStyle = dim('#6F7E6E', n); ctx.lineWidth = Math.max(1.2, r * 0.16);
+  ctx.beginPath(); ctx.arc(x, y - r * 0.08, r * 0.28, Math.PI, 0); ctx.stroke();
+  ctx.restore();
+}
+function drawOwnedSparkle(spot, t, n, idx){
+  const a = 0.38 + 0.32 * Math.sin(t * 1.8 + idx * 1.7);
+  if (a <= 0.05) return;
+  const sx = spot.x + (idx % 2 ? 22 : -22) * spot.k;
+  const sy = spot.y - (76 + (idx % 3) * 6) * spot.k;
+  const rr = Math.max(2.4, 4.6 * spot.k) * (0.8 + 0.25 * Math.sin(t * 2.2 + idx));
+  ctx.save();
+  ctx.globalAlpha = a * (1 - 0.25 * n);
+  ctx.fillStyle = '#FFF7D6';
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++){
+    const ang = k * Math.PI / 4 + Math.PI / 4;
+    const rad = k % 2 ? rr * 0.34 : rr;
+    const px = sx + Math.cos(ang) * rad, py = sy + Math.sin(ang) * rad;
+    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+/* 桌面小瓶：9 只全部摆在桌上——已解锁的全彩发暖光，未解锁的淡色挂小锁；异国瓶会传入瓶中植物等级 */
 function drawDeskBottles(t, pal){
   const env = { wind: vis.wind, night: pal.night, reduced: REDUCED };
-  for (const spot of deskBottleLayout()){
+  const spots = deskBottleLayout();
+  drawBottleRiser(spots, pal);
+  for (let si = 0; si < spots.length; si++){
+    const spot = spots[si];
     const b = spot.b;
     const draw = BOTTLE_DRAW[b.id];
     if (!draw) continue;
+    const owned = !!state.bottles[b.id];
     const hovered = b.id === hoverBottleId;
     const anim = bottleAnims[b.id] || 0;
     const pop = (anim > 0 ? 1 + 0.16 * Math.sin(clamp(anim, 0, 1) * Math.PI) : 1) * (hovered ? 1.05 : 1);
-    if (hovered){
-      const hx = spot.x, hy = spot.y - 42 * spot.k, hr = 54 * spot.k;
+    const hx = spot.x, hy = spot.y - 42 * spot.k;
+    if (owned){
+      // 已解锁：常驻一圈柔和暖光与底座光环，解锁瞬间与悬停时更亮
+      const pulse = 0.86 + 0.14 * Math.sin(t * 1.7 + si * 1.3);
+      const hr = (hovered ? 74 : 64) * spot.k;
+      const hg = ctx.createRadialGradient(hx, hy, 3, hx, hy, hr);
+      hg.addColorStop(0, `rgba(255,247,204,${(hovered ? 0.72 : 0.52) * pulse})`);
+      hg.addColorStop(0.55, `rgba(255,236,168,${(hovered ? 0.36 : 0.24) * pulse})`);
+      hg.addColorStop(1, 'rgba(255,236,168,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fill();
+      ctx.save();
+      ctx.globalAlpha = 0.42 * pulse * (1 - 0.2 * pal.night);
+      ctx.strokeStyle = 'rgba(255,242,190,.9)';
+      ctx.lineWidth = Math.max(1.2, 1.8 * spot.k);
+      ctx.beginPath(); ctx.ellipse(spot.x, spot.y + 1.5 * spot.k, 30 * spot.k, 7 * spot.k, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    } else if (hovered){
+      const hr = 54 * spot.k;
       const hg = ctx.createRadialGradient(hx, hy, 4, hx, hy, hr);
-      hg.addColorStop(0, 'rgba(255,246,214,.7)');
-      hg.addColorStop(0.6, 'rgba(255,246,214,.26)');
-      hg.addColorStop(1, 'rgba(255,246,214,0)');
+      hg.addColorStop(0, 'rgba(246,250,244,.5)');
+      hg.addColorStop(1, 'rgba(246,250,244,0)');
       ctx.fillStyle = hg;
       ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fill();
     }
@@ -3537,10 +4127,24 @@ function drawDeskBottles(t, pal){
     }
     ctx.save();
     ctx.translate(spot.x, spot.y);
+    if (spot.rot) ctx.rotate(spot.rot);
     ctx.scale(spot.k * pop, spot.k * pop);
     const lv = b.plantId ? (state.worldPlants[b.plantId] || 0) : 0;
-    draw(ctx, t, pal.night, env, lv);
+    if (owned){
+      draw(ctx, t, pal.night, env, lv);
+    } else {
+      // 未解锁：淡色玻璃空瓶，保留轮廓与一点点高光
+      ctx.globalAlpha = hovered ? 0.64 : 0.40;
+      try { ctx.filter = 'grayscale(0.88) saturate(0.3) brightness(1.1)'; } catch (e) {}
+      draw(ctx, t, pal.night, env, 0);
+      ctx.filter = 'none';
+    }
     ctx.restore();
+    if (!owned){
+      drawLockedBadge(spot.x + 23 * spot.k, spot.y - 74 * spot.k, clamp(spot.k, 0.55, 1) * 0.9, pal.night, hovered);
+    } else {
+      drawOwnedSparkle(spot, t, pal.night, si);
+    }
   }
 }
 
@@ -4305,7 +4909,9 @@ function drawCanopyLife(c, t, n, env){
 function render(nowSec){
   const t = nowSec;
   const pal = paletteAt(state.dayT);
-  drawSky(t, pal);
+  drawRoomWall(t, pal);
+  drawWallShelf(t, pal);
+  drawRoomWindow(t, pal);
   drawTable(t, pal);
   drawDeskProps(t, pal);
   drawTerrarium(t, pal);
@@ -6806,9 +7412,15 @@ function bindCanvasPointer(){
       }
       return;
     }
-    // 点中桌面小瓶：进入这只瓶子里观看
+    // 点中房间里的窗户：推开看窗外的青山
+    if (windowAtPoint(px, py)){ openWindowView(); return; }
+    // 点中桌面小瓶：已解锁的进入瓶内，未解锁的给一点提示
     const b = bottleAtPoint(px, py);
-    if (b){ openBottleView(b); return; }
+    if (b){
+      if (state.bottles[b.id]) openBottleView(b);
+      else tapLockedBottle(b);
+      return;
+    }
     // 点中主瓶：进入主瓶内部观看
     const S = view.S;
     const lx = (px - view.cx) / S, ly = (py - view.baseY) / S;
@@ -6819,16 +7431,22 @@ function bindCanvasPointer(){
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     const { px, py } = pointerOf(e);
-    const b = bottleAtPoint(px, py);
+    const win = windowAtPoint(px, py);
+    const b = win ? null : bottleAtPoint(px, py);
     const id = b ? b.id : null;
-    if (id === hoverBottleId) return;
+    if (win === hoverWindow && id === hoverBottleId) return;
+    hoverWindow = win;
     hoverBottleId = id;
-    canvas.style.cursor = id ? 'pointer' : '';
-    canvas.title = b ? `点击进入「${b.name}」里面看看` : '点击瓶子或瓶内花草，进入瓶子里观看';
+    canvas.style.cursor = (win || b) ? 'pointer' : '';
+    canvas.title = win
+      ? '点击看向窗外 · 青山'
+      : b ? (state.bottles[b.id] ? `点击进入「${b.name}」里面看看` : lockedBottleTitle(b))
+        : '点击瓶子、窗户或瓶内花草，进入瓶子里观看';
   });
   canvas.addEventListener('pointerleave', () => {
-    if (!hoverBottleId) return;
+    if (!hoverBottleId && !hoverWindow) return;
     hoverBottleId = null;
+    hoverWindow = false;
     canvas.style.cursor = '';
     canvas.title = '';
   });
@@ -8234,6 +8852,7 @@ function openModal(html, actions, label){
 
 function closeModal(){
   if (!modalOpen) return;
+  stopWindowView();
   stopBottlePreview();
   modalBoxEl.classList.remove('is-wide');
   Sound.setTheme('default');
@@ -8253,6 +8872,83 @@ function dismissModal(){
   if (!modalOpen) return;
   if (typeof modalActions.close === 'function') modalActions.close();
   else closeModal();
+}
+
+/* 窗外的青山：点击房间里的窗户推开的风景弹窗（独立 Canvas 动画，可随鼠标轻轻视差） */
+let windowViewRaf = 0, windowViewCanvasEl = null, windowViewW = 0, windowViewH = 0;
+let windowViewPar = { x: 0, y: 0, tx: 0, ty: 0 };
+function stopWindowView(){
+  if (windowViewRaf){ cancelAnimationFrame(windowViewRaf); windowViewRaf = 0; }
+  windowViewCanvasEl = null;
+  modalBoxEl.classList.remove('is-window');
+}
+function resizeWindowViewCanvas(){
+  if (!windowViewCanvasEl) return;
+  const r = windowViewCanvasEl.getBoundingClientRect();
+  const W = Math.max(160, r.width || 640), H = Math.max(100, r.height || 400);
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  windowViewW = W; windowViewH = H;
+  windowViewCanvasEl.width = Math.round(W * DPR);
+  windowViewCanvasEl.height = Math.round(H * DPR);
+}
+function windowViewFrame(now){
+  if (!modalOpen || !windowViewCanvasEl){ windowViewRaf = 0; return; }
+  const c = windowViewCanvasEl.getContext('2d');
+  if (!c){ windowViewRaf = 0; return; }
+  const r = windowViewCanvasEl.getBoundingClientRect();
+  if (r.width && Math.abs(r.width - windowViewW) > 0.5) resizeWindowViewCanvas();
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const W = windowViewW, H = windowViewH;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const t = now / 1000;
+  windowViewPar.x += (windowViewPar.tx - windowViewPar.x) * 0.08;
+  windowViewPar.y += (windowViewPar.ty - windowViewPar.y) * 0.08;
+  c.save();
+  c.translate(-windowViewPar.x * 8, -windowViewPar.y * 5);
+  drawMountainScene(c, W + 16, H + 10, t, { weather: state.weather });
+  c.restore();
+  // 玻璃反光与柔光边
+  c.save();
+  c.globalAlpha = 0.08;
+  c.fillStyle = '#FFFFFF';
+  c.beginPath(); c.moveTo(W * 0.04, 0); c.lineTo(W * 0.2, 0); c.lineTo(W * 0.06, H); c.lineTo(-W * 0.04, H); c.closePath(); c.fill();
+  c.globalAlpha = 1;
+  c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 1.5;
+  c.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
+  c.restore();
+  windowViewRaf = requestAnimationFrame(windowViewFrame);
+}
+function openWindowView(){
+  if (modalOpen) return;
+  Sound.wake();
+  const html = `
+    <div class="modal-eyebrow">窗边小景</div>
+    <h2 class="modal-title">窗外的青山</h2>
+    <p class="window-meta">第 ${state.season} 季 · ${seasonName()} · ${timeLabel(state.dayT)} · ${weatherLabel(state.weather)}</p>
+    <div class="window-view"><canvas id="windowViewCanvas" aria-label="窗外的层叠青山"></canvas></div>
+    <p class="window-caption">推开木窗，风从山坳里慢慢吹过来。层叠的青山、薄雾与松林都在窗外——换个天气、等一场日落，景色也会跟着变。</p>
+    <div class="modal-actions">
+      <span class="spacer"></span>
+      <button class="btn-primary" type="button" data-action="close-window" data-autofocus>回到房间</button>
+    </div>`;
+  const closeWin = () => { stopWindowView(); closeModal(); };
+  openModal(html, { 'close-window': closeWin, close: closeWin }, '窗外的青山');
+  modalBoxEl.classList.add('is-window');
+  windowViewCanvasEl = modalBoxEl.querySelector('#windowViewCanvas');
+  windowViewPar = { x:0, y:0, tx:0, ty:0 };
+  if (windowViewCanvasEl){
+    windowViewCanvasEl.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const r = windowViewCanvasEl.getBoundingClientRect();
+      windowViewPar.tx = clamp(((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2, -1, 1);
+      windowViewPar.ty = clamp(((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2, -1, 1);
+    });
+    windowViewCanvasEl.addEventListener('pointerleave', () => { windowViewPar.tx = 0; windowViewPar.ty = 0; });
+  }
+  resizeWindowViewCanvas();
+  if (windowViewRaf) cancelAnimationFrame(windowViewRaf);
+  windowViewRaf = requestAnimationFrame(windowViewFrame);
+  Sound.tab();
 }
 
 /* 进入瓶子里：全屏沉浸式瓶内景象（主瓶 + 9 只小瓶通用，支持进入不同瓶子切换与国家 BGM） */
@@ -10865,7 +11561,7 @@ function showHelp(){
        <ul class="hand-list">
          <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤，添置聚露盘能让自然与伙伴的收露间隔都更短。露珠不会蒸发。</span></li>
          <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多、聚露盘缩短自动收露间隔、小沙漏加快园艺台充能恢复、许愿铃提高心愿与明信片奖励。</span></li>
-         <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量；瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。</span></li>
+         <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量——桌上已经摆出全部 9 只，未解锁的呈淡色，解锁后会亮起暖光；瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。房间右上角的木窗可以点开，慢慢看看窗外的青山（会随昼夜、四季与天气变化）。</span></li>
          <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着你邀请的动物伙伴，点一下会有专属回应，还没邀请的偶尔会来串门；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国瓶会自动切换对应国家音乐，底部可直接栽种 / 升级 / 唤醒。</span></li>
          <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
          <li><span class="no">6</span><span><b>天气与昼夜。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。天气每约 20–42 秒加权随机切换（晴 / 雨 / 微风，不会连续重复）：雨天有真实雨声与「雨落玻璃」，微风有风声鸟鸣与「风过叶梢」，晴天有鸟鸣与「晴日拾光」；晴天进入异国瓶还会切到对应国家主题，雨天/微风天仍播放天气曲。小雨时凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风产量 ×${WEATHER.breeze}；晴朗 ×${WEATHER.sunny}。小蜜蜂喜晴（+${fmtPct(PAL_BONUS.bee)}）、小蝴蝶喜风（+${fmtPct(PAL_BONUS.butterfly)}）、青苔蛙喜雨（+${fmtPct(PAL_BONUS.frog)}）、萤火虫夜亮（+${fmtPct(PAL_BONUS.firefly)}）。</span></li>
@@ -11316,7 +12012,7 @@ function bindUI(){
   window.addEventListener('keydown', () => Sound.wake());
 
   // 尺寸变化
-  window.addEventListener('resize', () => { resizeCanvas(); positionTabInk(); placeChipPop(); resizeInsideCanvas(); });
+  window.addEventListener('resize', () => { resizeCanvas(); positionTabInk(); placeChipPop(); resizeInsideCanvas(); if (windowViewCanvasEl) resizeWindowViewCanvas(); });
   if (window.ResizeObserver){
     let roRaf = 0;
     const ro = new ResizeObserver(() => {

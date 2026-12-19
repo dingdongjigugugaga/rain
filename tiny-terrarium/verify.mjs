@@ -58,7 +58,8 @@ ok(!!bgmStatic && bgmStaticKeys.every((k) => {
 ok(['dewRush', 'sortDew', 'holdDew', 'cupDew', 'memory', 'timing'].every((id) => new RegExp(`id:'${id}'`).test(html)) && !/id:'(meteor|rainCatch|seedChase)'/.test(html), 'garden table now has 6 distinct minigames including sort/hold/cup');
 ok(/const INSIDE_PALS = \{/.test(html) && /function drawInsidePals\(/.test(html) && /function triggerInsidePal\(/.test(html) && /function startInsideWind\(/.test(html) && /function insideSkySpot\(/.test(html), 'inside companions, sky spot and hold-to-wind helpers present');
 ok(/const INSIDE_GUEST = \{/.test(html) && /function resetInsideGuest\(/.test(html) && /function insideGuestPick\(/.test(html) && /function insideGuestAdvance\(/.test(html), 'invited companions stay in bottles while uninvited ones only visit occasionally');
-ok(/function drawMountainScene\(/.test(html) && /function openWindowView\(/.test(html) && /id="windowSceneCanvas"/.test(html) && /function creekCenterNorm\(/.test(html) && /function drawBottleRiser\(/.test(html) && /function tapLockedBottle\(/.test(html) && /const GAME_RECHARGE = 120;/.test(html), 'room wall, bottle riser, full-screen mountain & creek window scene, locked bottle hints and 2-minute charge recovery present');
+ok(/function drawMountainScene\(/.test(html) && /function openWindowView\(/.test(html) && /id="windowSceneCanvas"/.test(html) && /function panoCreekA\(/.test(html) && /function drawCozyCottage\(/.test(html) && /function drawBottleRiser\(/.test(html) && /function tapLockedBottle\(/.test(html) && /const GAME_RECHARGE = 120;/.test(html), 'room wall, bottle riser, full-screen 360° mountain/creek/cottage window scene, locked bottle hints and 2-minute charge recovery present');
+ok(/function showPlantStory\(/.test(html) && /function showBottleStory\(/.test(html) && /story:'它总是悄悄伏在土面/.test(html) && /story:'三月的风从远山那边吹来/.test(html) && /function roomBoardNote\(/.test(html) && /function drawInsidePanoBackdrop\(/.test(html) && /function insidePanoShift\(/.test(html) && /PANO_FOV_FULL/.test(html), 'plant & bottle stories, room weather boards, 360° inside-bottle panorama and 360° window scene helpers present');
 ok(/id:'dewbowl'/.test(html) && /id:'hourglass'/.test(html) && /id:'wishbell'/.test(html) && /dewbowl: ico\(/.test(html) && /hourglass: ico\(/.test(html) && /wishbell: ico\(/.test(html) && /pal\(\)\{/.test(html), 'three new tools, their icons and pal purchase sound present');
 ok(/<title>一捧春山 · A HANDFUL OF SPRING<\/title>/.test(html) && /<h1>一捧春山<\/h1>/.test(html) && /<span class="en">A HANDFUL OF SPRING<\/span>/.test(html) && !/瓶中花园|TINY TERRARIUM/.test(html), 'new brand 一捧春山 / A HANDFUL OF SPRING replaces old name');
 ok(/const WEATHER_KEYS = \['sunny', 'rain', 'breeze'\]/.test(html) && /const WEATHER_WEIGHTS = \{/.test(html) && /const WEATHER_MUSIC = \{/.test(html) && /function randomWeather\(exclude\)/.test(html) && /function nextWeatherDelay\(\)/.test(html) && /function ensureAmbBed\(/.test(html) && /function updateAmbBed\(/.test(html) && /Sound\.setWeather\(state\.weather\)/.test(html), 'weighted random weather, continuous ambience bed and weather-conditioned music helpers present');
@@ -269,10 +270,14 @@ async function runBrowser(){
           sub: windowSceneSubEl.textContent, time: windowSceneTimeEl.textContent, weather: windowSceneWeatherEl.textContent,
         };
         wc.dispatchEvent(new PointerEvent('pointermove', { clientX: wcRect.left + wcRect.width * 0.8, clientY: wcRect.top + wcRect.height * 0.3, pointerType: 'mouse', bubbles: true }));
-        const parAfterMove = +windowViewPar.tx.toFixed(2);
+        const parAfterMove = +windowLook.yawT.toFixed(2);
         wc.dispatchEvent(new PointerEvent('pointerdown', { clientX: wcRect.left + wcRect.width * 0.5, clientY: wcRect.top + wcRect.height * 0.6, pointerType: 'mouse', bubbles: true }));
         const interactWin = { parX: parAfterMove, ripples: windowSceneRipples.length };
-        await sleep(60);
+        windowLook.yaw = windowLook.yawT = Math.PI;
+        windowLook.pitch = windowLook.pitchT = 0;
+        updateWindowSceneChrome();
+        await sleep(80);
+        const facing = { yaw: +windowLook.yaw.toFixed(2), sub: windowSceneSubEl.textContent };
         windowSceneBackEl.click();
         const closedWin = { open: windowSceneOpen, hidden: windowSceneEl.hidden, bodyCls: document.body.classList.contains('is-window-open'), raf: windowViewRaf };
         canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectGW.left + winR.x + winR.w / 2, clientY: rectGW.top + winR.y + winR.h / 2, bubbles: true }));
@@ -283,7 +288,7 @@ async function runBrowser(){
           lockedTap,
           window: {
             inCanvas: winR.x > 0 && winR.x + winR.w <= view.W + 1 && winR.y > 0 && winR.y + winR.h < view.tableY,
-            hit: winHit, miss: winMiss, pix: winPix, err: winErr, opened: openedWin, interact: interactWin, closed: closedWin, escClosed,
+            hit: winHit, miss: winMiss, pix: winPix, err: winErr, opened: openedWin, interact: interactWin, facing, closed: closedWin, escClosed,
           },
         };
       }
@@ -982,6 +987,64 @@ async function runBrowser(){
       };
       closeModal();
       out.grad = { grad0, grad1, gradReady, gradModal, gradUrlLen: gradUrl.length, gradShare, gradSaved, gradSaveToast, gradShareToast, gradCopied, pcModal, pcUrlLen: pcUrl.length, pcShare, pcSaved, pcSaveToast, pcCopied, pcShareToast, insideShare, welcomeInfo, coachDuringGrace, coachAfterGrace, helpInfo };
+      // 第二十三轮：植物/瓶中小传 + 屋内小画板 + 瓶内 360°
+      closeModal(); closeBottleInside();
+      const stories = {
+        plants: PLANTS.filter((p) => p.story && p.story.length >= 60).length,
+        bottles: BOTTLES.filter((b) => b.story && b.story.length >= 60).length,
+        plantKinds: PLANTS.length, bottleKinds: BOTTLES.length,
+      };
+      let plantStoryInfo = {}, bottleStoryInfo = {};
+      const pCard = panelPlantsEl.querySelector('.card[data-kind="plant"][data-id="moss"]');
+      const pBadge = pCard && pCard.querySelector('.badge.has-story');
+      if (pBadge) pBadge.click();
+      await sleep(30);
+      plantStoryInfo = {
+        open: modalOpen, label: modalBoxEl.getAttribute('aria-label'), title: (modalBoxEl.querySelector('.modal-title') || {}).textContent || '',
+        text: (modalBoxEl.querySelector('.plant-story-text') || {}).textContent || '', owned: (state.plants.moss || 0),
+      };
+      closeModal();
+      const bCard = panelBottlesEl.querySelector('.card[data-kind="bottle"][data-id="sakura"]');
+      const bBadge = bCard && bCard.querySelector('.badge.has-story');
+      const bBefore = !!state.bottles.sakura;
+      if (bBadge) bBadge.click();
+      await sleep(30);
+      bottleStoryInfo = {
+        open: modalOpen, label: modalBoxEl.getAttribute('aria-label'), title: (modalBoxEl.querySelector('.modal-title') || {}).textContent || '',
+        text: (modalBoxEl.querySelector('.plant-story-text') || {}).textContent || '', ownedBefore: bBefore, ownedAfter: !!state.bottles.sakura, inside: insideOpen,
+      };
+      closeModal();
+      const savedNoteState = { weather: state.weather, dayT: state.dayT, season: state.season };
+      state.weather = 'rain'; state.dayT = 0.5; state.season = 1;
+      const noteRain = roomBoardNote();
+      state.weather = 'sunny'; state.dayT = 0.95;
+      const noteNight = roomBoardNote();
+      state.weather = 'breeze'; state.dayT = 0.5;
+      const noteBreeze = roomBoardNote();
+      state.weather = savedNoteState.weather; state.dayT = savedNoteState.dayT; state.season = savedNoteState.season;
+      let panoErr = '', panoYawMoved = 0, panoSnapLen = 0;
+      const panoYaws = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+      try {
+        for (const id of ['main', ...BOTTLES.map((b) => b.id)]){
+          openBottleInside(id); resizeInsideCanvas();
+          for (const y of panoYaws){
+            insideYawT = y; insideYaw = y;
+            insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+            drawInsideScene(insideCtx, 1.2, id, 1.2);
+            insideCtx.save(); insideCtx.translate(insidePanoShift(insideW), 0); drawInsideFx(insideCtx, 1.2); insideCtx.restore();
+          }
+        }
+        openBottleInside('sakura'); resizeInsideCanvas();
+        const rIP = insideCanvasEl.getBoundingClientRect();
+        insideCanvasEl.dispatchEvent(new PointerEvent('pointermove', { clientX: rIP.left + rIP.width * 0.8, clientY: rIP.top + rIP.height * 0.3, pointerType: 'mouse', bubbles: true }));
+        panoYawMoved = +insideYawT.toFixed(2);
+        insideYaw = insideYawT = Math.PI;
+        panoSnapLen = insideSnapshotDataURL().length;
+        closeBottleInside();
+      } catch (e) { panoErr = e.message; }
+      closeBottleInside();
+      out.stories = { ...stories, plantStoryInfo, bottleStoryInfo, noteRain, noteNight, noteBreeze };
+      out.insidePano = { err: panoErr, yawMoved: panoYawMoved, snapLen: panoSnapLen, yaws: panoYaws.length };
       // 存档码往返
       const code = exportSaveCode();
       const decoded = decodeSaveCode(code);
@@ -1073,7 +1136,9 @@ async function runBrowser(){
     ok(report.winter.postcardsAfter[0] === true && report.winter.toast.includes('心愿自动结算'), 'completed unclaimed wishes auto-settle at winter (postcard + bonus)');
     ok(report.layout.n === 9 && report.layout.tiers === 'back,front' && report.layout.back === 4 && report.layout.front === 5 && report.layout.hitsOk && report.layout.lockedN === 9 && report.layout.lockedOwned === 0 && report.layout.owned === 9 && report.layout.irregular && report.layout.inBounds, 'all 9 bottles (locked and unlocked) sit on the table in an irregular two-tier layout and every slot is hittable');
     ok(report.room.lockedTap.toastNeed.includes('累计露珠还差') && report.room.lockedTap.clickNoOpen && report.room.lockedTap.toastCost.includes('露珠还差') && report.room.lockedTap.toastReady.includes('可以添置') && report.room.lockedTap.toastReady.includes('青竹瓶') && report.room.lockedTap.tabAfter === 'bottles' && report.room.lockedTap.owned === false, 'tapping a locked bottle on the table gives unlock / afford hints and opens bottles tab when ready');
-    ok(report.room.window.inCanvas && report.room.window.hit && !report.room.window.miss && report.room.window.pix > 0 && report.room.window.err === '' && report.room.window.opened.open && report.room.window.opened.visible && report.room.window.opened.bodyCls && report.room.window.opened.label === '窗外的青山与小溪' && report.room.window.opened.title === '窗外' && report.room.window.opened.canvas && report.room.window.opened.w > 0 && report.room.window.opened.h > 0 && report.room.window.opened.raf && !report.room.window.opened.modal && report.room.window.opened.full && report.room.window.opened.sub.includes('窗外') && report.room.window.interact.parX > 0.3 && report.room.window.interact.ripples >= 1 && !report.room.window.closed.open && report.room.window.closed.hidden && !report.room.window.closed.bodyCls && report.room.window.closed.raf === 0 && report.room.window.escClosed, 'room window opens a full-screen animated mountain & creek scene with parallax/ripple and closes via button / Esc');
+    ok(report.room.window.inCanvas && report.room.window.hit && !report.room.window.miss && report.room.window.pix > 0 && report.room.window.err === '' && report.room.window.opened.open && report.room.window.opened.visible && report.room.window.opened.bodyCls && report.room.window.opened.label === '窗外的青山与小溪' && report.room.window.opened.title === '窗外' && report.room.window.opened.canvas && report.room.window.opened.w > 0 && report.room.window.opened.h > 0 && report.room.window.opened.raf && !report.room.window.opened.modal && report.room.window.opened.full && report.room.window.opened.sub.includes('窗外') && report.room.window.interact.parX > 0.3 && report.room.window.interact.ripples >= 1 && Math.abs(Math.abs(report.room.window.facing.yaw) - 3.14) < 0.05 && report.room.window.facing.sub.includes('小屋') && !report.room.window.closed.open && report.room.window.closed.hidden && !report.room.window.closed.bodyCls && report.room.window.closed.raf === 0 && report.room.window.escClosed, 'room window opens a full-screen 360° panorama (back side shows our cottage) with rotation/ripple and closes via button / Esc');
+    ok(report.stories.plants === 12 && report.stories.bottles === 9 && report.stories.plantKinds === 12 && report.stories.bottleKinds === 9 && report.stories.plantStoryInfo.open && report.stories.plantStoryInfo.label.includes('植物小传') && report.stories.plantStoryInfo.title === '苔藓' && report.stories.plantStoryInfo.text.includes('绒绒') && report.stories.bottleStoryInfo.open && report.stories.bottleStoryInfo.label.includes('瓶中故事') && report.stories.bottleStoryInfo.title === '樱庭瓶' && report.stories.bottleStoryInfo.text.includes('樱花') && report.stories.bottleStoryInfo.ownedBefore === report.stories.bottleStoryInfo.ownedAfter && !report.stories.bottleStoryInfo.inside && report.stories.noteRain.includes('听雨') && report.stories.noteNight.includes('好梦') && report.stories.noteBreeze.includes('风'), 'plant & bottle essays open from badge icons without triggering cards; room boards follow weather/time');
+    ok(report.insidePano.err === '' && report.insidePano.yawMoved > 1.5 && report.insidePano.snapLen > 2000 && report.insidePano.yaws === 4, 'every bottle renders a 360° inside panorama across yaw angles and mouse movement turns the view');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');
     ok(report.insideErrs.length === 0, 'all bottle inside scenes render without error');
     ok(report.lotusTheme.id === 'lotus' && report.lotusTheme.title === '莲池瓶' && report.lotusTheme.theme === 'in' && report.lotusTheme.label === '天竺莲谣', 'lotus inside scene uses 天竺莲谣 theme');
@@ -1100,7 +1165,7 @@ async function runBrowser(){
     ok(report.audio.def.enabled && report.audio.def.theme === 'sunny' && report.audio.def.label === '晴日拾光' && report.audio.def.track === 'Bubbles (Lofi, Bright, Relaxed)' && report.audio.def.artist === 'HoliznaCC0' && report.audio.def.source === 'https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/bubbles-lofi-bright-relaxed/' && report.audio.def.license === 'CC0' && report.audio.def.place === 'default', 'default sunny theme reports new HoliznaCC0 CC0 track metadata');
     ok(report.audio.weather.rain.theme === 'rain' && report.audio.weather.rain.label === '雨落玻璃' && report.audio.weather.rain.track === 'Drifting Piano' && report.audio.weather.rain.artist === 'HoliznaCC0' && report.audio.weather.rain.license === 'CC0' && report.audio.weather.breeze.theme === 'breeze' && report.audio.weather.breeze.label === '风过叶梢' && report.audio.weather.breeze.track === 'Birds (LoFi, Chill)' && report.audio.weather.breeze.license === 'CC0' && report.audio.weather.sunny.theme === 'sunny' && report.audio.weather.sunny.label === '晴日拾光', 'weather themes switch to distinct rain / breeze / sunny CC0 tracks');
     ok(report.audio.lotus.theme === 'in' && report.audio.lotus.label === '天竺莲谣' && report.audio.lotus.track === 'Lucid (Lofi, Dreamy, Chill)' && report.audio.lotus.artist === 'HoliznaCC0' && report.audio.lotus.source === 'https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/lucid-lofi-dreamy-chill/' && report.audio.lotus.license === 'CC0' && report.audio.lotus.place === 'in' && report.audio.lotus.weatherTheme === 'sunny', 'lotus inside scene uses its sunny-day country theme (天竺莲谣)');
-    ok(report.audio.lotusRain.theme === 'rain' && report.audio.lotusRain.label === '雨落玻璃' && report.audio.lotusRain.track === 'Drifting Piano' && report.audio.lotusRain.place === 'in' && report.audio.lotusRain.weatherTheme === 'rain', 'rainy weather overrides country track with 雨落玻璃 while keeping place theme');
+    ok(report.audio.lotusRain.theme === 'in' && report.audio.lotusRain.label === '天竺莲谣' && report.audio.lotusRain.track === 'Lucid (Lofi, Dreamy, Chill)' && report.audio.lotusRain.place === 'in' && report.audio.lotusRain.weatherTheme === 'rain', 'exotic bottle keeps its own country theme even in rain while place theme stays in');
     ok(report.audio.back.theme === 'sunny' && report.audio.back.label === '晴日拾光' && report.audio.back.place === 'default', 'closing the bottle restores sunny weather theme on desktop');
     ok(report.audio.rainSfx.theme === 'rain' && report.audio.rainSfx.label === '雨落玻璃' && report.audio.rainSfx.noise >= 2 && report.audio.rainSfx.tones >= 1 && report.audio.rainSfx.pop, 'rain weather plays noise-based rain SFX, switches to rain music and describes it in weather popover');
     ok(report.audio.weatherRand.initial === 'sunny,rain,breeze' && report.audio.weatherRand.rolls === 'breeze,rain,breeze' && report.audio.weatherRand.changedEveryTime && Math.abs(report.audio.weatherRand.timer - 41.78) < 0.02, 'weighted random weather rolls all three and never repeats the same weather twice in a row');
@@ -1146,7 +1211,7 @@ async function runBrowser(){
     ok(report.grad.pcSaved.length === 1 && report.grad.pcSaved[0].href.startsWith('data:image/png;base64,') && report.grad.pcSaved[0].name.includes('一捧春山') && report.grad.pcSaved[0].name.includes('明信片') && report.grad.pcSaved[0].name.includes('春-樱信') && report.grad.pcSaveToast.includes('已保存') && report.grad.pcCopied.includes('春 · 樱信') && report.grad.pcShareToast.includes('已复制'), 'postcard saves PNG and copies unified share copy');
     ok(report.grad.insideShare.exists && report.grad.insideShare.copied === report.grad.insideShare.expected && report.grad.insideShare.copied.includes('一捧春山') && report.grad.insideShare.copied.includes('A HANDFUL OF SPRING') && report.grad.insideShare.copied.includes('樱庭瓶') && report.grad.insideShare.copied.includes('tiny-terrarium') && report.grad.insideShare.toast.includes('已复制'), 'inside view share button copies branded bottle text with URL');
     ok(report.grad.welcomeInfo.pCount === 3 && report.grad.welcomeInfo.len < 190 && report.grad.helpInfo.open && report.grad.helpInfo.items === 7 && report.grad.helpInfo.notes === 3 && report.grad.helpInfo.hasRange, 'welcome trimmed to 3 lines; help split into 7 short items + 3 notes with volume sliders');
-    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风', '聚露盘', '小沙漏', '许愿铃', '雨落玻璃', '风过叶梢', '晴日拾光', '20–42', '2 分钟', '窗外的青山'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture, weather music/sounds and new tools without retired games');
+    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风', '聚露盘', '小沙漏', '许愿铃', '雨落玻璃', '风过叶梢', '晴日拾光', '20–42', '2 分钟', '窗外的青山', '360°', '小传', '小屋'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture, weather music/sounds and new tools without retired games');
     ok(report.grad.coachDuringGrace === false && report.grad.coachAfterGrace.on && report.grad.coachAfterGrace.tools && report.grad.coachAfterGrace.text.includes('器具页'), 'coach tips wait out grace period after welcome then fire when actionable');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
     const T = report.tools;

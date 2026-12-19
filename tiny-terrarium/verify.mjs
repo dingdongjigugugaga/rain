@@ -44,6 +44,19 @@ ok(/id="eventExtra"/.test(html) && /id:'memory'/.test(html) && /id:'timing'/.tes
 ok(/id="insideShareBtn"/.test(html) && /property="og:title"/.test(html) && /property="og:description"/.test(html), 'inside share button & share meta tags present');
 ok(/function graduationImageDataURL\(/.test(html) && /function postcardImageDataURL\(/.test(html) && /function gradCardHTML\(/.test(html), 'graduation poster, postcard image & grad card helpers present');
 ok(!/function spawnEvent\(/.test(html), 'legacy auto-popup spawnEvent removed');
+const bgmMatch = html.match(/<script type="application\/json" id="ttBgm">([\s\S]*?)<\/script>/);
+let bgmStatic = null;
+try { bgmStatic = bgmMatch ? JSON.parse(bgmMatch[1]) : null; } catch (e) { bgmStatic = null; }
+const bgmStaticKeys = ['default', 'jp', 'nl', 'fr', 'mx', 'cn', 'in'];
+const bgmPrefix = 'data:audio/mpeg;base64,';
+ok(!!bgmStatic && bgmStaticKeys.every((k) => bgmStatic[k] && bgmStatic[k].license === 'CC0' && /^https:\/\/freesound\.org\/s\/\d+\/$/.test(bgmStatic[k].source) && bgmStatic[k].bytes > 100000), '7 embedded real CC0 music tracks with freesound sources');
+ok(!!bgmStatic && bgmStaticKeys.every((k) => {
+  const d = bgmStatic[k].data || '';
+  const b64 = d.startsWith(bgmPrefix) ? d.slice(bgmPrefix.length) : '';
+  return b64.length > 250000 && Buffer.from(b64, 'base64').length === bgmStatic[k].bytes;
+}), 'each embedded MP3 data URL decodes to its declared byte size');
+ok(['dewRush', 'sortDew', 'holdDew', 'cupDew', 'memory', 'timing'].every((id) => new RegExp(`id:'${id}'`).test(html)) && !/id:'(meteor|rainCatch|seedChase)'/.test(html), 'garden table now has 6 distinct minigames including sort/hold/cup');
+ok(/const INSIDE_PALS = \{/.test(html) && /function drawInsidePals\(/.test(html) && /function triggerInsidePal\(/.test(html) && /function startInsideWind\(/.test(html) && /function insideSkySpot\(/.test(html), 'inside companions, sky spot and hold-to-wind helpers present');
 
 function findBrowser(){
   const env = process.env;
@@ -379,6 +392,320 @@ async function runBrowser(){
       const memEarly = { currentNull: eventCurrent === null, toast: toastEl.textContent, hidden: eventExtraEl.hidden, charges: state.gameCharges };
       state.gameCharges = 3; state.chargeT = 0;
       out.newGames = { memStart, memPair, memMismatch, memDone, timingStart, timingHit, timingMiss, timingDone, memEarly };
+      // 第十六轮：真实 CC0 音乐 / 瓶内伙伴、日月与长按起风 / 露珠排序、屏息蓄露、引露入盏
+      closeModal(); closeBottleInside(); winterFx = null; hideEventCard(); eventBuff = null; hideChipPop();
+      const renderFxAges = (ages) => {
+        try {
+          const t0 = performance.now() / 1000;
+          insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+          for (const a of ages) drawInsideFx(insideCtx, t0 + a);
+          return '';
+        } catch (e) { return e.message; }
+      };
+      // —— 音乐：页面内嵌 JSON 与 Sound 主题信息 ——
+      const bgmNode = document.getElementById('ttBgm');
+      let bgmJson = {};
+      try { bgmJson = bgmNode ? JSON.parse(bgmNode.textContent) : {}; } catch (e) {}
+      const bgmKeys = ['default', 'jp', 'nl', 'fr', 'mx', 'cn', 'in'];
+      const audioDataset = {
+        node: !!bgmNode, keys: Object.keys(bgmJson).sort().join(','), count: Object.keys(bgmJson).length,
+        allValid: bgmKeys.every((k) => bgmJson[k] && bgmJson[k].license === 'CC0' && String(bgmJson[k].source || '').startsWith('https://freesound.org/s/') && String(bgmJson[k].source || '').endsWith('/') && String(bgmJson[k].data || '').startsWith('data:audio/mpeg;base64,') && bgmJson[k].bytes > 100000),
+        sources: new Set(bgmKeys.map((k) => bgmJson[k] && bgmJson[k].source)).size,
+        bytesSum: bgmKeys.reduce((s, k) => s + ((bgmJson[k] && bgmJson[k].bytes) || 0), 0),
+      };
+      state.settings.music = true;
+      Sound.syncVolumes();
+      const musicDef = Sound.musicInfo();
+      openBottleInside('lotus');
+      const musicLotus = Sound.musicInfo();
+      closeBottleInside();
+      const musicBack = Sound.musicInfo();
+      out.audio = {
+        ...audioDataset,
+        def: { enabled: musicDef.enabled, theme: musicDef.theme, label: musicDef.themeLabel, track: musicDef.track, artist: musicDef.artist, source: musicDef.source, license: musicDef.license, audio: musicDef.audio },
+        lotus: { theme: musicLotus.theme, label: musicLotus.themeLabel, track: musicLotus.track, artist: musicLotus.artist, source: musicLotus.source, license: musicLotus.license },
+        back: { theme: musicBack.theme, label: musicBack.themeLabel, track: musicBack.track, artist: musicBack.artist, source: musicBack.source, license: musicBack.license },
+      };
+      // —— 瓶内伙伴：12 种齐全，未邀请/已邀请不同标签，各有脉冲与专属特效 ——
+      openBottleInside('main'); resizeInsideCanvas();
+      insidePar.x = insidePar.tx = 0; insidePar.y = insidePar.ty = 0;
+      const palKinds = [...new Set(Object.values(INSIDE_PALS).flat().map((p) => p.kind))].sort();
+      const palPerBottle = Object.fromEntries(['main', ...BOTTLES.map((b) => b.id)].map((id) => [id, INSIDE_PALS[id] ? INSIDE_PALS[id].length : 0]));
+      const palListMain = insidePalList('main');
+      const palSummary = {
+        kinds: palKinds.join(','), drawKinds: Object.keys(PAL_INSIDE).sort().join(','), tapLines: Object.keys(PAL_TAP_LINE).length,
+        perBottle: Object.values(palPerBottle).join(','), mainLen: palListMain.length,
+        inBounds: palListMain.every((p) => p.x >= 0 && p.x <= insideW && p.y >= 0 && p.y <= insideH),
+      };
+      const testPal = insidePalList('main').find((p) => p.kind === 'firefly') || insidePalList('main')[0];
+      insideFx = []; insideBits = []; insideLabels = []; insidePalPulses = []; insideTapPulse = [];
+      state.pals[testPal.kind] = false;
+      const palTaps0 = state.seasonStats.insideTaps;
+      const palSrc = insidePalList('main').find((p) => p.key === testPal.key) || testPal;
+      handleInsideTap(palSrc.hx, palSrc.hy);
+      const palUnowned = {
+        label: insideLabels.length ? insideLabels[insideLabels.length - 1].text : '',
+        pulses: insidePalPulses.length, palFx: insideFx.filter((f) => f.type === 'pal').length,
+        bits: insideBits.length, tapDelta: state.seasonStats.insideTaps - palTaps0,
+        fxErr: renderFxAges([0.15, 0.55, 1.05]),
+      };
+      insideFx = []; insideBits = []; insideLabels = []; insidePalPulses = []; insideTapPulse = [];
+      state.pals[testPal.kind] = true;
+      const palTapsOwned0 = state.seasonStats.insideTaps;
+      const palOwnedSrc = insidePalList('main').find((p) => p.key === testPal.key) || testPal;
+      handleInsideTap(palOwnedSrc.hx, palOwnedSrc.hy);
+      const palOwned = {
+        label: insideLabels.length ? insideLabels[insideLabels.length - 1].text : '',
+        expected: PAL_TAP_LINE[testPal.kind] || '', pulses: insidePalPulses.length,
+        palFx: insideFx.filter((f) => f.type === 'pal').length, bits: insideBits.length,
+        tapDelta: state.seasonStats.insideTaps - palTapsOwned0,
+      };
+      // —— 点日 / 月：sky 特效 + 标签 ——
+      insideFx = []; insideBits = []; insideLabels = []; insideTapPulse = [];
+      const savedDayT = state.dayT;
+      state.dayT = 0.5;
+      const skyDaySpot = insideSkySpot();
+      handleInsideTap(skyDaySpot.x, skyDaySpot.y);
+      const skyDayFx = insideFx[insideFx.length - 1];
+      const skyDay = {
+        night: +skyDaySpot.night.toFixed(2), type: skyDayFx && skyDayFx.type, sky: skyDayFx && skyDayFx.sky,
+        label: insideLabels.length ? insideLabels[insideLabels.length - 1].text : '', bits: insideBits.length,
+        fxErr: renderFxAges([0.2, 0.7, 1.25]),
+      };
+      insideFx = []; insideBits = []; insideLabels = []; insideTapPulse = [];
+      state.dayT = 0.95;
+      const skyNightSpot = insideSkySpot();
+      handleInsideTap(skyNightSpot.x, skyNightSpot.y);
+      const skyNightFx = insideFx[insideFx.length - 1];
+      const skyNight = {
+        night: +skyNightSpot.night.toFixed(2), type: skyNightFx && skyNightFx.type, sky: skyNightFx && skyNightFx.sky,
+        label: insideLabels.length ? insideLabels[insideLabels.length - 1].text : '', bits: insideBits.length,
+        fxErr: renderFxAges([0.2, 0.7, 1.25]),
+      };
+      state.dayT = savedDayT;
+      // —— 长按 520ms 起风（合成事件不误触；真实按住生效；拖动 / 松手取消） ——
+      insideFx = []; insideBits = []; insideLabels = []; insideTapPulse = []; clearInsideHold();
+      const rWind = insideCanvasEl.getBoundingClientRect();
+      const windX = rWind.left + insideW * 0.35, windY = rWind.top + insideH * 0.55;
+      insideCanvasEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: windX, clientY: windY, bubbles: true }));
+      const windSynth = {
+        timer: insideHoldTimer === 0 && !insideHoldAt,
+        windFx: insideFx.filter((f) => f.type === 'wind').length,
+      };
+      insideFx = []; insideBits = []; insideLabels = []; insideTapPulse = []; clearInsideHold();
+      insideCanvasEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: windX, clientY: windY, bubbles: true, pointerType: 'mouse', buttons: 1, button: 0, pointerId: 41 }));
+      const windArmed = { timer: insideHoldTimer > 0, at: !!insideHoldAt };
+      await sleep(600);
+      const windAfter = {
+        armed: windArmed, cleared: insideHoldTimer === 0 && !insideHoldAt,
+        windFx: insideFx.filter((f) => f.type === 'wind').length, bits: insideBits.length,
+        label: insideLabels.length ? insideLabels[insideLabels.length - 1].text : '',
+        fxErr: renderFxAges([0.25, 0.9, 1.7]),
+      };
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 41 }));
+      insideFx = []; insideBits = []; insideLabels = []; clearInsideHold();
+      insideCanvasEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: windX, clientY: windY, bubbles: true, pointerType: 'touch', pointerId: 42 }));
+      const dragArmed = insideHoldTimer > 0;
+      insideCanvasEl.dispatchEvent(new PointerEvent('pointermove', { clientX: windX + 28, clientY: windY, bubbles: true, pointerType: 'touch', pointerId: 42 }));
+      const dragCleared = insideHoldTimer === 0 && !insideHoldAt;
+      await sleep(600);
+      const dragNoWind = !insideFx.some((f) => f.type === 'wind') && !insideLabels.some((l) => l.text.includes('轻风'));
+      window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 42 }));
+      closeBottleInside();
+      out.round16Inside = {
+        pals: { ...palSummary, unowned: palUnowned, owned: palOwned },
+        sky: { day: skyDay, night: skyNight },
+        wind: { synth: windSynth, after: windAfter, drag: { armed: dragArmed, cleared: dragCleared, noWind: dragNoWind } },
+      };
+      // —— 三个新小游戏与提前收下 / 超时文案 ——
+      closeModal(); closeBottleInside(); winterFx = null; hideEventCard(); eventBuff = null; hideChipPop();
+      state.gameCharges = 3; state.chargeT = 0; state.letterCooldown = 999; state.inbox = [];
+      const miniBase = { games: state.seasonStats.gamesDone, targets: state.seasonStats.gameTargets };
+      const rewardSort = Math.floor(Math.max(5, calmRate() * 5));
+      const rewardHold = Math.floor(Math.max(6, calmRate() * 6));
+      const rewardCup = Math.floor(Math.max(5, calmRate() * 5));
+      const bonusAll = Math.floor(Math.max(20, calmRate() * 22));
+      // 1) 露珠排序
+      startMinigame('sortDew');
+      const sortStart = {
+        mode: eventCurrent ? eventCurrent.gameType : '', drops: eventExtraEl.querySelectorAll('.sort-drop').length,
+        remain: eventCurrent ? eventCurrent.order.remain.join(',') : '',
+        wrap: !!document.getElementById('sortWrap'), row: !!document.getElementById('sortRow'),
+        charges: state.gameCharges, hasExtra: eventCardEl.classList.contains('has-extra'),
+      };
+      const sortDew0 = state.dew;
+      const sortBadBtn = eventExtraEl.querySelector('[data-sort-drop="36"]');
+      if (sortBadBtn) sortBadBtn.click();
+      const sortWrong = {
+        collected: eventCurrent ? eventCurrent.collected : -1, remain: eventCurrent ? eventCurrent.order.remain.join(',') : '',
+        coolT: eventCurrent ? +eventCurrent.order.coolT.toFixed(2) : -1,
+        badClass: !!(sortBadBtn && sortBadBtn.classList.contains('is-bad')), gain: Math.round(state.dew - sortDew0),
+      };
+      tickEvents(0.3);
+      const sortCoolCleared = eventCurrent ? eventCurrent.order.coolT : -1;
+      const sortGains = [];
+      for (let r = 0; r < 4; r++){
+        let guardS = 0;
+        while (eventCurrent && eventCurrent.order.coolT > 0 && guardS++ < 6) tickEvents(eventCurrent.order.coolT + 0.02);
+        if (!eventCurrent) break;
+        const dr0 = state.dew;
+        for (const sz of [74, 60, 47, 36]){
+          const dropBtn = eventExtraEl.querySelector('[data-sort-drop="' + sz + '"]');
+          if (!dropBtn) break;
+          dropBtn.click();
+          if (!eventCurrent) break;
+        }
+        sortGains.push(Math.round(state.dew - dr0));
+      }
+      const sortDone = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden && !eventCardEl.classList.contains('has-extra'),
+        gains: sortGains.join(','), gainsOk: sortGains.length === 4 && sortGains.slice(0, 3).every((g) => g === rewardSort) && sortGains[3] === rewardSort + bonusAll,
+        gamesDone: state.seasonStats.gamesDone - miniBase.games, targets: state.seasonStats.gameTargets - miniBase.targets,
+        toast: toastEl.textContent,
+      };
+      // 2) 屏息蓄露
+      state.gameCharges = 3; state.chargeT = 0;
+      startMinigame('holdDew');
+      const holdStartInfo = {
+        mode: eventCurrent ? eventCurrent.gameType : '', wrap: !!document.getElementById('holdWrap'), zone: !!document.getElementById('holdZone'),
+        water: !!document.getElementById('holdWater'), pad: !!document.getElementById('holdPad'), charges: state.gameCharges,
+      };
+      let ch = eventCurrent.charge;
+      const prepHold = () => {
+        ch = eventCurrent.charge;
+        ch.zoneCenter = 0.5; ch.zoneW = 0.24; ch.speed = 0.86; ch.coolT = 0; ch.fill = 0; ch.holding = false;
+        updateChargeDom();
+      };
+      prepHold();
+      const dewHoldOver0 = state.dew;
+      holdStart(); tickEvents(1.3);
+      const holdOverflow = {
+        holding: ch.holding, fill: +ch.fill.toFixed(2), coolT: +ch.coolT.toFixed(2),
+        collected: eventCurrent.collected, gain: Math.round(state.dew - dewHoldOver0),
+      };
+      tickEvents(0.4);
+      prepHold();
+      const dewHoldWrong0 = state.dew;
+      holdStart(); tickEvents(0.2); holdEnd();
+      const holdWrong = {
+        holding: ch.holding, fill: +ch.fill.toFixed(2), coolT: +ch.coolT.toFixed(2),
+        collected: eventCurrent.collected, gain: Math.round(state.dew - dewHoldWrong0),
+      };
+      tickEvents(0.4);
+      prepHold();
+      const holdGains = [];
+      for (let r = 0; r < 4; r++){
+        if (!eventCurrent) break;
+        prepHold();
+        const dr0 = state.dew;
+        holdStart(); tickEvents(0.58); holdEnd();
+        holdGains.push(Math.round(state.dew - dr0));
+      }
+      const holdDone = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden && !eventCardEl.classList.contains('has-extra'),
+        gains: holdGains.join(','), gainsOk: holdGains.length === 4 && holdGains.slice(0, 3).every((g) => g === rewardHold) && holdGains[3] === rewardHold + bonusAll,
+        gamesDone: state.seasonStats.gamesDone - miniBase.games, targets: state.seasonStats.gameTargets - miniBase.targets,
+        toast: toastEl.textContent,
+      };
+      // 3) 引露入盏
+      state.gameCharges = 3; state.chargeT = 0;
+      startMinigame('cupDew');
+      const cp = eventCurrent.catch;
+      const cupFieldEl = document.getElementById('cupField');
+      const cupCupEl = document.getElementById('cupCup');
+      const cupStart = {
+        mode: eventCurrent ? eventCurrent.gameType : '', field: !!cupFieldEl, cup: !!cupCupEl,
+        left0: cupCupEl ? cupCupEl.style.left : '', charges: state.gameCharges,
+      };
+      cupFieldEl.focus();
+      cupFieldEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const cupKeyRight = { cup: +cp.cup.toFixed(2), aria: cupFieldEl.getAttribute('aria-valuenow'), left: cupCupEl.style.left };
+      cupFieldEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      const cupKeyLeft = { cup: +cp.cup.toFixed(2) };
+      const cupRect = cupFieldEl.getBoundingClientRect();
+      cupFieldEl.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: cupRect.left + cupRect.width * 0.5, clientY: cupRect.top + 24, pointerId: 77, pointerType: 'mouse', buttons: 1 }));
+      window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: cupRect.left + cupRect.width * 0.25, clientY: cupRect.top + 24, pointerId: 77, pointerType: 'mouse' }));
+      const cupDrag = { cup: +cp.cup.toFixed(2), pointer: cupDragPointer };
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: cupRect.left + cupRect.width * 0.25, clientY: cupRect.top + 24, pointerId: 77, pointerType: 'mouse' }));
+      const cupDragEnd = { pointer: cupDragPointer };
+      cp.spawnT = 999; moveCup(0.5);
+      while (cp.drops.length) removeCupDrop(cp.drops.length - 1);
+      const dewCupMiss0 = state.dew;
+      spawnCupDrop(0.1);
+      tickEvents(1.3);
+      const cupMiss = { collected: eventCurrent.collected, gain: Math.round(state.dew - dewCupMiss0) };
+      const cupGains = [];
+      for (let r = 0; r < 5; r++){
+        if (!eventCurrent) break;
+        while (cp.drops.length) removeCupDrop(cp.drops.length - 1);
+        cp.spawnT = 999;
+        moveCup(0.5);
+        spawnCupDrop(0.5);
+        const dr0 = state.dew;
+        const targetC = eventCurrent.collected + 1;
+        for (let k = 0; k < 60 && eventCurrent && eventCurrent.collected < targetC; k++) tickEvents(0.05);
+        cupGains.push(Math.round(state.dew - dr0));
+      }
+      const cupDone = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden && !eventCardEl.classList.contains('has-extra'),
+        gains: cupGains.join(','), gainsOk: cupGains.length === 5 && cupGains.slice(0, 4).every((g) => g === rewardCup) && cupGains[4] === rewardCup + bonusAll,
+        gamesDone: state.seasonStats.gamesDone - miniBase.games, targets: state.seasonStats.gameTargets - miniBase.targets,
+        toast: toastEl.textContent,
+      };
+      // 提前「先收下」
+      state.gameCharges = 3; state.chargeT = 0;
+      startMinigame('sortDew');
+      for (const sz of [74, 60, 47, 36]) eventExtraEl.querySelector('[data-sort-drop="' + sz + '"]').click();
+      const earlySortDew0 = state.dew, earlySortGames0 = state.seasonStats.gamesDone;
+      eventActionsEl.querySelector('[data-finish]').click();
+      const earlySort = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden && !eventCardEl.classList.contains('has-extra'),
+        toast: toastEl.textContent, gainOnFinish: Math.round(state.dew - earlySortDew0), gameDelta: state.seasonStats.gamesDone - earlySortGames0,
+      };
+      state.gameCharges = 3; state.chargeT = 0;
+      startMinigame('holdDew');
+      ch = eventCurrent.charge; ch.zoneCenter = 0.5; ch.zoneW = 0.24; ch.speed = 0.86; ch.coolT = 0; ch.fill = 0; ch.holding = false;
+      holdStart(); tickEvents(0.58); holdEnd();
+      const earlyHoldDew0 = state.dew, earlyHoldGames0 = state.seasonStats.gamesDone;
+      eventActionsEl.querySelector('[data-finish]').click();
+      const earlyHold = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden && !eventCardEl.classList.contains('has-extra'),
+        toast: toastEl.textContent, gainOnFinish: Math.round(state.dew - earlyHoldDew0), gameDelta: state.seasonStats.gamesDone - earlyHoldGames0,
+      };
+      state.gameCharges = 3; state.chargeT = 0;
+      startMinigame('cupDew');
+      const cpE = eventCurrent.catch;
+      cpE.spawnT = 999; moveCup(0.5); spawnCupDrop(0.5);
+      for (let k = 0; k < 60 && eventCurrent && eventCurrent.collected < 1; k++) tickEvents(0.05);
+      const earlyCupDew0 = state.dew, earlyCupGames0 = state.seasonStats.gamesDone;
+      eventActionsEl.querySelector('[data-finish]').click();
+      const earlyCup = {
+        currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden && !eventCardEl.classList.contains('has-extra'),
+        toast: toastEl.textContent, gainOnFinish: Math.round(state.dew - earlyCupDew0), gameDelta: state.seasonStats.gamesDone - earlyCupGames0,
+      };
+      // 超时文案
+      const timeouts = {};
+      for (const [id, key, dur] of [['sortDew', 'sort', 18], ['holdDew', 'hold', 18], ['cupDew', 'cup', 16]]){
+        state.gameCharges = 3; state.chargeT = 0;
+        startMinigame(id);
+        const dewT0 = state.dew, gamesT0 = state.seasonStats.gamesDone, targetsT0 = state.seasonStats.gameTargets;
+        tickEvents(dur + 0.5);
+        timeouts[key] = {
+          currentNull: eventCurrent === null, hidden: eventCardEl.hidden && eventExtraEl.hidden && !eventCardEl.classList.contains('has-extra'),
+          toast: toastEl.textContent, gain: Math.round(state.dew - dewT0),
+          gameDelta: state.seasonStats.gamesDone - gamesT0, targetDelta: state.seasonStats.gameTargets - targetsT0,
+        };
+      }
+      hideEventCard();
+      state.gameCharges = 3; state.chargeT = 0; state.letterCooldown = 120; state.inbox = [];
+      out.round16 = {
+        rewards: { sort: rewardSort, hold: rewardHold, cup: rewardCup, bonus: bonusAll },
+        sort: { start: sortStart, wrong: sortWrong, coolCleared: sortCoolCleared, done: sortDone },
+        hold: { start: holdStartInfo, overflow: holdOverflow, wrong: holdWrong, done: holdDone },
+        cup: { start: cupStart, keyRight: cupKeyRight, keyLeft: cupKeyLeft, drag: cupDrag, dragEnd: cupDragEnd, miss: cupMiss, done: cupDone },
+        early: { sort: earlySort, hold: earlyHold, cup: earlyCup },
+        timeouts,
+      };
       // 第十五轮：毕业进度卡 / 毕业纪念页 / 分享闭环 / 温和收口
       closeModal(); closeBottleInside(); winterFx = null; hideEventCard(); eventBuff = null; hideChipPop();
       state.season = 2; state.winters = 1; state.rings = 7; state.totalDew = 123456789; state.dew = 999999;
@@ -473,6 +800,7 @@ async function runBrowser(){
       const helpInfo = {
         open: modalOpen, items: modalBoxEl.querySelectorAll('.hand-list li').length, notes: modalBoxEl.querySelectorAll('.modal-body > p.note').length,
         hasRange: !!document.getElementById('musicVolRange') && !!document.getElementById('soundVolRange') && !!document.getElementById('ambVolRange'),
+        text: (modalBoxEl.querySelector('.modal-body') || {}).textContent || '',
       };
       closeModal();
       out.grad = { grad0, grad1, gradReady, gradModal, gradUrlLen: gradUrl.length, gradShare, gradSaved, gradSaveToast, gradShareToast, gradCopied, pcModal, pcUrlLen: pcUrl.length, pcShare, pcSaved, pcSaveToast, pcCopied, pcShareToast, insideShare, welcomeInfo, coachDuringGrace, coachAfterGrace, helpInfo };
@@ -518,6 +846,39 @@ async function runBrowser(){
     ok(report.newGames.timingMiss.collected === 1 && report.newGames.timingMiss.coolT > 0, 'timing miss does not score and triggers short cooldown');
     ok(report.newGames.timingDone.currentNull && report.newGames.timingDone.hidden && report.newGames.timingDone.gamesDone === 2 && report.newGames.timingDone.targets === 10 && report.newGames.timingDone.toast.includes('完成了「接露时机」'), '4 timing hits complete timing game with bonus toast');
     ok(report.newGames.memEarly.currentNull && report.newGames.memEarly.hidden && report.newGames.memEarly.toast.includes('先收下了 1 对'), 'early finish keeps memory pairs and reports unit 对');
+    const r16 = report.round16Inside;
+    ok(report.audio.node && report.audio.count === 7 && report.audio.keys === 'cn,default,fr,in,jp,mx,nl' && report.audio.allValid && report.audio.sources === 7 && report.audio.bytesSum > 2000000, 'ttBgm embeds 7 valid CC0 MP3 tracks from distinct freesound sources');
+    ok(report.audio.def.enabled && report.audio.def.theme === 'default' && report.audio.def.label === '花园晨曲' && report.audio.def.track === 'Simple Relaxing Guitar Loop' && report.audio.def.artist === 'Kodack' && report.audio.def.source === 'https://freesound.org/s/395037/' && report.audio.def.license === 'CC0', 'default theme reports real CC0 track metadata');
+    ok(report.audio.lotus.theme === 'in' && report.audio.lotus.label === '天竺莲谣' && report.audio.lotus.track === 'Free Style Sitar' && report.audio.lotus.artist === 'FuzzyTuesday' && report.audio.lotus.source === 'https://freesound.org/s/754604/' && report.audio.lotus.license === 'CC0' && report.audio.back.theme === 'default' && report.audio.back.label === '花园晨曲', 'lotus switches to CC0 sitar track and close restores default theme');
+    ok(r16.pals.kinds === 'ant,bee,bird,butterfly,deer,firefly,frog,hedgehog,ladybug,snail,spider,squirrel' && r16.pals.drawKinds === r16.pals.kinds && r16.pals.tapLines === 12 && r16.pals.mainLen === 6 && r16.pals.perBottle === '6,4,4,4,5,4,5,4,5,5' && r16.pals.inBounds, 'all 12 companion kinds render across 10 bottles with tap lines');
+    ok(r16.pals.unowned.label === '萤火虫来串门 · 伙伴页可邀请' && r16.pals.unowned.pulses === 1 && r16.pals.unowned.palFx === 1 && r16.pals.unowned.bits >= 5 && r16.pals.unowned.tapDelta === 1 && r16.pals.unowned.fxErr === '', 'tapping an uninvited companion gives visit label, pulse, pal fx and bits');
+    ok(r16.pals.owned.label === '微光 · 在你掌心亮了亮' && r16.pals.owned.label === r16.pals.owned.expected && r16.pals.owned.pulses === 1 && r16.pals.owned.palFx === 1 && r16.pals.owned.bits >= 5 && r16.pals.owned.tapDelta === 1, 'tapping an invited companion gives its dedicated line and pulse');
+    ok(r16.sky.day.night === 0 && r16.sky.day.type === 'sky' && r16.sky.day.sky === 'sun' && r16.sky.day.label === '日光暖融融 ✦' && r16.sky.day.bits >= 6 && r16.sky.day.fxErr === '', 'tapping daytime sun adds sky fx, sun label and star bits');
+    ok(r16.sky.night.night === 1 && r16.sky.night.type === 'sky' && r16.sky.night.sky === 'moon' && r16.sky.night.label === '月色正好 ✦' && r16.sky.night.bits >= 6 && r16.sky.night.fxErr === '', 'tapping nighttime moon adds sky fx, moon label and star bits');
+    ok(r16.wind.synth.timer && r16.wind.synth.windFx === 0, 'synthetic pointerdown without buttons or pointer type does not arm hold-to-wind');
+    ok(r16.wind.after.armed.timer && r16.wind.after.armed.at && r16.wind.after.cleared && r16.wind.after.windFx === 1 && r16.wind.after.label === '轻风拂过 ✦' && r16.wind.after.bits >= 4 && r16.wind.after.fxErr === '', 'holding 520ms starts wind fx with label and particles, then clears hold');
+    ok(r16.wind.drag.armed && r16.wind.drag.cleared && r16.wind.drag.noWind, 'moving more than 16px cancels hold-to-wind before it fires');
+    const mini = report.round16;
+    ok(mini.sort.start.mode === 'order' && mini.sort.start.drops === 4 && mini.sort.start.remain === '74,60,47,36' && mini.sort.start.wrap && mini.sort.start.row && mini.sort.start.charges === 2 && mini.sort.start.hasExtra, 'sortDew deals 4 drops (largest first), spends 1 charge and shows extra board');
+    ok(mini.sort.wrong.collected === 0 && mini.sort.wrong.remain === '74,60,47,36' && mini.sort.wrong.coolT > 0 && mini.sort.wrong.badClass && mini.sort.wrong.gain === 0 && mini.sort.coolCleared === 0, 'wrong sort pick gives no reward and short cooldown that clears');
+    ok(mini.sort.done.currentNull && mini.sort.done.hidden && mini.sort.done.gainsOk && mini.sort.done.gamesDone === 1 && mini.sort.done.targets === 4 && mini.sort.done.toast.includes('完成了「露珠排序」') && mini.sort.done.toast.includes('额外 +'), 'completing 4 sorted rounds pays round rewards + bonus and finishes');
+    ok(mini.hold.start.mode === 'charge' && mini.hold.start.wrap && mini.hold.start.zone && mini.hold.start.water && mini.hold.start.pad && mini.hold.start.charges === 2, 'holdDew shows charge tube, zone, water and hold pad');
+    ok(mini.hold.overflow.holding === false && mini.hold.overflow.fill === 0 && mini.hold.overflow.coolT > 0 && mini.hold.overflow.collected === 0 && mini.hold.overflow.gain === 0, 'holding until overflow fails with cooldown and no reward');
+    ok(mini.hold.wrong.holding === false && mini.hold.wrong.fill === 0 && mini.hold.wrong.coolT > 0 && mini.hold.wrong.collected === 0 && mini.hold.wrong.gain === 0, 'releasing outside the lit zone fails with no reward');
+    ok(mini.hold.done.currentNull && mini.hold.done.hidden && mini.hold.done.gainsOk && mini.hold.done.gamesDone === 2 && mini.hold.done.targets === 8 && mini.hold.done.toast.includes('完成了「屏息蓄露」') && mini.hold.done.toast.includes('额外 +'), '4 charged drops complete holdDew with rewards and bonus');
+    ok(mini.cup.start.mode === 'catch' && mini.cup.start.field && mini.cup.start.cup && parseFloat(mini.cup.start.left0) === 50 && mini.cup.start.charges === 2, 'cupDew shows cup field, cup and count');
+    ok(mini.cup.keyRight.cup === 0.58 && mini.cup.keyRight.aria === '58' && parseFloat(mini.cup.keyRight.left) === 58 && mini.cup.keyLeft.cup === 0.5, 'arrow keys move cup and update aria/position');
+    ok(mini.cup.drag.cup === 0.25 && mini.cup.drag.pointer === 77 && mini.cup.dragEnd.pointer === null, 'pointer drag moves cup during drag and clears on pointerup');
+    ok(mini.cup.miss.collected === 0 && mini.cup.miss.gain === 0, 'drop outside the cup gives no reward');
+    ok(mini.cup.done.currentNull && mini.cup.done.hidden && mini.cup.done.gainsOk && mini.cup.done.gamesDone === 3 && mini.cup.done.targets === 13 && mini.cup.done.toast.includes('完成了「引露入盏」') && mini.cup.done.toast.includes('额外 +'), 'catching 5 drops completes cupDew with rewards and bonus');
+    for (const [key, id, label] of [['sort', '露珠排序', '轮'], ['hold', '屏息蓄露', '滴'], ['cup', '引露入盏', '滴']]){
+      const e = mini.early[key];
+      ok(e.currentNull && e.hidden && e.gainOnFinish === 0 && e.gameDelta === 0 && e.toast.includes(`先收下了 1 ${label}`) && e.toast.includes('已得露珠保留') && e.toast.includes(id), `${key} minigame early finish keeps earned dew and reports unit ${label}`);
+    }
+    for (const [key, expected] of [['sort', '「露珠排序」时间到了 · 排好了 0 轮'], ['hold', '「屏息蓄露」时间到了 · 蓄住了 0 滴'], ['cup', '「引露入盏」时间到了 · 接住了 0 滴']]){
+      const t = mini.timeouts[key];
+      ok(t.currentNull && t.hidden && t.toast === expected && t.gain === 0 && t.gameDelta === 0 && t.targetDelta === 0, `${key} minigame timeout toast: ${expected}`);
+    }
     ok(report.grad.grad0.status.ready === false && report.grad.grad0.host && report.grad.grad0.items === 3 && report.grad.grad0.doneItems === 0 && report.grad.grad0.btnDisabled && !report.grad.grad0.seal, 'graduation progress card starts incomplete and disabled');
     ok(report.grad.grad0.firstInWishes && report.grad.grad0.wishesBeforeCodex, 'collection page order: graduation card -> wishes -> postcards/codex');
     ok(report.grad.grad1.status.bottlesOwned === 5 && report.grad.grad1.status.worldsPlanted === 2 && report.grad.grad1.status.postcardsOwned === 1 && !report.grad.grad1.status.ready && report.grad.grad1.btnDisabled && !report.grad.grad1.seal, 'partial graduation progress tracks 5/9 bottles, 2/6 plants, 1/4 postcards');
@@ -529,6 +890,7 @@ async function runBrowser(){
     ok(report.grad.pcSaved.length === 1 && report.grad.pcSaved[0].href.startsWith('data:image/png;base64,') && report.grad.pcSaved[0].name.includes('明信片') && report.grad.pcSaved[0].name.includes('春-樱信') && report.grad.pcSaveToast.includes('已保存') && report.grad.pcCopied.includes('春 · 樱信') && report.grad.pcShareToast.includes('已复制'), 'postcard saves PNG and copies unified share copy');
     ok(report.grad.insideShare.exists && report.grad.insideShare.copied === report.grad.insideShare.expected && report.grad.insideShare.copied.includes('樱庭瓶') && report.grad.insideShare.copied.includes('tiny-terrarium') && report.grad.insideShare.toast.includes('已复制'), 'inside view share button copies bottle share text with URL');
     ok(report.grad.welcomeInfo.pCount === 3 && report.grad.welcomeInfo.len < 190 && report.grad.helpInfo.open && report.grad.helpInfo.items === 7 && report.grad.helpInfo.notes === 3 && report.grad.helpInfo.hasRange, 'welcome trimmed to 3 lines; help split into 7 short items + 3 notes with volume sliders');
+    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture and CC0 music without retired games');
     ok(report.grad.coachDuringGrace === false && report.grad.coachAfterGrace.on && report.grad.coachAfterGrace.tools && report.grad.coachAfterGrace.text.includes('器具页'), 'coach tips wait out grace period after welcome then fire when actionable');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
     ok(pageErrors.length === 0, 'zero runtime/console errors' + (pageErrors.length ? `: ${pageErrors.slice(0, 3).join(' | ')}` : ''));

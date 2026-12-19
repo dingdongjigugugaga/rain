@@ -47,18 +47,19 @@ ok(!/function spawnEvent\(/.test(html), 'legacy auto-popup spawnEvent removed');
 const bgmMatch = html.match(/<script type="application\/json" id="ttBgm">([\s\S]*?)<\/script>/);
 let bgmStatic = null;
 try { bgmStatic = bgmMatch ? JSON.parse(bgmMatch[1]) : null; } catch (e) { bgmStatic = null; }
-const bgmStaticKeys = ['default', 'jp', 'nl', 'fr', 'mx', 'cn', 'in'];
+const bgmStaticKeys = ['sunny', 'rain', 'breeze', 'jp', 'nl', 'fr', 'mx', 'cn', 'in'];
 const bgmPrefix = 'data:audio/mpeg;base64,';
-ok(!!bgmStatic && bgmStaticKeys.every((k) => bgmStatic[k] && bgmStatic[k].license === 'CC0' && /^https:\/\/freesound\.org\/s\/\d+\/$/.test(bgmStatic[k].source) && bgmStatic[k].bytes > 100000), '7 embedded real CC0 music tracks with freesound sources');
+ok(!!bgmStatic && bgmStaticKeys.every((k) => bgmStatic[k] && bgmStatic[k].license === 'CC0' && bgmStatic[k].artist === 'HoliznaCC0' && /^https:\/\/freemusicarchive\.org\/music\/holiznacc0\/.+/.test(bgmStatic[k].source) && bgmStatic[k].bytes > 300000) && new Set(bgmStaticKeys.map((k) => bgmStatic[k].source)).size === 9, '9 embedded real CC0 music tracks (3 weather + 6 country) from HoliznaCC0 / FMA');
 ok(!!bgmStatic && bgmStaticKeys.every((k) => {
   const d = bgmStatic[k].data || '';
   const b64 = d.startsWith(bgmPrefix) ? d.slice(bgmPrefix.length) : '';
-  return b64.length > 250000 && Buffer.from(b64, 'base64').length === bgmStatic[k].bytes;
-}), 'each embedded MP3 data URL decodes to its declared byte size');
+  return b64.length > 400000 && Buffer.from(b64, 'base64').length === bgmStatic[k].bytes;
+}), 'each of the 9 embedded MP3 data URLs decodes to its declared byte size');
 ok(['dewRush', 'sortDew', 'holdDew', 'cupDew', 'memory', 'timing'].every((id) => new RegExp(`id:'${id}'`).test(html)) && !/id:'(meteor|rainCatch|seedChase)'/.test(html), 'garden table now has 6 distinct minigames including sort/hold/cup');
 ok(/const INSIDE_PALS = \{/.test(html) && /function drawInsidePals\(/.test(html) && /function triggerInsidePal\(/.test(html) && /function startInsideWind\(/.test(html) && /function insideSkySpot\(/.test(html), 'inside companions, sky spot and hold-to-wind helpers present');
 ok(/id:'dewbowl'/.test(html) && /id:'hourglass'/.test(html) && /id:'wishbell'/.test(html) && /dewbowl: ico\(/.test(html) && /hourglass: ico\(/.test(html) && /wishbell: ico\(/.test(html) && /pal\(\)\{/.test(html), 'three new tools, their icons and pal purchase sound present');
 ok(/<title>一捧春山 · A HANDFUL OF SPRING<\/title>/.test(html) && /<h1>一捧春山<\/h1>/.test(html) && /<span class="en">A HANDFUL OF SPRING<\/span>/.test(html) && !/瓶中花园|TINY TERRARIUM/.test(html), 'new brand 一捧春山 / A HANDFUL OF SPRING replaces old name');
+ok(/const WEATHER_KEYS = \['sunny', 'rain', 'breeze'\]/.test(html) && /const WEATHER_WEIGHTS = \{/.test(html) && /const WEATHER_MUSIC = \{/.test(html) && /function randomWeather\(exclude\)/.test(html) && /function nextWeatherDelay\(\)/.test(html) && /function ensureAmbBed\(/.test(html) && /function updateAmbBed\(/.test(html) && /Sound\.setWeather\(state\.weather\)/.test(html), 'weighted random weather, continuous ambience bed and weather-conditioned music helpers present');
 
 function findBrowser(){
   const env = process.env;
@@ -232,6 +233,7 @@ async function runBrowser(){
         catch (e) { insideErrs.push(id + ': ' + e.message); }
       }
       out.insideErrs = insideErrs;
+      state.weather = 'sunny'; Sound.setWeather('sunny');
       openBottleInside('lotus');
       out.lotusTheme = { id: insideId, title: insideTitleEl.textContent, theme: Sound.musicInfo().theme, label: Sound.musicInfo().themeLabel };
       closeBottleInside();
@@ -405,29 +407,73 @@ async function runBrowser(){
           return '';
         } catch (e) { return e.message; }
       };
-      // —— 音乐：页面内嵌 JSON 与 Sound 主题信息 ——
+      // —— 音乐与天气：3 首天气曲 + 6 首国家曲、随机天气与雨声环境 ——
       const bgmNode = document.getElementById('ttBgm');
       let bgmJson = {};
       try { bgmJson = bgmNode ? JSON.parse(bgmNode.textContent) : {}; } catch (e) {}
-      const bgmKeys = ['default', 'jp', 'nl', 'fr', 'mx', 'cn', 'in'];
+      const bgmKeys = ['sunny', 'rain', 'breeze', 'jp', 'nl', 'fr', 'mx', 'cn', 'in'];
       const audioDataset = {
         node: !!bgmNode, keys: Object.keys(bgmJson).sort().join(','), count: Object.keys(bgmJson).length,
-        allValid: bgmKeys.every((k) => bgmJson[k] && bgmJson[k].license === 'CC0' && String(bgmJson[k].source || '').startsWith('https://freesound.org/s/') && String(bgmJson[k].source || '').endsWith('/') && String(bgmJson[k].data || '').startsWith('data:audio/mpeg;base64,') && bgmJson[k].bytes > 100000),
+        allValid: bgmKeys.every((k) => bgmJson[k] && bgmJson[k].license === 'CC0' && bgmJson[k].artist === 'HoliznaCC0' && String(bgmJson[k].source || '').startsWith('https://freemusicarchive.org/music/holiznacc0/') && String(bgmJson[k].data || '').startsWith('data:audio/mpeg;base64,') && bgmJson[k].bytes > 300000),
         sources: new Set(bgmKeys.map((k) => bgmJson[k] && bgmJson[k].source)).size,
         bytesSum: bgmKeys.reduce((s, k) => s + ((bgmJson[k] && bgmJson[k].bytes) || 0), 0),
       };
-      state.settings.music = true;
-      Sound.syncVolumes();
+      state.settings.music = true; state.settings.sound = true; state.weather = 'sunny';
+      Sound.setWeather('sunny'); Sound.syncVolumes(); Sound.wake();
       const musicDef = Sound.musicInfo();
+      const weatherMusic = {};
+      for (const w of ['rain', 'breeze', 'sunny']){
+        state.weather = w; Sound.setWeather(w);
+        const mi = Sound.musicInfo();
+        weatherMusic[w] = { theme: mi.theme, label: mi.themeLabel, track: mi.track, artist: mi.artist, source: mi.source, license: mi.license, place: mi.placeTheme, weatherTheme: mi.weatherTheme, weather: mi.weather, ambienceBed: mi.ambienceBed };
+      }
       openBottleInside('lotus');
       const musicLotus = Sound.musicInfo();
+      state.weather = 'rain'; Sound.setWeather('rain');
+      const musicLotusRain = Sound.musicInfo();
+      state.weather = 'sunny'; Sound.setWeather('sunny');
       closeBottleInside();
       const musicBack = Sound.musicInfo();
+      const ACtor2 = window.AudioContext || window.webkitAudioContext;
+      const origNoiseSrc = ACtor2 && ACtor2.prototype.createBufferSource;
+      const origOsc2 = ACtor2 && ACtor2.prototype.createOscillator;
+      let noiseSrcCount = 0, toneOscCount = 0;
+      if (origNoiseSrc) ACtor2.prototype.createBufferSource = function(){ noiseSrcCount++; return origNoiseSrc.call(this); };
+      if (origOsc2) ACtor2.prototype.createOscillator = function(){ toneOscCount++; return origOsc2.call(this); };
+      let rainSfx = {};
+      try {
+        state.weather = 'rain';
+        const nb0 = noiseSrcCount, ob0 = toneOscCount;
+        Sound.weather('rain');
+        const popTxt = weatherPopData().body;
+        rainSfx = { noise: noiseSrcCount - nb0, tones: toneOscCount - ob0, theme: Sound.musicInfo().theme, label: Sound.musicInfo().themeLabel, pop: popTxt.includes('雨落玻璃') && popTxt.includes('雨声') };
+      } finally {
+        if (origNoiseSrc) ACtor2.prototype.createBufferSource = origNoiseSrc;
+        if (origOsc2) ACtor2.prototype.createOscillator = origOsc2;
+      }
+      const origRand = Math.random;
+      const randSeq = [], rollSeq = [];
+      let rollTimer = 0;
+      try {
+        Math.random = () => 0.05; randSeq.push(randomWeather());
+        Math.random = () => 0.45; randSeq.push(randomWeather());
+        Math.random = () => 0.80; randSeq.push(randomWeather());
+        state.weather = 'sunny'; state.settings.sound = false;
+        Math.random = () => 0.99;
+        rollWeather(false); rollSeq.push(state.weather); rollTimer = state.wTimer;
+        rollWeather(false); rollSeq.push(state.weather);
+        rollWeather(false); rollSeq.push(state.weather);
+      } finally { Math.random = origRand; state.settings.sound = true; }
+      state.weather = 'sunny'; state.wTimer = 30; Sound.setWeather('sunny'); state.settings.sound = true;
       out.audio = {
         ...audioDataset,
-        def: { enabled: musicDef.enabled, theme: musicDef.theme, label: musicDef.themeLabel, track: musicDef.track, artist: musicDef.artist, source: musicDef.source, license: musicDef.license, audio: musicDef.audio },
-        lotus: { theme: musicLotus.theme, label: musicLotus.themeLabel, track: musicLotus.track, artist: musicLotus.artist, source: musicLotus.source, license: musicLotus.license },
-        back: { theme: musicBack.theme, label: musicBack.themeLabel, track: musicBack.track, artist: musicBack.artist, source: musicBack.source, license: musicBack.license },
+        def: { enabled: musicDef.enabled, theme: musicDef.theme, label: musicDef.themeLabel, track: musicDef.track, artist: musicDef.artist, source: musicDef.source, license: musicDef.license, audio: musicDef.audio, place: musicDef.placeTheme },
+        weather: weatherMusic,
+        lotus: { theme: musicLotus.theme, label: musicLotus.themeLabel, track: musicLotus.track, artist: musicLotus.artist, source: musicLotus.source, license: musicLotus.license, place: musicLotus.placeTheme, weatherTheme: musicLotus.weatherTheme },
+        lotusRain: { theme: musicLotusRain.theme, label: musicLotusRain.themeLabel, track: musicLotusRain.track, place: musicLotusRain.placeTheme, weatherTheme: musicLotusRain.weatherTheme },
+        back: { theme: musicBack.theme, label: musicBack.themeLabel, track: musicBack.track, artist: musicBack.artist, source: musicBack.source, license: musicBack.license, place: musicBack.placeTheme },
+        rainSfx,
+        weatherRand: { initial: randSeq.join(','), rolls: rollSeq.join(','), changedEveryTime: rollSeq.every((w, i) => i === 0 || w !== rollSeq[i - 1]), timer: +rollTimer.toFixed(2) },
       };
       // —— 瓶内伙伴：12 种齐全，未邀请/已邀请不同标签，各有脉冲与专属特效 ——
       openBottleInside('main'); resizeInsideCanvas();
@@ -919,9 +965,14 @@ async function runBrowser(){
     ok(report.newGames.timingDone.currentNull && report.newGames.timingDone.hidden && report.newGames.timingDone.gamesDone === 2 && report.newGames.timingDone.targets === 10 && report.newGames.timingDone.toast.includes('完成了「接露时机」'), '4 timing hits complete timing game with bonus toast');
     ok(report.newGames.memEarly.currentNull && report.newGames.memEarly.hidden && report.newGames.memEarly.toast.includes('先收下了 1 对'), 'early finish keeps memory pairs and reports unit 对');
     const r16 = report.round16Inside;
-    ok(report.audio.node && report.audio.count === 7 && report.audio.keys === 'cn,default,fr,in,jp,mx,nl' && report.audio.allValid && report.audio.sources === 7 && report.audio.bytesSum > 2000000, 'ttBgm embeds 7 valid CC0 MP3 tracks from distinct freesound sources');
-    ok(report.audio.def.enabled && report.audio.def.theme === 'default' && report.audio.def.label === '花园晨曲' && report.audio.def.track === 'Simple Relaxing Guitar Loop' && report.audio.def.artist === 'Kodack' && report.audio.def.source === 'https://freesound.org/s/395037/' && report.audio.def.license === 'CC0', 'default theme reports real CC0 track metadata');
-    ok(report.audio.lotus.theme === 'in' && report.audio.lotus.label === '天竺莲谣' && report.audio.lotus.track === 'Free Style Sitar' && report.audio.lotus.artist === 'FuzzyTuesday' && report.audio.lotus.source === 'https://freesound.org/s/754604/' && report.audio.lotus.license === 'CC0' && report.audio.back.theme === 'default' && report.audio.back.label === '花园晨曲', 'lotus switches to CC0 sitar track and close restores default theme');
+    ok(report.audio.node && report.audio.count === 9 && report.audio.keys === 'breeze,cn,fr,in,jp,mx,nl,rain,sunny' && report.audio.allValid && report.audio.sources === 9 && report.audio.bytesSum > 3000000, 'ttBgm embeds 9 valid CC0 MP3 tracks (3 weather + 6 country) from HoliznaCC0');
+    ok(report.audio.def.enabled && report.audio.def.theme === 'sunny' && report.audio.def.label === '晴日拾光' && report.audio.def.track === 'Bubbles (Lofi, Bright, Relaxed)' && report.audio.def.artist === 'HoliznaCC0' && report.audio.def.source === 'https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/bubbles-lofi-bright-relaxed/' && report.audio.def.license === 'CC0' && report.audio.def.place === 'default', 'default sunny theme reports new HoliznaCC0 CC0 track metadata');
+    ok(report.audio.weather.rain.theme === 'rain' && report.audio.weather.rain.label === '雨落玻璃' && report.audio.weather.rain.track === 'Drifting Piano' && report.audio.weather.rain.artist === 'HoliznaCC0' && report.audio.weather.rain.license === 'CC0' && report.audio.weather.breeze.theme === 'breeze' && report.audio.weather.breeze.label === '风过叶梢' && report.audio.weather.breeze.track === 'Birds (LoFi, Chill)' && report.audio.weather.breeze.license === 'CC0' && report.audio.weather.sunny.theme === 'sunny' && report.audio.weather.sunny.label === '晴日拾光', 'weather themes switch to distinct rain / breeze / sunny CC0 tracks');
+    ok(report.audio.lotus.theme === 'in' && report.audio.lotus.label === '天竺莲谣' && report.audio.lotus.track === 'Lucid (Lofi, Dreamy, Chill)' && report.audio.lotus.artist === 'HoliznaCC0' && report.audio.lotus.source === 'https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/lucid-lofi-dreamy-chill/' && report.audio.lotus.license === 'CC0' && report.audio.lotus.place === 'in' && report.audio.lotus.weatherTheme === 'sunny', 'lotus inside scene uses its sunny-day country theme (天竺莲谣)');
+    ok(report.audio.lotusRain.theme === 'rain' && report.audio.lotusRain.label === '雨落玻璃' && report.audio.lotusRain.track === 'Drifting Piano' && report.audio.lotusRain.place === 'in' && report.audio.lotusRain.weatherTheme === 'rain', 'rainy weather overrides country track with 雨落玻璃 while keeping place theme');
+    ok(report.audio.back.theme === 'sunny' && report.audio.back.label === '晴日拾光' && report.audio.back.place === 'default', 'closing the bottle restores sunny weather theme on desktop');
+    ok(report.audio.rainSfx.theme === 'rain' && report.audio.rainSfx.label === '雨落玻璃' && report.audio.rainSfx.noise >= 2 && report.audio.rainSfx.tones >= 1 && report.audio.rainSfx.pop, 'rain weather plays noise-based rain SFX, switches to rain music and describes it in weather popover');
+    ok(report.audio.weatherRand.initial === 'sunny,rain,breeze' && report.audio.weatherRand.rolls === 'breeze,rain,breeze' && report.audio.weatherRand.changedEveryTime && Math.abs(report.audio.weatherRand.timer - 41.78) < 0.02, 'weighted random weather rolls all three and never repeats the same weather twice in a row');
     ok(r16.pals.kinds === 'ant,bee,bird,butterfly,deer,firefly,frog,hedgehog,ladybug,snail,spider,squirrel' && r16.pals.drawKinds === r16.pals.kinds && r16.pals.tapLines === 12 && r16.pals.mainLen === 6 && r16.pals.perBottle === '6,4,4,4,5,4,5,4,5,5' && r16.pals.inBounds, 'all 12 companion kinds render across 10 bottles with tap lines');
     ok(r16.pals.unowned.label === '萤火虫来串门 · 伙伴页可邀请' && r16.pals.unowned.pulses === 1 && r16.pals.unowned.palFx === 1 && r16.pals.unowned.bits >= 5 && r16.pals.unowned.tapDelta === 1 && r16.pals.unowned.fxErr === '', 'tapping an uninvited companion gives visit label, pulse, pal fx and bits');
     ok(r16.pals.owned.label === '微光 · 在你掌心亮了亮' && r16.pals.owned.label === r16.pals.owned.expected && r16.pals.owned.pulses === 1 && r16.pals.owned.palFx === 1 && r16.pals.owned.bits >= 5 && r16.pals.owned.tapDelta === 1, 'tapping an invited companion gives its dedicated line and pulse');
@@ -962,7 +1013,7 @@ async function runBrowser(){
     ok(report.grad.pcSaved.length === 1 && report.grad.pcSaved[0].href.startsWith('data:image/png;base64,') && report.grad.pcSaved[0].name.includes('一捧春山') && report.grad.pcSaved[0].name.includes('明信片') && report.grad.pcSaved[0].name.includes('春-樱信') && report.grad.pcSaveToast.includes('已保存') && report.grad.pcCopied.includes('春 · 樱信') && report.grad.pcShareToast.includes('已复制'), 'postcard saves PNG and copies unified share copy');
     ok(report.grad.insideShare.exists && report.grad.insideShare.copied === report.grad.insideShare.expected && report.grad.insideShare.copied.includes('一捧春山') && report.grad.insideShare.copied.includes('A HANDFUL OF SPRING') && report.grad.insideShare.copied.includes('樱庭瓶') && report.grad.insideShare.copied.includes('tiny-terrarium') && report.grad.insideShare.toast.includes('已复制'), 'inside view share button copies branded bottle text with URL');
     ok(report.grad.welcomeInfo.pCount === 3 && report.grad.welcomeInfo.len < 190 && report.grad.helpInfo.open && report.grad.helpInfo.items === 7 && report.grad.helpInfo.notes === 3 && report.grad.helpInfo.hasRange, 'welcome trimmed to 3 lines; help split into 7 short items + 3 notes with volume sliders');
-    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风', '聚露盘', '小沙漏', '许愿铃'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture, CC0 music and new tools without retired games');
+    ok(['露珠排序', '屏息蓄露', '引露入盏', 'CC0', '伙伴', '起一阵轻风', '聚露盘', '小沙漏', '许愿铃', '雨落玻璃', '风过叶梢', '晴日拾光', '20–42'].every((t) => report.grad.helpInfo.text.includes(t)) && !['流星雨', '接雨滴', '追蒲公英'].some((t) => report.grad.helpInfo.text.includes(t)), 'in-game help lists new minigames, companions, wind gesture, weather music/sounds and new tools without retired games');
     ok(report.grad.coachDuringGrace === false && report.grad.coachAfterGrace.on && report.grad.coachAfterGrace.tools && report.grad.coachAfterGrace.text.includes('器具页'), 'coach tips wait out grace period after welcome then fire when actionable');
     ok(report.save.roundtrip && report.save.badRejected, 'save code export/decode roundtrip');
     const T = report.tools;

@@ -75,6 +75,7 @@ ok(/const PAL_ROAM = \{\}/.test(html) && /function palRoamOf\(/.test(html) && /f
 ok(/const INSIDE_PAL_GOLDEN = 2\.399963/.test(html) && /function insidePalHash\(/.test(html) && /function insidePalUnit\(/.test(html) && /const onscreen = Math\.abs\(da\) <= INSIDE_PANO_FOV \* 0\.5/.test(html) && /if \(!pal\.onscreen\) continue;/.test(html) && /if \(pal\.face < 0\) c\.scale\(-1, 1\)/.test(html) && /handleInsideTap\(x, y\);/.test(html) && /insideMainPlantAt\(x - insidePanoShift\(W\), y\)/.test(html), 'inside-bottle companions live in the ring world, project with camera yaw and skip off-screen sprites instead of sticking to the screen');
 ok(/const HOME_ROOMS = \{/.test(html) && /study: \{ name: '园艺房'/.test(html) && /living: \{ name: '客厅'/.test(html) && /bedroom: \{ name: '卧室'/.test(html) && /sunroom: \{ name: '阳光房'/.test(html) && /id="houseNav"/.test(html) && /data-room="study"/.test(html) && /data-room="living"/.test(html) && /data-room="bedroom"/.test(html) && /data-room="sunroom"/.test(html) && /function setHomeRoom\(/.test(html) && /function drawLivingRoom\(/.test(html) && /function drawBedroomRoom\(/.test(html) && /function drawSunroomRoom\(/.test(html) && /if \(homeRoom === 'study'\)\{/.test(html) && /function livingCatLayout\(/.test(html) && /function bedroomCatLayout\(/.test(html) && /function sunroomCatLayout\(/.test(html), 'cozy house expands to four switchable rooms (study, living, bedroom, sunroom) with a room dock and per-room cat walkways');
 ok(/function catUpdate\(/.test(html) && /function houseCatMetrics\(/.test(html) && /function drawHouseCat\(/.test(html) && /function drawCatWalking\(/.test(html) && /function drawCatSitting\(/.test(html) && /function drawCatJumping\(/.test(html) && /const meow = \(f, delay, pan\) =>/.test(html) && /meow\(620, 0, -0\.08\)/.test(html) && /meow\(700, 0\.27, 0\.03\)/.test(html) && /meow\(560, 0\.58, 0\.1\)/.test(html) && /cat: \['喵～', '喵喵！', '喵呜～'/.test(html) && /size: isCat \? Math\.round\(clamp\(11 \+ view\.S \* 0\.6, 11, 13\)\)/.test(html) && /function houseSpecialHitAt\(/.test(html) && /function performHouseSpecial\(/.test(html) && /roomFire\(\)\{/.test(html) && /roomLamp\(\)\{/.test(html) && /roomMist\(\)\{/.test(html), 'the cat walks/sits/sleeps/jumps between perches, meows three times with a smaller whisper text, and rooms offer clickable fire/lamp/mist details');
+ok(/const fxVisible = \(f\) => f\.room \? f\.room === homeRoom : inStudy;/.test(html) && /if \(!fxVisible\(p\)\) continue;/.test(html) && /if \(!fxVisible\(tx\)\) continue;/.test(html) && /homeRoom !== 'study' \|\| !spawnFlyDrop\(x, y\)/.test(html) && /if \(homeRoom !== 'study' \|\| REDUCED \|\| !flyLayerEl/.test(html) && /if \(room !== 'study'\) clearFlyDrops\(\);/.test(html) && /text: line, age: 0, life: isCat \? 1\.9 : 2\.25, color: col, room: homeRoom/.test(html) && /text: houseJoy\.fire \? '炉火噼啪，屋子暖起来了'/.test(html), 'dew/bottle-world fx (floating gains, droplets, ripples, fly drops) render only in the study while room-tagged house fx show only in their own room');
 
 function findBrowser(){
   const env = process.env;
@@ -442,6 +443,7 @@ async function runBrowser(){
         const wL = windowRect(), rectH = canvas.getBoundingClientRect();
         canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectH.left + wL.x + wL.w / 2, clientY: rectH.top + wL.y + wL.h / 2, bubbles: true }));
         hsOut.noWindowInLiving = !windowSceneOpen && !insideOpen && !modalOpen;
+        hsOut.flyHidden = { spawn: spawnFlyDrop(60, 60), len: flyDrops.length, layerKids: flyLayerEl ? flyLayerEl.children.length : 0 };
         const roomIdsH = ['study', 'living', 'bedroom', 'sunroom'];
         hsOut.catRoam = {};
         for (const room of roomIdsH){
@@ -470,7 +472,7 @@ async function runBrowser(){
         fxTexts.length = 0; state.roomLife = { cat: 0, tea: 0, record: 0, clock: 0, allDone: false };
         const catRes = performRoomLife('cat');
         const catTx = fxTexts[fxTexts.length - 1] || {};
-        hsOut.catClick = { line: catRes && catRes.line, size: catTx.size || 0, life: +(catTx.life || 0).toFixed(2), count: state.roomLife.cat, mode: catStateOf('study').mode };
+        hsOut.catClick = { line: catRes && catRes.line, size: catTx.size || 0, life: +(catTx.life || 0).toFixed(2), count: state.roomLife.cat, mode: catStateOf('study').mode, room: catTx.room || '' };
         const inter = {};
         homeRoom = 'living';
         const fireM = livingFireMetrics();
@@ -478,6 +480,7 @@ async function runBrowser(){
         const fireBefore = houseJoy.fire;
         performHouseSpecial('fire');
         inter.fireToggled = houseJoy.fire !== fireBefore;
+        inter.fireRoom = (fxTexts[fxTexts.length - 1] || {}).room || '';
         houseJoy.fire = fireBefore;
         const lmL = livingLampMetrics();
         inter.lampHit = (houseSpecialHitAt(lmL.x, lmL.topY) || {}).kind || '';
@@ -1577,6 +1580,7 @@ async function runBrowser(){
       ok(cc.count === 1 && cc.size >= 10 && cc.size <= 13 && cc.life <= 2.0 && /喵/.test(cc.line || ''), 'petting the cat floats a small whisper-sized meow line and keeps her seated briefly');
       const it = hs.inter || {};
       ok(it.fireHit === 'fire' && it.fireToggled && it.lampHit === 'lamp' && it.lampToggled && it.bedLampHit === 'lamp' && it.mistHit === 'mist' && it.mistOn, 'living-room fireplace/lamp, bedroom night lamp and sunroom watering can are clickable room props');
+      ok(hs.flyHidden && hs.flyHidden.spawn === false && hs.flyHidden.len === 0 && hs.flyHidden.layerKids === 0 && cc.room === 'study' && it.fireRoom === 'living', 'dew-drop effects stay hidden outside the study while house props keep their own room-tagged fx');
       const hi4 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
       ok(['客厅', '卧室', '阳光房', '喵喵叫'].every((t) => hi4.includes(t)), 'in-game help introduces the extra rooms and the meowing cat');
     }

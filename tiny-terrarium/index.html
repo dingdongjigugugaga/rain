@@ -3884,7 +3884,7 @@ function performRoomLife(id){
     const col = id === 'cat' ? '#A45E4E' : id === 'tea' ? '#7A5A38' : id === 'record' ? '#3F614C' : '#5C5A46';
     const isCat = id === 'cat';
     fxTexts.push({
-      x: a.x, y: a.y, text: line, age: 0, life: isCat ? 1.9 : 2.25, color: col,
+      x: a.x, y: a.y, text: line, age: 0, life: isCat ? 1.9 : 2.25, color: col, room: homeRoom,
       // 摸猫时的字小一点、轻一点，像一句悄悄话
       size: isCat ? Math.round(clamp(11 + view.S * 0.6, 11, 13)) : Math.round(clamp(14 + view.S * 1.6, 14, 17)),
     });
@@ -3897,7 +3897,7 @@ function performRoomLife(id){
       const sp = 22 + (i % 3) * 12;
       fxParticles.push({
         x: a.x, y: a.y + 7, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-        grav: 46, age: 0, life: 0.9 + (i % 4) * 0.14,
+        grav: 46, age: 0, life: 0.9 + (i % 4) * 0.14, room: homeRoom,
         color: pcols[i % pcols.length], r: 1.6 + (i % 3) * 0.7,
       });
     }
@@ -3922,7 +3922,7 @@ function performRoomLife(id){
       roomJoy.allAt = now;
       fxTexts.push({
         x: view.W * 0.5, y: Math.max(92, view.H * 0.34), text: '小屋的日常 · 四样小物都打过招呼啦',
-        age: 0, life: 3.1, color: '#6B5536', size: Math.round(clamp(16 + view.S * 1.2, 16, 19)),
+        age: 0, life: 3.1, color: '#6B5536', room: homeRoom, size: Math.round(clamp(16 + view.S * 1.2, 16, 19)),
       });
       const cols = ['#F3C6A5', '#A7C4A0', '#F6E1A8', '#E9A9A0', '#C8DDE0'];
       for (let i = 0; i < 22; i++){
@@ -3930,7 +3930,7 @@ function performRoomLife(id){
         const sp = 54 + (i % 5) * 17;
         fxParticles.push({
           x: view.W * 0.5 + (i - 11) * 4, y: Math.max(96, view.H * 0.34) + 10,
-          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, grav: 120,
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, grav: 120, room: homeRoom,
           age: 0, life: 1.45 + (i % 4) * 0.2, color: cols[i % cols.length], r: 2 + (i % 3) * 0.8,
         });
       }
@@ -6921,34 +6921,40 @@ function drawEnvLeaves(){
 }
 
 function drawFx(){
-  for (const rp of ripples){
-    const u = rp.age / rp.life;
-    ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - u)})`;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(rp.x, rp.y, 6 + u * 30, 0, TAU); ctx.stroke();
-  }
-  for (const pr of plantRings){
-    const u = clamp(pr.age / pr.life, 0, 1);
-    const e = 1 - Math.pow(1 - u, 2.4);
-    ctx.globalAlpha = (1 - u) * 0.72;
-    ctx.strokeStyle = pr.col;
-    ctx.lineWidth = 2.2 * (1 - u * 0.5);
-    ctx.beginPath();
-    ctx.ellipse(pr.x, pr.y - 2 * pr.size, (10 + e * 36) * pr.size, (4 + e * 12) * pr.size, 0, 0, TAU);
-    ctx.stroke();
-    ctx.fillStyle = '#FFF6D8';
-    for (let i = 0; i < 5; i++){
-      const ang = -Math.PI / 2 + (i - 2) * 0.42;
-      const d = (10 + e * 38) * pr.size;
+  const inStudy = homeRoom === 'study';
+  // 带 room 标记的是房间自己的小反馈；没标记的是玻璃钟罩 / 瓶内世界的反馈，只在园艺房显示
+  const fxVisible = (f) => f.room ? f.room === homeRoom : inStudy;
+  if (inStudy){
+    for (const rp of ripples){
+      const u = rp.age / rp.life;
+      ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - u)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, 6 + u * 30, 0, TAU); ctx.stroke();
+    }
+    for (const pr of plantRings){
+      const u = clamp(pr.age / pr.life, 0, 1);
+      const e = 1 - Math.pow(1 - u, 2.4);
+      ctx.globalAlpha = (1 - u) * 0.72;
+      ctx.strokeStyle = pr.col;
+      ctx.lineWidth = 2.2 * (1 - u * 0.5);
       ctx.beginPath();
-      ctx.arc(pr.x + Math.cos(ang) * d * 0.5, pr.y - 24 * pr.size - e * d * 0.85, 1.5 * pr.size * (1 - u * 0.4), 0, TAU);
-      ctx.fill();
+      ctx.ellipse(pr.x, pr.y - 2 * pr.size, (10 + e * 36) * pr.size, (4 + e * 12) * pr.size, 0, 0, TAU);
+      ctx.stroke();
+      ctx.fillStyle = '#FFF6D8';
+      for (let i = 0; i < 5; i++){
+        const ang = -Math.PI / 2 + (i - 2) * 0.42;
+        const d = (10 + e * 38) * pr.size;
+        ctx.beginPath();
+        ctx.arc(pr.x + Math.cos(ang) * d * 0.5, pr.y - 24 * pr.size - e * d * 0.85, 1.5 * pr.size * (1 - u * 0.4), 0, TAU);
+        ctx.fill();
+      }
     }
   }
   ctx.globalAlpha = 1;
   const pc = fxParticles.length;
   for (let i = 0; i < pc; i++){
     const p = fxParticles[i];
+    if (!fxVisible(p)) continue;
     const u = p.age / p.life;
     ctx.globalAlpha = Math.max(0, 1 - u) * (p.a === undefined ? 1 : p.a);
     ctx.fillStyle = p.color;
@@ -6956,6 +6962,7 @@ function drawFx(){
   }
   ctx.globalAlpha = 1;
   for (const tx of fxTexts){
+    if (!fxVisible(tx)) continue;
     const u = tx.age / tx.life;
     const a = u < 0.14 ? u / 0.14 : 1 - smooth(0.55, 1, u);
     const y = tx.y - 46 * (1 - Math.pow(1 - u, 2.2));
@@ -8538,6 +8545,7 @@ function setHomeRoom(room, silent){
   if (!HOME_ROOMS[room] || room === homeRoom) return;
   homeRoom = room;
   roomFade = 1;
+  if (room !== 'study') clearFlyDrops();
   catStateOf(room);
   hoverRoom = null; hoverWindow = false; hoverBottleId = null;
   if (canvas){ canvas.style.cursor = ''; canvas.title = ''; }
@@ -8585,10 +8593,10 @@ function performHouseSpecial(kind){
     if (houseJoy.fire) Sound.roomFire(); else Sound.roomFireOut();
     const fm = livingFireMetrics();
     const a = { x: fm.cx, y: fm.mantelY + 8 };
-    fxTexts.push({ x: a.x, y: a.y, text: houseJoy.fire ? '炉火噼啪，屋子暖起来了' : '炉火先歇一会儿', age: 0, life: 2.0, color: '#8A5638', size: Math.round(clamp(12 + view.S * 0.8, 12, 14)) });
+    fxTexts.push({ x: a.x, y: a.y, text: houseJoy.fire ? '炉火噼啪，屋子暖起来了' : '炉火先歇一会儿', age: 0, life: 2.0, color: '#8A5638', room: homeRoom, size: Math.round(clamp(12 + view.S * 0.8, 12, 14)) });
     const cols = ['#FFD27A', '#FF9E5A', '#FFE8B0'];
     for (let i = 0; i < 9; i++){
-      fxParticles.push({ x: a.x + (i - 4) * 5, y: a.y + 16, vx: (i - 4) * 7, vy: -22 - (i % 3) * 12, grav: 38, age: 0, life: 0.9 + (i % 3) * 0.2, color: cols[i % 3], r: 1.6 + (i % 2) });
+      fxParticles.push({ x: a.x + (i - 4) * 5, y: a.y + 16, vx: (i - 4) * 7, vy: -22 - (i % 3) * 12, grav: 38, age: 0, life: 0.9 + (i % 3) * 0.2, color: cols[i % 3], room: homeRoom, r: 1.6 + (i % 2) });
     }
   } else if (kind === 'lamp'){
     houseJoy.lamp = !houseJoy.lamp; houseJoy.lampAt = curTime;
@@ -8596,15 +8604,15 @@ function performHouseSpecial(kind){
     let a;
     if (homeRoom === 'bedroom'){ const st = bedroomNightstandMetrics(); a = { x: st.cx, y: st.topY - 74 }; }
     else { const lm = livingLampMetrics(); a = { x: lm.x, y: lm.topY - lm.r - 10 }; }
-    fxTexts.push({ x: a.x, y: a.y, text: houseJoy.lamp ? '灯亮了，暖暖的' : '灯关了，留一点月光', age: 0, life: 1.9, color: '#7A5A38', size: Math.round(clamp(12 + view.S * 0.7, 12, 14)) });
+    fxTexts.push({ x: a.x, y: a.y, text: houseJoy.lamp ? '灯亮了，暖暖的' : '灯关了，留一点月光', age: 0, life: 1.9, color: '#7A5A38', room: homeRoom, size: Math.round(clamp(12 + view.S * 0.7, 12, 14)) });
   } else if (kind === 'mist'){
     houseJoy.mistAt = curTime;
     Sound.roomMist();
     const can = sunroomCanMetrics();
-    fxTexts.push({ x: can.cx - 24, y: can.topY - 20, text: '给花花草草洒了点水', age: 0, life: 2.1, color: '#3F6B60', size: Math.round(clamp(12 + view.S * 0.7, 12, 14)) });
+    fxTexts.push({ x: can.cx - 24, y: can.topY - 20, text: '给花花草草洒了点水', age: 0, life: 2.1, color: '#3F6B60', room: homeRoom, size: Math.round(clamp(12 + view.S * 0.7, 12, 14)) });
     const cols = ['#CFEFF5', '#FFFFFF', '#9FD8C4'];
     for (let i = 0; i < 10; i++){
-      fxParticles.push({ x: can.x - 8, y: can.y + 12, vx: -28 - (i % 4) * 9, vy: -18 - (i % 3) * 8, grav: 46, age: 0, life: 0.8 + (i % 3) * 0.18, color: cols[i % 3], r: 1.5 + (i % 2) * 0.7 });
+      fxParticles.push({ x: can.x - 8, y: can.y + 12, vx: -28 - (i % 4) * 9, vy: -18 - (i % 3) * 8, grav: 46, age: 0, life: 0.8 + (i % 3) * 0.18, color: cols[i % 3], room: homeRoom, r: 1.5 + (i % 2) * 0.7 });
     }
   }
   return true;
@@ -10382,8 +10390,8 @@ function collectDrop(index, x, y){
   }
   ripples.push({ x, y, age: 0, life: 0.45 });
   Sound.dew(true);
-  // 水滴沿弧线飞向罐子，抵达时再让 HUD 数字弹跳；减动效、入冬白幕或过于密集时直接弹跳
-  if (winterFx || !spawnFlyDrop(x, y)) popDewHud();
+  // 水滴沿弧线飞向罐子，抵达时再让 HUD 数字弹跳；不在园艺房、减动效、入冬白幕或过于密集时只弹跳数字
+  if (winterFx || homeRoom !== 'study' || !spawnFlyDrop(x, y)) popDewHud();
   updateHud();
 }
 
@@ -10394,7 +10402,7 @@ function clearFlyDrops(){
   flyDrops = [];
 }
 function spawnFlyDrop(x, y){
-  if (REDUCED || !flyLayerEl || flyDrops.length >= MAX_FLY_DROPS) return false;
+  if (homeRoom !== 'study' || REDUCED || !flyLayerEl || flyDrops.length >= MAX_FLY_DROPS) return false;
   const rect = canvas.getBoundingClientRect();
   const el = document.createElement('div');
   el.className = 'fly-drop';

@@ -11501,24 +11501,60 @@ function insideGuestAdvance(id, nowSec){
   }
   return insideGuest.kind;
 }
-function insidePalList(id){
+/* —— 瓶内 360° 的伙伴住在瓶子的环形世界里 ——
+   每只伙伴有一个绕瓶一周的方位角 ang（按黄金角 + 瓶子偏移自然散落在前后左右），
+   平时在自己的小地盘里慢慢随机踱步；画面只按当前镜头朝向（insideYaw）把瓶内世界投影出来，
+   所以转动视角时它们会跟着全景一起移动，转到身后就看不见，转回来又能遇见。 */
+const INSIDE_PAL_GOLDEN = 2.399963229728653;
+function insidePalHash(str){
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h || 13579;
+}
+function insidePalUnit(h, salt){
+  let v = Math.imul((h ^ Math.imul(salt + 1, 374761393)) >>> 0, 668265263) >>> 0;
+  v ^= v >>> 13; v = Math.imul(v, 1274126177) >>> 0;
+  return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+}
+function insidePalList(id, nowSec){
   const base = insidePalSlots(id);
   const W = insideW, H = insideH, u = insidePalU();
-  const t = performance.now() / 1000;
+  const t = nowSec == null ? performance.now() / 1000 : nowSec;
   const guestKind = insideGuestAdvance(id, t);
+  const bottleOff = id === 'main' ? 0 : insidePalUnit(insidePalHash(id), 91) * TAU;
   // 已邀请的伙伴常驻瓶内；未邀请的只在偶尔来串门的那一小会儿出现
   const active = base.map((p, idx) => ({ p, idx })).filter(({ p }) => state.pals[p.kind] || p.kind === guestKind);
   return active.map(({ p, idx: i }) => {
     const s = u * (p.scale || 1);
-    const ph = i * 1.7 + p.fx * 5 + p.fy * 3;
-    let dx = 0, dy = 0;
+    const h = insidePalHash(id + ':' + p.kind + ':' + i);
+    const R = (salt) => insidePalUnit(h, salt);
+    // 世界上住哪儿：绕瓶一圈，按黄金角铺开；主瓶第一格（萤火虫）在正面
+    const ang0 = wrapAngle(i * INSIDE_PAL_GOLDEN + bottleOff + (p.air ? 0.16 : 0));
+    const amp = (p.air ? 0.4 : 0.42) * (0.82 + R(1) * 0.36);
+    const f1 = 0.052 + R(2) * 0.034, f2 = 0.118 + R(3) * 0.048;
+    const p1 = R(4) * TAU, p2 = R(5) * TAU;
+    // 在自己的地盘里慢慢随机走动（两组不同步的摆动叠加，转向时自然放慢）
+    const ang = wrapAngle(ang0 + Math.sin(t * f1 + p1) * amp + Math.sin(t * f2 + p2) * amp * 0.38);
+    const vel = Math.cos(t * f1 + p1) * f1 + Math.cos(t * f2 + p2) * f2 * 0.38;
+    // 只会被当前镜头看到的那一面绘制出来；转动视角时跟全景一起平移
+    const da = wrapAngle(ang - insideYaw);
+    const onscreen = Math.abs(da) <= INSIDE_PANO_FOV * 0.5;
+    const x = clamp(W / 2 + da * (W / INSIDE_PANO_FOV), 0, W);
+    const groundY = p.fy * H;
+    let y = groundY;
     if (p.air){
-      dx = Math.sin(t * 0.6 + ph) * 12 * u;
-      dy = Math.sin(t * 1.55 + ph) * 7 * u;
+      y = groundY
+        + Math.sin(t * (0.24 + R(6) * 0.14) + R(7) * TAU) * H * (0.032 + R(8) * 0.028)
+        + Math.sin(t * (0.62 + R(9) * 0.22) + p1) * H * 0.01;
+      y = clamp(y, H * 0.14, H * 0.72);
     } else {
-      dy = -Math.abs(Math.sin(t * 1.15 + ph)) * 1.8 * u;
+      const bob = Math.abs(Math.sin(t * (1.0 + R(6) * 0.5) + p1)) * (1.1 + R(7) * 1.4) * u;
+      let hop = 0;
+      if (p.kind === 'frog') hop = Math.pow(Math.max(0, Math.sin(t * (0.95 + R(9) * 0.35) + p2)), 6) * 9 * u;
+      else if (p.kind === 'squirrel') hop = Math.pow(Math.max(0, Math.sin(t * (1.25 + R(9) * 0.4) + p2)), 8) * 6 * u;
+      else if (p.kind === 'ladybug') hop = Math.pow(Math.max(0, Math.sin(t * (0.8 + R(9) * 0.3) + p2)), 12) * 10 * u;
+      y = groundY - bob - hop;
     }
-    const x = p.fx * W + dx, y = p.fy * H + dy;
     const bodyLift = (p.kind === 'deer' ? 22 : 14) * s;
     const owned = !!state.pals[p.kind];
     const guest = !owned && p.kind === guestKind;
@@ -11526,7 +11562,9 @@ function insidePalList(id){
       ? Math.min(clamp((t - insideGuest.start) / INSIDE_GUEST.fade, 0, 1), clamp((insideGuest.end - t) / INSIDE_GUEST.fade, 0, 1))
       : 1;
     return {
-      p, i, kind: p.kind, key: p.kind + ':' + p.fx + ':' + p.fy, x, y, s,
+      p, i, kind: p.kind, key: p.kind + ':' + p.fx + ':' + p.fy,
+      x, y, groundY, s, ang, da, onscreen,
+      face: vel >= 0 ? 1 : -1,
       hx: x + (p.kind === 'deer' ? 3 * s : 0), hy: p.air ? y : y - bodyLift,
       r: (p.kind === 'deer' ? 34 : 27) * clamp(u, 1.02, 1.35),
       owned, guest, fade,
@@ -11536,6 +11574,7 @@ function insidePalList(id){
 function insidePalAt(x, y){
   let best = null, bestD = 1.01;
   for (const pal of insidePalList(insideId)){
+    if (!pal.onscreen) continue;
     const d = Math.hypot((x - pal.hx) / pal.r, (y - pal.hy) / (pal.r * 1.06));
     if (d <= 1 && d < bestD){ bestD = d; best = pal; }
   }
@@ -11819,7 +11858,7 @@ function handleInsideTap(x, y){
   }
   // 普通轻点：按位置与主题给不同质感的水波 / 绽放 / 花雨，不再只有白圈圆点
   const tone = insideFxTone();
-  const p = insideId === 'main' ? insideMainPlantAt(x, y) : null;
+  const p = insideId === 'main' ? insideMainPlantAt(x - insidePanoShift(W), y) : null;
   const plantZone = insideId === 'main' ? !!p : (x > W * 0.14 && x < W * 0.86 && y > H * 0.34 && y < H * 0.92);
   const roll = Math.random();
   const ftype = plantZone ? (roll < 0.58 ? 'petal' : 'ripple') : (roll < 0.48 ? 'ripple' : 'bloom');
@@ -12868,32 +12907,37 @@ const PAL_INSIDE = {
 function drawInsidePals(c, t, id, nowSec){
   if (!insideW || !insideH) return;
   if (insidePalPulses.length) insidePalPulses = insidePalPulses.filter(q => nowSec - q.born < 1.3);
-  const list = insidePalList(id);
+  const list = insidePalList(id, nowSec);
   const u = insidePalU();
   for (const pal of list){
+    if (!pal.onscreen) continue;
     const s = clamp(u * 0.95, 0.86, 1.34) * (pal.p.scale || 1);
+    const fade = pal.fade == null ? 1 : pal.fade;
+    if (fade <= 0.001) continue;
     const pulse = insidePalPulses.find(q => q.key === pal.key && nowSec - q.born >= 0 && nowSec - q.born < 1.05);
     const pa = pulse ? clamp((nowSec - pulse.born) / 0.95, 0, 1) : 0;
     const bounce = Math.sin(pa * Math.PI);
     const fn = PAL_INSIDE[pal.kind];
-    const fade = pal.fade == null ? 1 : pal.fade;
     c.save();
     c.globalAlpha = fade;
-    c.translate(pal.x, pal.y);
     if (!pal.p.air){
+      // 影子留在瓶底地面上，跳起来时身体和影子分开
       c.save(); c.globalAlpha = (0.16 + bounce * 0.06) * fade; c.fillStyle = '#22382A';
-      c.beginPath(); c.ellipse(0, 2 * s, 15 * s, 4.2 * s, 0, 0, TAU); c.fill(); c.restore();
+      c.beginPath(); c.ellipse(pal.x, pal.groundY + 2 * s, 15 * s, 4.2 * s, 0, 0, TAU); c.fill(); c.restore();
       if (!pal.owned){
-        c.save(); c.strokeStyle = `rgba(255,250,232,${(0.3 + 0.12 * Math.sin(t * 2 + pal.i)) * fade})`;
+        c.save(); c.strokeStyle = 'rgba(255,250,232,' + ((0.3 + 0.12 * Math.sin(t * 2 + pal.i)) * fade) + ')';
         c.lineWidth = 1.2; c.setLineDash([3.5, 4.5]); c.lineDashOffset = -t * 6;
-        c.beginPath(); c.ellipse(0, 1.5 * s, 19 * s, 5.6 * s, 0, 0, TAU); c.stroke(); c.restore();
+        c.beginPath(); c.ellipse(pal.x, pal.groundY + 1.5 * s, 19 * s, 5.6 * s, 0, 0, TAU); c.stroke(); c.restore();
       }
     } else {
-      c.save(); const g = c.createRadialGradient(0, 0, 2 * s, 0, 0, 24 * s);
-      g.addColorStop(0, `rgba(255,252,226,${0.26 * fade})`); g.addColorStop(1, 'rgba(255,252,226,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 24 * s, 0, TAU); c.fill(); c.restore();
+      c.save(); const g = c.createRadialGradient(pal.x, pal.y, 2 * s, pal.x, pal.y, 24 * s);
+      g.addColorStop(0, 'rgba(255,252,226,' + (0.26 * fade) + ')'); g.addColorStop(1, 'rgba(255,252,226,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(pal.x, pal.y, 24 * s, 0, TAU); c.fill(); c.restore();
     }
+    c.translate(pal.x, pal.y);
     c.scale(s, s);
+    // 按在瓶子里实际走动的方向转身
+    if (pal.face < 0) c.scale(-1, 1);
     if (fn) fn(c, t, 1, pa, bounce, pal.owned);
     else { c.fillStyle = '#FFF8D8'; c.beginPath(); c.arc(0, -10, 4, 0, TAU); c.fill(); }
     c.restore();
@@ -13849,7 +13893,7 @@ function drawInsideScene(c, t, id, nowSec){
   if (shift > -W && shift < W){
     c.save(); c.drawImage(insideLegacyCanvas, shift, 0, W, H); c.restore();
   }
-  // 屏幕空间的氛围粒子与伙伴（不随正面花木旋转，点选位置与画面始终一致）
+  // 氛围粒子 + 住在瓶内环形世界里的伙伴（按当前镜头朝向投影，随全景一起转动）
   drawInsideAmbient(c, t, id, night, W, H, W / 2, H * 0.8);
   drawInsidePals(c, t, id, nowSec);
   const waterAmt = insideWaterAmt(nowSec);
@@ -14571,7 +14615,7 @@ function showHelp(){
          <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤，添置聚露盘能让自然与伙伴的收露间隔都更短。露珠不会蒸发。</span></li>
          <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。点植物卡片上的小图标，可以读一读每株植物的小传。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多、聚露盘缩短自动收露间隔、小沙漏加快园艺台充能恢复、许愿铃提高心愿与明信片奖励。</span></li>
          <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量——桌上已经摆出全部 9 只，未解锁的呈淡色，解锁后会亮起暖光；点瓶子卡片上的小图标可以听听每只瓶子的故事。瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。房间右上角的木窗点一下进入全屏 360° 窗外——左右移动鼠标转一圈，正面是窗外的青山层叠、小瀑布、蜿蜒小溪、木桥与松林，身后山坡上亮着灯的小屋就是我们住的地方；屋内墙上的小画板还会写着今天的天气与季节。屋里的小东西也都能点——窗台打盹的小橘猫、热茶杯、唱片机与挂钟，各有各的回应；雨天窗玻璃会起雾挂雨痕，起风时窗帘与窗边风铃会轻轻晃动。</span></li>
-         <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景，移动鼠标或左右滑动可以 360° 环顾瓶内四周：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着你邀请的动物伙伴，点一下会有专属回应，还没邀请的偶尔会来串门；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国主题瓶在瓶内会一直播放自己国家的主题曲（无论晴雨），底部可直接栽种 / 升级 / 唤醒。</span></li>
+         <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景，移动鼠标或左右滑动可以 360° 环顾瓶内四周：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着你邀请的动物伙伴，它们散落在瓶子的前后左右、会自己慢慢走动，转动视角时跟着瓶内世界一起转（转到身后就看不见了），点一下会有专属回应，还没邀请的偶尔会来串门；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国主题瓶在瓶内会一直播放自己国家的主题曲（无论晴雨），底部可直接栽种 / 升级 / 唤醒。</span></li>
          <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。主瓶里，它们会自己沿着土面散步、蹦跳、飞一小段，或者顺着丝降到土里溜达一圈，不再呆呆钉在原地。</span></li>
          <li><span class="no">6</span><span><b>天气与昼夜。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。天气每约 20–42 秒加权随机切换（晴 / 雨 / 微风，不会连续重复）：雨天有真实雨声与「雨落玻璃」，微风有风声鸟鸣与「风过叶梢」，晴天有鸟鸣与「晴日拾光」；晴天进入异国瓶还会切到对应国家主题，雨天/微风天仍播放天气曲。小雨时凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风产量 ×${WEATHER.breeze}；晴朗 ×${WEATHER.sunny}。小蜜蜂喜晴（+${fmtPct(PAL_BONUS.bee)}）、小蝴蝶喜风（+${fmtPct(PAL_BONUS.butterfly)}）、青苔蛙喜雨（+${fmtPct(PAL_BONUS.frog)}）、萤火虫夜亮（+${fmtPct(PAL_BONUS.firefly)}）。</span></li>
          <li><span class="no">7</span><span><b>换季与年轮。</b>本季累计 ${fmtInt(WINTER_NEED)} 露珠后可换季（春夏秋冬轮转，景色一起换）。换季得永久年轮：每枚产量 +${fmtPct(RING_BASE)}，有小鹿时 +${fmtPct(ringWithDeer)}，首次换季额外 +1 枚。新季主瓶植物、器具与露珠从头开始；世界植物保留等级但休眠（唤醒花该植物价格的 ${Math.round(WAKE_RATIO * 100)}% 露珠）；伙伴、瓶子、图鉴、年轮和设置都会留下。</span></li>
@@ -14920,13 +14964,11 @@ function bindUI(){
     const r = insideCanvasEl.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     insideTouchX = (e.pointerType === 'touch' || e.pointerType === 'pen') ? e.clientX : null;
-    const shift0 = insidePanoShift(insideW);
-    const ox = x - shift0;
-    handleInsideTap(ox, y);
+    handleInsideTap(x, y);
     clearInsideHold();
     // 只有真实鼠标按下 / 触摸 / 笔才武装长按起风（合成的无按键事件不触发）
     if (e.pointerType === 'touch' || e.pointerType === 'pen' || e.buttons > 0){
-      insideHoldAt = { x: ox, y };
+      insideHoldAt = { x, y };
       insideHoldTimer = setTimeout(() => {
         const at = insideHoldAt;
         clearInsideHold();

@@ -72,6 +72,7 @@ ok(/function drawWindowGlassWeather\(/.test(html) && /function windowGlassRainDr
 ok(/function sillCatMetrics\(/.test(html) && /function teaCupMetrics\(/.test(html) && /function readingShelfMetrics\(/.test(html) && /function wallClockMetrics\(/.test(html) && /function roomLifeHitAt\(/.test(html) && /function performRoomLife\(/.test(html) && /const ROOM_LIFE_LINES = \{/.test(html) && /roomLife: \{ cat: 0, tea: 0, record: 0, clock: 0, allDone: false \}/.test(html) && /const rl = raw\.roomLife/.test(html) && /const roomHit = roomLifeHitAt\(px, py\);\s*if \(roomHit\)\{ performRoomLife\(roomHit\.id\); return; \}\s*\/\/ 点中房间里的窗户/.test(html), 'clickable room life (sill cat, tea, turntable, wall clock) shares metric helpers, takes pointer priority before the window and saves roomLife counters');
 ok(/roomCat\(\)\{/.test(html) && /roomTea\(\)\{/.test(html) && /roomRecord\(\)\{/.test(html) && /roomClock\(\)\{/.test(html) && /roomAll\(\)\{/.test(html) && /function toggleMusicSetting\(/.test(html) && /musicBtnEl\.addEventListener\('click', toggleMusicSetting\)/.test(html), 'room life interactions have dedicated WebAudio feedback and a shared music toggle helper');
 ok(/const PAL_ROAM = \{\}/.test(html) && /function palRoamOf\(/.test(html) && /function updatePalRoam\(/.test(html) && /updatePalRoam\(dt\);/.test(html) && /PAL_DRAW\.spider = function/.test(html) && /st\.mode === 'perch'/.test(html) && /st\.mode === 'hop'/.test(html) && /st\.mode === 'climb'/.test(html) && /const wander = Math\.sin\(wa\)/.test(html) && /for \(let i = 0; i < 6; i\+\+\)\{\s*const ph = i \* 1\.7/.test(html), 'main-bottle companions roam (walk, hop, fly, perch, spider silk) instead of staying pinned as stickers');
+ok(/const INSIDE_PAL_GOLDEN = 2\.399963/.test(html) && /function insidePalHash\(/.test(html) && /function insidePalUnit\(/.test(html) && /const onscreen = Math\.abs\(da\) <= INSIDE_PANO_FOV \* 0\.5/.test(html) && /if \(!pal\.onscreen\) continue;/.test(html) && /if \(pal\.face < 0\) c\.scale\(-1, 1\)/.test(html) && /handleInsideTap\(x, y\);/.test(html) && /insideMainPlantAt\(x - insidePanoShift\(W\), y\)/.test(html), 'inside-bottle companions live in the ring world, project with camera yaw and skip off-screen sprites instead of sticking to the screen');
 
 function findBrowser(){
   const env = process.env;
@@ -416,6 +417,76 @@ async function runBrowser(){
       } catch (e) { rlErr = e.message || String(e); }
       rlOut.err = rlErr;
       out.roomLife = rlOut;
+      // 第二十八轮：瓶内 360° 伙伴住在环形世界（随镜头转动、自己慢慢走动）
+      const iprOut = {};
+      let iprErr = '';
+      try {
+        const savedPalsI = { ...state.pals };
+        state.pals = Object.fromEntries(PALS.map((p) => [p.id, true]));
+        openBottleInside('main'); resizeInsideCanvas();
+        const savedYawI = insideYaw, savedYawTI = insideYawT;
+        insideYaw = insideYawT = 0;
+        insidePar.x = insidePar.tx = insidePar.y = insidePar.ty = 0;
+        resetInsideGuest();
+        const tI0 = performance.now() / 1000;
+        const listA = insidePalList('main', tI0);
+        const listB = insidePalList('main', tI0 + 40);
+        iprOut.all = listA.length;
+        iprOut.inBounds = listA.every((p) => p.x >= 0 && p.x <= insideW && p.y >= 0 && p.y <= insideH);
+        iprOut.moved = listA.filter((p, i) => Math.abs(p.ang - listB[i].ang) > 0.04).length;
+        iprOut.visibleAt0 = listA.filter((p) => p.onscreen).length;
+        const ff0 = listA.find((p) => p.kind === 'firefly');
+        const yawT1 = 0.5;
+        insideYaw = yawT1;
+        const listR = insidePalList('main', tI0);
+        const ff1 = listR.find((p) => p.kind === 'firefly');
+        const expShift = yawT1 * (insideW / INSIDE_PANO_FOV);
+        iprOut.rot = {
+          from: +ff0.x.toFixed(1), to: +ff1.x.toFixed(1),
+          expect: +(ff0.x - expShift).toFixed(1),
+          sameWorldAng: Math.abs(ff0.ang - ff1.ang) < 1e-9,
+          offBefore: ff0.onscreen, onAfter: ff1.onscreen,
+        };
+        insideYaw = Math.PI;
+        const ffPi = insidePalList('main', tI0).find((p) => p.kind === 'firefly');
+        iprOut.rotateAway = { onscreen: ffPi.onscreen };
+        // 扫一圈看谁在前后左右：12 只散在整圈，不是全挤在正面
+        const seen = new Set();
+        const perYaw = [];
+        for (let k = 0; k < 24; k++){
+          insideYaw = -Math.PI + (k + 0.5) * (TAU / 24);
+          const ls = insidePalList('main', tI0);
+          perYaw.push(ls.filter((p) => p.onscreen).length);
+          for (const p of ls) if (p.onscreen) seen.add(p.kind);
+        }
+        iprOut.sweep = { kinds: seen.size, maxOn: Math.max(...perYaw), minOn: Math.min(...perYaw) };
+        // 转到身后就点不到；转回正面又能点到
+        insideYaw = Math.PI;
+        const ffPi2 = insidePalList('main', tI0).find((p) => p.kind === 'firefly');
+        iprOut.hitHidden = (insidePalAt(ffPi2.hx, ffPi2.hy) || {}).kind === 'firefly';
+        insideYaw = 0;
+        const ffFront = insidePalList('main', tI0).find((p) => p.kind === 'firefly');
+        const hitTest = insidePalAt(ffFront.hx, ffFront.hy);
+        iprOut.hitVisible = !!(hitTest && hitTest.kind === 'firefly');
+        // 多角度渲染无异常
+        const iprRenderErrs = [];
+        for (const y of [0, 0.8, 2.1, -1.4]){
+          insideYaw = y;
+          try {
+            insideCtx.setTransform(insideDPR, 0, 0, insideDPR, 0, 0);
+            drawInsidePals(insideCtx, tI0, 'main', tI0);
+            drawInsideScene(insideCtx, tI0, 'main', tI0);
+          } catch (e) { iprRenderErrs.push(e.message || String(e)); }
+        }
+        iprOut.renErr = iprRenderErrs.join('|');
+        closeBottleInside();
+        insideYaw = savedYawI; insideYawT = savedYawTI;
+        state.pals = savedPalsI;
+        resetInsideGuest();
+        insidePalPulses = [];
+      } catch (e) { iprErr = e.message || String(e); }
+      iprOut.fatal = iprErr;
+      out.insidePalRoam = iprOut;
       // 第二十七轮：主瓶里的小动物漫游（散步 / 蹦跳 / 飞行 / 落枝 / 蜘蛛升降）
       const prOut = {};
       let prErr = '';
@@ -1381,6 +1452,15 @@ async function runBrowser(){
       ok(pr.birdY && pr.birdY[0] < -300 && pr.birdY[1] > -140 && pr.spiderY && pr.spiderY[0] < -340 && pr.spiderY[1] > -130 && pr.movedNow === 8, 'bird flies high and descends to the soil, spider drops from its web, and all eight companions move within a few seconds');
       const hi2 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
       ok(hi2.includes('不再呆呆钉在原地'), 'in-game help mentions that main-bottle companions now roam around');
+    }
+    {
+      const ip = report.insidePalRoam || {};
+      ok(ip.fatal === '' && ip.renErr === '' && ip.all === 12 && ip.inBounds && ip.moved >= 6, 'inside-bottle companions are anchored in the bottle world, stay in bounds and drift on their own');
+      ok(ip.rot && ip.rot.sameWorldAng && ip.rot.offBefore && ip.rot.onAfter && Math.abs(ip.rot.to - ip.rot.expect) < 1.5, 'turning the camera pans companions with the panorama while their world angle stays fixed');
+      ok(ip.rotateAway && ip.rotateAway.onscreen === false && ip.sweep && ip.sweep.kinds === 12 && ip.sweep.maxOn < 12 && ip.sweep.maxOn >= 2, 'companions are scattered all around the bottle: turning away hides them and sweeping the full circle reveals all 12');
+      ok(ip.hitHidden === false && ip.hitVisible === true, 'a companion can only be tapped when it is on the visible side of the bottle');
+      const hi3 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
+      ok(hi3.includes('跟着瓶内世界一起转'), 'in-game help explains that bottle companions stay in the bottle world as the camera turns');
     }
     ok(report.touch.shiftHit === 'clover' && report.touch.shiftMiss === false, 'main-bottle plant hit-testing follows the shifted flora layer when the panorama is turned');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');

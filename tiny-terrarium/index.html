@@ -6324,12 +6324,12 @@ function drawNightLights(c, t, n, env){
     glow(c, -14, ry - h * 0.7, 28, '246,226,160', n * 0.3 * flick);
     glow(c, 20, ry - h * 0.72, 28, '246,226,160', n * 0.3 * flick);
   }
-  // 萤火虫
+  // 萤火虫：提着小小的光在整只瓶子里慢慢巡游
   if (state.pals.firefly){
-    for (let i = 0; i < 5; i++){
-      const ph = i * 1.9 + 0.4;
-      const x = -100 + i * 52 + Math.sin(t * 0.42 + ph) * 24 + Math.sin(t * 0.93 + ph * 2) * 8;
-      const y = -176 - (i % 3) * 58 + Math.cos(t * 0.55 + ph) * 22;
+    for (let i = 0; i < 6; i++){
+      const ph = i * 1.7 + 0.4;
+      const x = Math.sin(t * 0.17 + ph) * 100 + Math.sin(t * 0.43 + ph * 2.1) * 24 + Math.sin(t * 0.79 + ph) * 6;
+      const y = -258 + Math.sin(t * 0.21 + ph * 1.3) * 108 + Math.sin(t * 0.57 + ph * 0.7) * 28 + Math.sin(t * 1.01 + ph) * 8;
       const blink = 0.55 + 0.45 * Math.sin(t * 2.1 + ph * 3);
       const a = n * blink;
       if (a > 0.03){
@@ -7279,25 +7279,309 @@ PLANT_DRAW.starflower = function(c, lv, t, ph, env){
 
 /* --------------------------------------------------------------------------
    13. 小动物们
+   主瓶里的小住客不再钉在原地：每只都有一份轻量的漫游状态（运行时存在，不写存档），
+   会沿着土面散步、歇脚、蹦跳、飞一小段，或者顺着丝降到土面上溜达一圈再爬回网。
    -------------------------------------------------------------------------- */
-/* 小蜗牛慢慢：在左侧苔藓与蕨丛前的专属小道上来回散步 */
+const PAL_ROAM = {};
+function palRng(st){
+  st.seed = (Math.imul(st.seed, 1664525) + 1013904223) >>> 0;
+  return st.seed / 4294967296;
+}
+function palRand(st, a, b){ return a + (b - a) * palRng(st); }
+function palSeedOf(id){
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++){ h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h || 2463534242;
+}
+function palRoamOf(id){
+  if (PAL_ROAM[id]) return PAL_ROAM[id];
+  const st = {
+    id, seed: palSeedOf(id), x: 0, y: 0, x0: 0, y0: 0, x1: 0, y1: 0,
+    dir: 1, phase: 0, mode: 'walk', timer: 2, dur: 1, hopU: 0, stepT: 1,
+    flyT: 0, graze: 0, rest: false, xMin: -146, xMax: 146,
+  };
+  PAL_ROAM[id] = st;
+  if (id === 'snail'){ st.x = -132; st.dir = 1; st.timer = 5.5; st.y = soilSurface(st.x); }
+  else if (id === 'ant'){ st.x = -36; st.dir = 1; st.timer = 3.4; st.y = soilSurface(st.x); }
+  else if (id === 'ladybug'){ st.x = 52; st.dir = 1; st.mode = 'pause'; st.timer = 1.3; st.y = soilSurface(st.x) - 8; }
+  else if (id === 'spider'){ st.x = -101; st.y = -366; st.mode = 'web'; st.timer = 8.5; }
+  else if (id === 'bird'){ st.x = 34; st.y = -334; st.dir = 1; st.mode = 'fly'; st.timer = 8.5; st.flyT = 0; }
+  else if (id === 'frog'){ st.x = 96; st.dir = 1; st.mode = 'sit'; st.timer = 1.6; st.y = soilSurface(st.x) + 1; }
+  else if (id === 'deer'){ st.x = 112; st.dir = -1; st.timer = 5.2; st.y = soilSurface(st.x) + 1.2; st.xMin = -118; st.xMax = 136; }
+  else if (id === 'squirrel'){ st.x = -128; st.dir = 1; st.mode = 'sit'; st.timer = 1.4; st.y = soilSurface(st.x) + 1.5; st.xMin = -146; st.xMax = 138; }
+  return st;
+}
+
+function updatePalRoam(dt){
+  if (!(dt > 0)) return;
+  dt = Math.min(dt, 0.05);
+  const d = dt * (REDUCED ? 0.35 : 1);
+  const walker = (st, speed, walkA, walkB, pauseA, pauseB, turnChance) => {
+    st.timer -= d;
+    if (st.mode === 'walk'){
+      st.x += st.dir * speed * d;
+      st.phase += d * (1.4 + speed * 0.26);
+      if (st.x <= st.xMin || st.x >= st.xMax){
+        st.x = clamp(st.x, st.xMin, st.xMax);
+        st.dir *= -1;
+        st.mode = 'pause';
+        st.timer = palRand(st, pauseA, pauseB);
+      } else if (st.timer <= 0){
+        st.mode = 'pause';
+        st.timer = palRand(st, pauseA, pauseB);
+      }
+    } else if (st.timer <= 0){
+      if (palRng(st) < turnChance) st.dir *= -1;
+      st.mode = 'walk';
+      st.timer = palRand(st, walkA, walkB);
+    }
+  };
+  // 蜗牛：慢慢横穿瓶子，走一阵歇一阵
+  {
+    const st = palRoamOf('snail');
+    walker(st, 6.4, 4.5, 8.5, 1.8, 4.6, 0.35);
+    st.y = soilSurface(st.x) - 1;
+  }
+  // 小蚂蚁：沿着土面小跑，时不时停下来张望
+  {
+    const st = palRoamOf('ant');
+    walker(st, 27, 2.2, 5.0, 0.22, 0.85, 0.45);
+    st.y = soilSurface(st.x) - 5.2;
+  }
+  // 小瓢虫：在土面上走走停停，偶尔展开小翅膀飞到另一处
+  {
+    const st = palRoamOf('ladybug');
+    if (st.mode === 'fly'){
+      st.timer -= d;
+      const u = clamp(1 - st.timer / st.dur, 0, 1);
+      st.x = st.x0 + (st.x1 - st.x0) * u;
+      st.y = soilSurface(st.x) - 8 - Math.sin(Math.PI * u) * 44;
+      st.phase += d * 13;
+      if (st.timer <= 0){
+        st.x = st.x1; st.y = soilSurface(st.x) - 8;
+        st.mode = 'pause'; st.timer = palRand(st, 0.7, 1.5);
+      }
+    } else {
+      st.timer -= d;
+      if (st.mode === 'walk'){
+        st.x += st.dir * 12.5 * d;
+        st.phase += d * 9.5;
+        if (st.x <= -142 || st.x >= 144){
+          st.x = clamp(st.x, -142, 144); st.dir *= -1;
+          st.mode = 'pause'; st.timer = palRand(st, 0.7, 1.6);
+        } else if (st.timer <= 0){
+          st.mode = 'pause'; st.timer = palRand(st, 0.7, 1.7);
+        }
+      } else if (st.timer <= 0){
+        if (palRng(st) < 0.42){
+          let tx = st.x + (palRng(st) < 0.5 ? -1 : 1) * palRand(st, 54, 142);
+          if (tx < -140 || tx > 142) tx = clamp(st.x - Math.sign(tx - st.x) * palRand(st, 54, 120), -140, 142);
+          if (Math.abs(tx - st.x) < 28) tx = clamp(st.x + (tx >= st.x ? 1 : -1) * 62, -140, 142);
+          st.x0 = st.x; st.x1 = tx; st.dir = tx >= st.x ? 1 : -1;
+          st.dur = clamp(1.3 + Math.abs(tx - st.x) / 90, 1.4, 3.0);
+          st.timer = st.dur; st.mode = 'fly';
+        } else {
+          if (palRng(st) < 0.5) st.dir *= -1;
+          st.mode = 'walk'; st.timer = palRand(st, 2.2, 5.0);
+        }
+      }
+      if (st.mode !== 'fly') st.y = soilSurface(st.x) - 8;
+    }
+  }
+  // 小蜘蛛：守一会儿网，顺着丝降到土面溜达，再爬回网上
+  {
+    const st = palRoamOf('spider');
+    const WX = -101, WY = -376;
+    if (st.mode === 'web'){
+      st.timer -= d;
+      if (st.timer <= 0){
+        const tx = palRand(st, -136, 136);
+        st.x0 = WX; st.y0 = WY + 6; st.x1 = tx; st.y1 = soilSurface(tx) - 8;
+        st.dur = 1.35; st.timer = st.dur; st.mode = 'drop';
+        st.x = WX; st.y = WY + 6; st.dir = tx >= WX ? 1 : -1;
+      }
+    } else if (st.mode === 'drop' || st.mode === 'climb'){
+      st.timer -= d;
+      const u = clamp(1 - st.timer / st.dur, 0, 1);
+      st.x = st.x0 + (st.x1 - st.x0) * u;
+      st.y = st.y0 + (st.y1 - st.y0) * (u * u * (3 - 2 * u));
+      if (st.timer <= 0){
+        st.x = st.x1; st.y = st.y1;
+        if (st.mode === 'drop'){
+          st.mode = 'ground'; st.timer = palRand(st, 7, 13);
+          st.dir = palRng(st) < 0.5 ? -1 : 1; st.phase = 0; st.rest = false; st.stepT = 0.8;
+        } else {
+          st.mode = 'web'; st.timer = palRand(st, 8, 14);
+        }
+      }
+    } else if (st.mode === 'ground'){
+      st.timer -= d; st.stepT -= d;
+      if (st.stepT <= 0){
+        st.rest = !st.rest;
+        if (st.rest) st.stepT = palRand(st, 0.45, 1.25);
+        else {
+          st.stepT = palRand(st, 0.9, 2.1);
+          if (palRng(st) < 0.4) st.dir *= -1;
+        }
+      }
+      if (!st.rest){
+        st.x += st.dir * 17 * d;
+        st.phase += d * 12;
+        if (st.x <= -140 || st.x >= 140){ st.x = clamp(st.x, -140, 140); st.dir *= -1; }
+      }
+      st.y = soilSurface(st.x) - 8;
+      if (st.timer <= 0){
+        st.x0 = st.x; st.y0 = st.y; st.x1 = WX; st.y1 = WY + 6;
+        st.dur = 1.3; st.timer = st.dur; st.mode = 'climb'; st.rest = false;
+      }
+    }
+  }
+  // 小山雀：在瓶子上层飞一阵，落到土面蹦几步、啄啄露水，再飞回去
+  {
+    const st = palRoamOf('bird');
+    if (st.mode === 'fly'){
+      st.flyT += d; st.timer -= d;
+      const f = st.flyT;
+      st.x = 14 + Math.sin(f * 0.5) * 88 + Math.sin(f * 0.91 + 1.1) * 22;
+      st.y = -322 + Math.sin(f * 0.4 + 0.4) * 58 + Math.sin(f * 0.87) * 14;
+      const vx = Math.cos(f * 0.5) * 88 * 0.5 + Math.cos(f * 0.91 + 1.1) * 22 * 0.91;
+      if (Math.abs(vx) > 4) st.dir = vx >= 0 ? 1 : -1;
+      st.phase += d * 12;
+      if (st.timer <= 0){
+        const tx = palRand(st, -128, 134);
+        st.x0 = st.x; st.y0 = st.y; st.x1 = tx; st.y1 = soilSurface(tx) - 8;
+        st.dur = 1.05; st.timer = st.dur; st.mode = 'land';
+        st.dir = tx >= st.x ? 1 : -1;
+      }
+    } else if (st.mode === 'land'){
+      st.timer -= d;
+      const u = clamp(1 - st.timer / st.dur, 0, 1);
+      st.x = st.x0 + (st.x1 - st.x0) * u;
+      st.y = st.y0 + (st.y1 - st.y0) * (u * u) - Math.sin(Math.PI * u) * 8;
+      st.phase += d * 13;
+      if (st.timer <= 0){
+        st.x = st.x1; st.y = st.y1; st.mode = 'perch';
+        st.timer = palRand(st, 2.6, 5.2); st.hopU = 0; st.stepT = 0.45; st.dur = 0.3;
+      }
+    } else if (st.mode === 'perch'){
+      st.timer -= d; st.stepT -= d;
+      if (st.hopU > 0){
+        st.hopU = Math.max(0, st.hopU - d / st.dur);
+        st.x = clamp(st.x0 + (st.x1 - st.x0) * (1 - st.hopU), -138, 140);
+      }
+      if (st.stepT <= 0 && st.hopU <= 0){
+        if (palRng(st) < 0.62){
+          st.x0 = st.x; st.x1 = clamp(st.x + st.dir * palRand(st, 7, 15), -138, 140);
+          st.dur = 0.3; st.hopU = 1;
+        } else if (palRng(st) < 0.5) st.dir *= -1;
+        st.stepT = palRand(st, 0.7, 1.45);
+      }
+      st.y = soilSurface(st.x) - 8;
+      if (st.timer <= 0){
+        st.x0 = st.x; st.y0 = st.y;
+        st.x1 = 12 + palRand(st, -52, 52); st.y1 = -322 + palRand(st, -28, 28);
+        st.dur = 0.9; st.timer = st.dur; st.mode = 'takeoff'; st.hopU = 0;
+        st.dir = st.x1 >= st.x ? 1 : -1;
+      }
+    } else if (st.mode === 'takeoff'){
+      st.timer -= d;
+      const u = clamp(1 - st.timer / st.dur, 0, 1);
+      st.x = st.x0 + (st.x1 - st.x0) * u;
+      st.y = st.y0 + (st.y1 - st.y0) * u - Math.sin(Math.PI * u) * 16;
+      st.phase += d * 15;
+      if (st.timer <= 0){
+        st.x = st.x1; st.y = st.y1; st.mode = 'fly'; st.flyT = 0; st.timer = palRand(st, 6, 11);
+      }
+    }
+  }
+  // 青苔蛙：蹲一会儿，蹦一大步换个地方
+  {
+    const st = palRoamOf('frog');
+    st.timer -= d;
+    if (st.mode === 'hop'){
+      const u = clamp(1 - st.timer / st.dur, 0, 1);
+      st.x = st.x0 + (st.x1 - st.x0) * u;
+      st.hopU = Math.sin(Math.PI * u);
+      st.y = soilSurface(st.x) + 1;
+      if (st.timer <= 0){
+        st.x = st.x1; st.y = soilSurface(st.x) + 1; st.mode = 'sit';
+        st.timer = palRand(st, 1.0, 2.8); st.hopU = 0;
+      }
+    } else if (st.timer <= 0){
+      let nx = st.x + st.dir * palRand(st, 24, 56);
+      if (nx < -142 || nx > 144){ st.dir *= -1; nx = clamp(st.x + st.dir * palRand(st, 24, 52), -142, 144); }
+      st.x0 = st.x; st.x1 = nx;
+      st.dur = clamp(0.42 + Math.abs(nx - st.x) / 170, 0.46, 0.82);
+      st.timer = st.dur; st.mode = 'hop'; st.y = soilSurface(st.x) + 1;
+    } else {
+      st.y = soilSurface(st.x) + 1;
+    }
+  }
+  // 小鹿：慢慢在土面上散步，停下来时低头吃草/张望
+  {
+    const st = palRoamOf('deer');
+    walker(st, 11.5, 4.5, 9.0, 2.4, 5.2, 0.5);
+    st.y = soilSurface(st.x) + 1.2;
+    st.graze = clamp(st.graze + (st.mode === 'pause' ? d * 1.5 : -d * 2.6), 0, 1);
+  }
+  // 小松鼠：一蹦一跳地换地方，停下来抱着露珠啃两口
+  {
+    const st = palRoamOf('squirrel');
+    st.timer -= d;
+    if (st.mode === 'hop'){
+      const u = clamp(1 - st.timer / st.dur, 0, 1);
+      st.x = st.x0 + (st.x1 - st.x0) * u;
+      st.hopU = Math.sin(Math.PI * u);
+      st.y = soilSurface(st.x) + 1.5;
+      if (st.timer <= 0){
+        st.x = st.x1; st.y = soilSurface(st.x) + 1.5; st.mode = 'sit';
+        st.hopU = 0;
+        st.timer = palRng(st) < 0.24 ? palRand(st, 1.7, 3.1) : palRand(st, 0.28, 0.9);
+      }
+    } else if (st.timer <= 0){
+      if (st.x <= -144) st.dir = 1;
+      else if (st.x >= 134) st.dir = -1;
+      else if (palRng(st) < 0.36) st.dir *= -1;
+      let nx = clamp(st.x + st.dir * palRand(st, 18, 46), -146, 138);
+      if (Math.abs(nx - st.x) < 8){ st.dir *= -1; nx = clamp(st.x + st.dir * palRand(st, 20, 34), -146, 138); }
+      st.x0 = st.x; st.x1 = nx;
+      st.dur = clamp(0.34 + Math.abs(nx - st.x) / 190, 0.36, 0.62);
+      st.timer = st.dur; st.mode = 'hop'; st.y = soilSurface(st.x) + 1.5;
+    } else {
+      st.y = soilSurface(st.x) + 1.5;
+    }
+  }
+}
+
+/* 小蜗牛慢慢：驮着壳在土面上慢慢逛，走一阵歇一阵，身后留一道亮晶晶的露痕 */
 PAL_DRAW.snail = function(c, t, env){
-  const span = 36, period = 44;
-  const u = (t % period) / period;
-  const tri = u < 0.5 ? u * 2 : 2 - u * 2;
-  const facing = u < 0.5 ? 1 : -1;
-  const x = -122 + tri * span;
-  const y = soilSurface(x) - 1;
+  const st = palRoamOf('snail');
+  const moving = st.mode === 'walk';
+  const bob = moving ? Math.abs(Math.sin(st.phase)) * 0.45 : 0;
+  const sway = Math.sin(t * 2.2 + st.phase * 0.5) * 0.6;
+  if (moving){
+    c.save();
+    c.fillStyle = 'rgba(232,246,236,.3)';
+    for (let i = 1; i <= 3; i++){
+      const tx = st.x - st.dir * (11 + i * 8.5);
+      c.beginPath(); c.ellipse(tx, soilSurface(tx) - 1.2, 4.1 - i * 0.7, 1.05, 0, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
   c.save();
-  c.translate(x, y); c.scale(facing * 0.94, 0.94);
+  c.translate(st.x, st.y);
+  c.scale(st.dir * 0.94, 0.94);
   c.fillStyle = 'rgba(60,45,30,.16)';
   c.beginPath(); c.ellipse(-1, 1, 15, 3, 0, 0, TAU); c.fill();
-  // 身体
+  // 身体（爬行时轻轻伸缩）
+  const stretch = moving ? 1 + Math.sin(st.phase * 2) * 0.05 : 1;
+  c.save();
+  c.scale(stretch, 1);
   c.fillStyle = '#F0E3CA';
-  roundRectPath(c, -13, -3.6, 24, 5.6, 2.8); c.fill();
-  c.beginPath(); c.arc(11, -4.6, 4.2, 0, TAU); c.fill();
+  roundRectPath(c, -13, -3.6 - bob, 24, 5.6, 2.8); c.fill();
+  c.beginPath(); c.arc(11, -4.6 - bob, 4.2, 0, TAU); c.fill();
+  c.restore();
   // 触角
-  const sway = Math.sin(t * 2.2) * 0.6;
   c.strokeStyle = '#D9C7A6'; c.lineWidth = 1.2; c.lineCap = 'round';
   c.beginPath(); c.moveTo(12.5, -7.5); c.lineTo(14.5 + sway, -13); c.stroke();
   c.beginPath(); c.moveTo(9.5, -8); c.lineTo(10 + sway * 0.5, -13.4); c.stroke();
@@ -7308,33 +7592,53 @@ PAL_DRAW.snail = function(c, t, env){
   const shell = c.createRadialGradient(-5, -12, 1, -3, -9, 11);
   shell.addColorStop(0, '#E2BA8D'); shell.addColorStop(1, '#B9875C');
   c.fillStyle = shell;
-  c.beginPath(); c.arc(-3, -9.5, 9.2, 0, TAU); c.fill();
+  c.beginPath(); c.arc(-3, -9.5 - bob * 0.4, 9.2, 0, TAU); c.fill();
   c.strokeStyle = 'rgba(112,74,44,.65)'; c.lineWidth = 1.3;
   c.beginPath();
   for (let a = 0; a < 5.4; a += 0.18){
     const rr = 1 + a * 1.45;
-    const px = -3 + Math.cos(a + 1) * rr, py = -9.5 + Math.sin(a + 1) * rr;
+    const px = -3 + Math.cos(a + 1) * rr, py = -9.5 - bob * 0.4 + Math.sin(a + 1) * rr;
     if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
   }
   c.stroke();
   c.fillStyle = 'rgba(255,255,255,.32)';
-  c.beginPath(); c.ellipse(-6.5, -15, 2.6, 1.6, -0.6, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(-6.5, -15 - bob * 0.4, 2.6, 1.6, -0.6, 0, TAU); c.fill();
   c.restore();
 };
 
+/* 小瓢虫点点：在土面上走走停停，偶尔展开小翅膀飞到另一处落脚 */
 PAL_DRAW.ladybug = function(c, t, env){
-  const onSucc = (state.plants.succulent || 0) > 0;
-  const bx = onSucc ? 52 : 62;
-  const by = onSucc ? soilSurface(52) - 34 : soilSurface(62) - 12;
-  const drift = Math.sin(t * 0.45) * (onSucc ? 4 : 5);
-  const x = bx + drift;
-  const face = Math.cos(t * 0.45) >= 0 ? 1 : -1;
+  const st = palRoamOf('ladybug');
+  const flying = st.mode === 'fly';
+  const walking = st.mode === 'walk';
+  const airH = Math.max(0, (soilSurface(st.x) - 8) - st.y);
   c.save();
-  c.translate(x, by);
-  c.scale(face, 1);
-  // 影子
-  c.fillStyle = 'rgba(40,60,40,.15)';
-  c.beginPath(); c.ellipse(0, 5.5, 6, 1.8, 0, 0, TAU); c.fill();
+  const shScale = clamp(1 - airH / 70, 0.42, 1);
+  c.fillStyle = `rgba(40,60,40,${0.15 * shScale})`;
+  c.beginPath(); c.ellipse(st.x, soilSurface(st.x) - 2.2, 6 * shScale, 1.8 * shScale, 0, 0, TAU); c.fill();
+  c.restore();
+  c.save();
+  c.translate(st.x, st.y);
+  c.scale(st.dir, 1);
+  if (flying) c.rotate(-0.18 + Math.sin(t * 14) * 0.06);
+  // 飞行时扇动的小翅膀
+  if (flying){
+    const flap = 0.35 + 0.65 * Math.abs(Math.sin(t * 34));
+    c.fillStyle = 'rgba(246,240,224,.62)';
+    c.save(); c.translate(-1.5, -5.2); c.rotate(-0.8 - flap * 0.35);
+    c.beginPath(); c.ellipse(0, -4.4, 2.5, 6.2, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.translate(1.8, -5.2); c.rotate(0.6 + flap * 0.35);
+    c.beginPath(); c.ellipse(0, -4.4, 2.2, 5.6, 0, 0, TAU); c.fill(); c.restore();
+  }
+  // 走路时的小细腿
+  if (!flying){
+    const step = walking ? Math.sin(st.phase * 2.2) * 1.5 : 0;
+    c.strokeStyle = '#3F2E29'; c.lineWidth = 0.9; c.lineCap = 'round';
+    for (let k = 0; k < 3; k++){
+      const lx = -3 + k * 3.0, sw = k % 2 ? step : -step;
+      c.beginPath(); c.moveTo(lx, 3.2); c.lineTo(lx - 1.2 + sw, 5.8); c.stroke();
+    }
+  }
   // 身体壳
   const g = c.createRadialGradient(-2, -4, 1, 0, -1, 8);
   g.addColorStop(0, '#E98A72'); g.addColorStop(1, '#CC5F4C');
@@ -7355,29 +7659,28 @@ PAL_DRAW.ladybug = function(c, t, env){
   c.fillStyle = '#F6EFE3';
   c.beginPath(); c.arc(7.4, -1.6, 0.75, 0, TAU); c.fill();
   // 触角
+  const aw = Math.sin(t * 6) * 0.7;
   c.strokeStyle = '#3F2E29'; c.lineWidth = 1; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(7.6, -3.2); c.quadraticCurveTo(10, -6.5, 12, -6.8); c.stroke();
+  c.beginPath(); c.moveTo(7.6, -3.2); c.quadraticCurveTo(10, -6.5, 12 + aw * 0.4, -6.8); c.stroke();
   c.restore();
 };
 
-/* —— 小蚂蚁勤勤：沿瓶底中段土坡来回搬露珠（避开左侧蜗牛与右侧青蛙的落脚点） —— */
+/* —— 小蚂蚁勤勤：驮着露珠沿整条土面来回小跑，六条腿倒腾得飞快 —— */
 PAL_DRAW.ant = function(c, t, env){
-  const period = 36;
-  const u = (t % period) / period;
-  const tri = u < 0.5 ? u * 2 : 2 - u * 2;
-  const facing = u < 0.5 ? 1 : -1;
-  const x = -58 + tri * 132;
-  const y = soilSurface(x) - 5.2;
+  const st = palRoamOf('ant');
+  const moving = st.mode === 'walk';
+  const run = moving ? st.phase * 2.4 : 0;
+  const bob = moving ? Math.abs(Math.sin(st.phase * 2)) * 0.5 : 0;
   c.save();
-  c.translate(x, y);
-  c.scale(facing * 1.2, 1.2);
+  c.translate(st.x, st.y - bob);
+  c.scale(st.dir * 1.2, 1.2);
   // 影子
   c.fillStyle = 'rgba(50,32,20,.2)';
-  c.beginPath(); c.ellipse(-0.5, 4.4, 8.6, 1.9, 0, 0, TAU); c.fill();
-  // 六条小腿
+  c.beginPath(); c.ellipse(-0.5, 4.4 + bob, 8.6, 1.9, 0, 0, TAU); c.fill();
+  // 六条小腿（跑动时摆得更快）
   c.strokeStyle = '#5A3E2C'; c.lineWidth = 1.05; c.lineCap = 'round';
   for (let k = 0; k < 3; k++){
-    const sw = Math.sin(t * 15 + k * 2.1) * 1.5;
+    const sw = Math.sin(run + k * 2.1) * (moving ? 1.7 : 0.5);
     const lx = -4.2 + k * 3.5;
     c.beginPath(); c.moveTo(lx, 1); c.lineTo(lx - 1.6 + sw, 4.3); c.stroke();
     c.beginPath(); c.moveTo(lx, 1); c.lineTo(lx + 1.8 - sw, 4.3); c.stroke();
@@ -7396,35 +7699,36 @@ PAL_DRAW.ant = function(c, t, env){
   c.fillStyle = '#F4EAD8';
   c.beginPath(); c.arc(5.1, -2.8, 0.65, 0, TAU); c.fill();
   // 触角
-  const aw = Math.sin(t * 5) * 0.75;
+  const aw = Math.sin(t * 5 + st.phase) * 0.75;
   c.strokeStyle = '#5A3E2C'; c.lineWidth = 0.9;
   c.beginPath(); c.moveTo(5.2, -4); c.quadraticCurveTo(7.3, -7.8, 9.5 + aw, -8.5); c.stroke();
   c.beginPath(); c.moveTo(4.2, -4.4); c.quadraticCurveTo(5.4, -8.2, 7 + aw, -10); c.stroke();
   // 背上驮着一颗小露珠
-  const bob = Math.sin(t * 3.4) * 0.35;
+  const dropBob = Math.sin(t * 3.4) * 0.35;
   c.fillStyle = 'rgba(188,226,235,.92)';
-  c.beginPath(); c.arc(-4.2, -6.1 + bob, 2.45, 0, TAU); c.fill();
+  c.beginPath(); c.arc(-4.2, -6.1 + dropBob, 2.45, 0, TAU); c.fill();
   c.fillStyle = 'rgba(255,255,255,.88)';
-  c.beginPath(); c.arc(-5.05, -6.95 + bob, 0.78, 0, TAU); c.fill();
+  c.beginPath(); c.arc(-5.05, -6.95 + dropBob, 0.78, 0, TAU); c.fill();
   c.restore();
 };
 
-/* —— 小蜘蛛织织：在瓶内左上角结一张小网 —— */
+/* —— 小蜘蛛织织：网上守一会儿，顺丝降到土面散步，再荡着丝爬回网心 —— */
 PAL_DRAW.spider = function(c, t, env){
-  const wx = -101, wy = -376, R = 36;
+  const st = palRoamOf('spider');
+  const WX = -101, WY = -376, R = 36;
   c.save();
   // 牵到玻璃上的三根线
   c.strokeStyle = 'rgba(255,255,255,.26)'; c.lineWidth = 0.8; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(wx - R * 0.74, wy - R * 0.56); c.lineTo(-140, -396); c.stroke();
-  c.beginPath(); c.moveTo(wx + R * 0.78, wy - R * 0.44); c.lineTo(-51, -422); c.stroke();
-  c.beginPath(); c.moveTo(wx - R * 0.92, wy + R * 0.28); c.lineTo(-142, -358); c.stroke();
+  c.beginPath(); c.moveTo(WX - R * 0.74, WY - R * 0.56); c.lineTo(-140, -396); c.stroke();
+  c.beginPath(); c.moveTo(WX + R * 0.78, WY - R * 0.44); c.lineTo(-51, -422); c.stroke();
+  c.beginPath(); c.moveTo(WX - R * 0.92, WY + R * 0.28); c.lineTo(-142, -358); c.stroke();
   // 放射丝
   const spokes = 9;
   c.strokeStyle = 'rgba(255,255,255,.34)'; c.lineWidth = 0.75;
   for (let i = 0; i < spokes; i++){
     const a = (i / spokes) * TAU + 0.14;
     const rr = R * (0.93 + 0.07 * Math.sin(i * 2.7));
-    c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + Math.cos(a) * rr, wy + Math.sin(a) * rr); c.stroke();
+    c.beginPath(); c.moveTo(WX, WY); c.lineTo(WX + Math.cos(a) * rr, WY + Math.sin(a) * rr); c.stroke();
   }
   // 环丝
   for (let ring = 1; ring <= 4; ring++){
@@ -7433,24 +7737,38 @@ PAL_DRAW.spider = function(c, t, env){
     c.beginPath();
     for (let i = 0; i <= spokes; i++){
       const a = ((i % spokes) / spokes) * TAU + 0.14;
-      const px = wx + Math.cos(a) * rr, py = wy + Math.sin(a) * rr * sag;
+      const px = WX + Math.cos(a) * rr, py = WY + Math.sin(a) * rr * sag;
       if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
     c.stroke();
   }
-  // 垂在网心的小蜘蛛
-  const sw = Math.sin(t * 0.85) * 1.8;
-  const sx = wx + sw, sy = wy + 4 + Math.sin(t * 1.35) * 1.1;
-  c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.7;
-  c.beginPath(); c.moveTo(wx, wy); c.lineTo(sx, sy - 4); c.stroke();
-  // 八条腿
+  // 小蜘蛛：网上轻晃 / 顺丝升降 / 在土面上溜达
+  let sx, sy;
+  if (st.mode === 'web'){
+    sx = WX + Math.sin(t * 0.85) * 1.8;
+    sy = WY + 4 + Math.sin(t * 1.35) * 1.1;
+  } else {
+    sx = st.x; sy = st.y;
+  }
+  if (st.mode === 'web' || st.mode === 'drop' || st.mode === 'climb'){
+    c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 0.7;
+    c.beginPath(); c.moveTo(WX, WY); c.lineTo(sx, sy - 4); c.stroke();
+  }
+  const onGround = st.mode === 'ground';
+  if (onGround){
+    c.fillStyle = 'rgba(50,36,24,.16)';
+    c.beginPath(); c.ellipse(sx, soilSurface(sx) - 1.5, 6, 1.7, 0, 0, TAU); c.fill();
+  }
+  // 八条腿（散步时交替摆动）
+  const legSw = onGround && !st.rest ? st.phase * 1.7 : 0;
   c.strokeStyle = '#4F413C'; c.lineWidth = 1.05; c.lineCap = 'round';
   for (let k = 0; k < 4; k++){
     for (const side of [-1, 1]){
-      const baseA = side * (0.5 + k * 0.36) - Math.PI / 2;
+      const wob = onGround ? Math.sin(legSw + k * 1.3 + (side > 0 ? 0 : Math.PI)) * (st.rest ? 0.25 : 1.25) : 0;
+      const baseA = side * (0.5 + k * 0.36) - Math.PI / 2 + wob * 0.16;
       const bx = sx + side * 1.4, by = sy - 0.6 + (k - 1.5) * 0.7;
       const kx = bx + Math.cos(baseA - side * 0.35) * 4.6, ky = by + Math.sin(baseA - side * 0.35) * 4.6;
-      const fx2 = kx + Math.cos(baseA + side * 0.25) * 3.8, fy2 = ky + Math.sin(baseA + side * 0.25) * 3.8;
+      const fx2 = kx + Math.cos(baseA + side * 0.25) * 3.8 + wob * side * 0.7, fy2 = ky + Math.sin(baseA + side * 0.25) * 3.8;
       c.beginPath(); c.moveTo(bx, by); c.lineTo(kx, ky); c.lineTo(fx2, fy2); c.stroke();
     }
   }
@@ -7470,15 +7788,17 @@ PAL_DRAW.spider = function(c, t, env){
   c.restore();
 };
 
+/* 小蜜蜂嗡嗡：在整只瓶子里绕来绕去地飞，翅膀嗡嗡扇动 */
 PAL_DRAW.bee = function(c, t, env){
-  const ph = t * 0.55;
-  const x = Math.sin(ph) * 74 + Math.sin(ph * 2.3 + 1) * 14;
-  const y = -238 + Math.sin(t * 0.9 + 1) * 26 + Math.cos(ph * 1.7) * 10;
+  const x = Math.sin(t * 0.31 + 0.4) * 90 + Math.sin(t * 0.73 + 1.2) * 30 + Math.sin(t * 1.37) * 6;
+  const y = -262 + Math.sin(t * 0.23 + 0.8) * 102 + Math.sin(t * 0.61 + 2.1) * 30 + Math.sin(t * 1.05) * 6;
+  const vx = Math.cos(t * 0.31 + 0.4) * 90 * 0.31 + Math.cos(t * 0.73 + 1.2) * 30 * 0.73 + Math.cos(t * 1.37) * 6 * 1.37;
+  const vy = Math.cos(t * 0.23 + 0.8) * 102 * 0.23 + Math.cos(t * 0.61 + 2.1) * 30 * 0.61 + Math.cos(t * 1.05) * 6 * 1.05;
+  const dir = vx >= 0 ? 1 : -1;
   c.save();
   c.translate(x, y);
-  const dir = Math.cos(ph) >= 0 ? 1 : -1;
   c.scale(dir, 1);
-  c.rotate(Math.sin(t * 1.4) * 0.12);
+  c.rotate(clamp(vy * 0.008, -0.22, 0.22));
   // 翅膀
   const fl = Math.sin(t * 46) * 0.5 + 0.5;
   c.fillStyle = 'rgba(235,246,248,.66)';
@@ -7500,15 +7820,16 @@ PAL_DRAW.bee = function(c, t, env){
   c.restore();
 };
 
-/* —— 小蝴蝶翩翩：在花丛上方轻轻打转 —— */
+/* —— 小蝴蝶翩翩：在瓶子里高低盘旋，翅膀一开一合 —— */
 PAL_DRAW.butterfly = function(c, t, env){
-  const ph = t * 0.38;
-  const x = 28 + Math.sin(ph) * 82 + Math.sin(t * 0.9 + 0.5) * 10;
-  const y = -158 + Math.sin(t * 0.62 + 1.1) * 32 + Math.cos(t * 1.15) * 5;
+  const x = Math.sin(t * 0.24 + 0.2) * 96 + Math.sin(t * 0.57 + 1.3) * 28 + Math.sin(t * 0.11) * 8;
+  const y = -236 + Math.sin(t * 0.31 + 1.1) * 92 + Math.sin(t * 0.77 + 0.4) * 22 + Math.cos(t * 1.15) * 4;
+  const vx = Math.cos(t * 0.24 + 0.2) * 96 * 0.24 + Math.cos(t * 0.57 + 1.3) * 28 * 0.57 + Math.cos(t * 0.11) * 8 * 0.11;
+  const tilt = clamp(vx * 0.006, -0.16, 0.16);
   const flap = 0.22 + 0.78 * Math.abs(Math.sin(t * 9));
   c.save();
   c.translate(x, y);
-  c.rotate(Math.sin(t * 1.1) * 0.14);
+  c.rotate(Math.sin(t * 1.1) * 0.12 + tilt);
   // 翅膀（左右各一对，随扇动收放）
   for (const side of [-1, 1]){
     c.save();
@@ -7548,17 +7869,29 @@ PAL_DRAW.butterfly = function(c, t, env){
   c.restore();
 };
 
-/* —— 小山雀啾啾：在瓶子上层盘旋，偶尔俯身啄露 —— */
+/* —— 小山雀啾啾：在瓶子上层飞一阵，落到土面蹦几步啄啄露水，再扑棱翅膀飞回去 —— */
 PAL_DRAW.bird = function(c, t, env){
-  const ph = t * 0.24;
-  const x = 34 + Math.sin(ph) * 66 + Math.sin(t * 0.7) * 8;
-  const y = -334 + Math.sin(t * 0.5 + 0.8) * 24 + Math.sin(t * 1.3) * 3;
-  const dir = Math.cos(ph) >= 0 ? 1 : -1;
-  const peck = Math.pow(Math.max(0, Math.sin(t * 0.9)), 8);
+  const st = palRoamOf('bird');
+  const flying = st.mode === 'fly' || st.mode === 'land' || st.mode === 'takeoff';
+  const perched = st.mode === 'perch';
+  const hop = perched && st.hopU > 0 ? Math.sin(Math.PI * st.hopU) * 5 : 0;
+  const peck = perched ? Math.pow(Math.max(0, Math.sin(t * 2.1 + 0.6)), 8) : 0;
+  if (perched || st.mode === 'land'){
+    c.save();
+    const airH = Math.max(0, (soilSurface(st.x) - 8) - st.y);
+    const sh = clamp(1 - airH / 80, 0.35, 1);
+    c.fillStyle = `rgba(44,34,24,${0.16 * sh})`;
+    c.beginPath(); c.ellipse(st.x, soilSurface(st.x) - 1.5, 8.5 * sh, 2.2 * sh, 0, 0, TAU); c.fill();
+    c.restore();
+  }
   c.save();
-  c.translate(x, y + peck * 10);
-  c.scale(dir, 1);
-  c.rotate(Math.sin(t * 1.4) * 0.08 + peck * 0.35);
+  c.translate(st.x, st.y - hop);
+  c.scale(st.dir, 1);
+  if (flying){
+    c.rotate(Math.sin(t * 1.4) * 0.08 + Math.sin(t * 0.8) * 0.06);
+  } else {
+    c.rotate(peck * 0.32);
+  }
   // 尾羽
   c.fillStyle = '#5C7A74';
   c.beginPath();
@@ -7589,41 +7922,70 @@ PAL_DRAW.bird = function(c, t, env){
   // 喙
   c.fillStyle = '#D9A35C';
   c.beginPath(); c.moveTo(11.4, -2.8); c.lineTo(15, -1.6); c.lineTo(11.3, -0.8); c.closePath(); c.fill();
-  // 翅膀（扇动）
-  const fl = Math.sin(t * 15);
-  c.save();
-  c.translate(-0.5, -1.5);
-  c.rotate(-1.1 + fl * 0.72);
-  const wg = c.createLinearGradient(0, 0, -10, -6);
-  wg.addColorStop(0, '#62837B'); wg.addColorStop(1, '#7FA096');
-  c.fillStyle = wg;
-  c.beginPath();
-  c.moveTo(1, 0);
-  c.bezierCurveTo(-2, -6.5, -9, -8.5, -12.5, -5.2 + fl * 1.5);
-  c.bezierCurveTo(-8.5, -2.6, -4, 0.6, 1, 1.2);
-  c.closePath(); c.fill();
-  c.strokeStyle = 'rgba(240,246,235,.35)'; c.lineWidth = 0.8;
-  c.beginPath(); c.moveTo(-1.5, -2.2); c.quadraticCurveTo(-6, -5.2, -10, -5); c.stroke();
-  c.restore();
-  // 收起的小脚
-  c.strokeStyle = '#B58A58'; c.lineWidth = 1; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(1.5, 6.2); c.lineTo(1, 8.4); c.stroke();
+  if (flying){
+    // 翅膀（扇动）
+    const fl = Math.sin(t * 15);
+    c.save();
+    c.translate(-0.5, -1.5);
+    c.rotate(-1.1 + fl * 0.72);
+    const wg = c.createLinearGradient(0, 0, -10, -6);
+    wg.addColorStop(0, '#62837B'); wg.addColorStop(1, '#7FA096');
+    c.fillStyle = wg;
+    c.beginPath();
+    c.moveTo(1, 0);
+    c.bezierCurveTo(-2, -6.5, -9, -8.5, -12.5, -5.2 + fl * 1.5);
+    c.bezierCurveTo(-8.5, -2.6, -4, 0.6, 1, 1.2);
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(240,246,235,.35)'; c.lineWidth = 0.8;
+    c.beginPath(); c.moveTo(-1.5, -2.2); c.quadraticCurveTo(-6, -5.2, -10, -5); c.stroke();
+    c.restore();
+    // 收起的小脚
+    c.strokeStyle = '#B58A58'; c.lineWidth = 1; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(1.5, 6.2); c.lineTo(1, 8.4); c.stroke();
+  } else {
+    // 站在土面上：收拢的翅膀
+    c.save();
+    c.translate(-2.2, -0.8);
+    c.rotate(0.42);
+    const wg = c.createLinearGradient(0, 0, -11, 3);
+    wg.addColorStop(0, '#62837B'); wg.addColorStop(1, '#4F6D66');
+    c.fillStyle = wg;
+    c.beginPath();
+    c.moveTo(1, -2.4);
+    c.bezierCurveTo(-4, -3.4, -10.5, -1.2, -13.2, 2.4);
+    c.bezierCurveTo(-8.5, 4.2, -2.6, 4.2, 1, 2.2);
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(240,246,235,.3)'; c.lineWidth = 0.8;
+    c.beginPath(); c.moveTo(-2.4, -0.4); c.quadraticCurveTo(-6.8, 0.6, -10.4, 1.8); c.stroke();
+    c.restore();
+    // 小脚站在土面上
+    c.strokeStyle = '#B58A58'; c.lineWidth = 1.1; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0.6, 5.8); c.lineTo(0.9, 8.0); c.stroke();
+    c.beginPath(); c.moveTo(3.2, 5.6); c.lineTo(3.8, 7.8); c.stroke();
+  }
   c.restore();
 };
 
-/* 青苔蛙阿呱：坐在右侧蒲公英与蘑菇之间的土面上 */
+/* 青苔蛙阿呱：蹲一会儿，蹬腿蹦一大步换个地方，落地再蹲好 */
 PAL_DRAW.frog = function(c, t, env){
-  const x = 99, y = soilSurface(99) + 1;
+  const st = palRoamOf('frog');
+  const hop = st.hopU || 0;
+  const moving = st.mode === 'hop';
   const breathe = 1 + Math.sin(t * 1.6) * 0.025;
   c.save();
-  c.translate(x, y);
+  const sh = clamp(1 - hop * 0.5, 0.5, 1);
   c.fillStyle = 'rgba(60,45,30,.2)';
-  c.beginPath(); c.ellipse(0, 0.5, 13, 3.5, 0, 0, TAU); c.fill();
-  c.scale(0.94, 0.94 * breathe);
-  // 后腿
+  c.beginPath(); c.ellipse(st.x, soilSurface(st.x) + 1.5, 13 * sh, 3.5 * sh, 0, 0, TAU); c.fill();
+  c.restore();
+  c.save();
+  c.translate(st.x, soilSurface(st.x) + 1);
+  if (moving) c.rotate(st.dir * hop * 0.12);
+  c.translate(0, -hop * 24);
+  c.scale(0.94 * (1 - hop * 0.08), 0.94 * breathe * (1 + hop * 0.12));
+  // 后腿（蹦跳时蹬直）
   c.fillStyle = '#6E9E70';
-  c.beginPath(); c.ellipse(-8, -4, 6, 4.6, -0.5, 0, TAU); c.fill();
-  c.beginPath(); c.ellipse(8, -4, 6, 4.6, 0.5, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(-8 - hop * 2.2, -4 + hop * 4.2, 6 + hop * 1.2, 4.6 - hop * 0.8, -0.5 - hop * 0.5, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(8 + hop * 2.2, -4 + hop * 4.2, 6 + hop * 1.2, 4.6 - hop * 0.8, 0.5 + hop * 0.5, 0, TAU); c.fill();
   // 身体
   const bg = c.createLinearGradient(0, -16, 0, 0);
   bg.addColorStop(0, '#93BC8E'); bg.addColorStop(1, '#6E9E74');
@@ -7653,28 +8015,37 @@ PAL_DRAW.frog = function(c, t, env){
   c.restore();
 };
 
-/* —— 小鹿茸茸：站在瓶内右侧的小守护者 —— */
+/* —— 小鹿茸茸：在土面上慢慢散步（四条腿交替迈步），停下时低头啃两口草 —— */
 PAL_DRAW.deer = function(c, t, env){
-  const x = 149, y = soilSurface(x) + 1.2;
+  const st = palRoamOf('deer');
+  const moving = st.mode === 'walk';
+  const graze = st.graze || 0;
+  const wob = moving ? Math.sin(st.phase * 2.4) : 0;
   const breathe = 1 + Math.sin(t * 1.5) * 0.018;
   c.save();
-  c.translate(x, y);
-  c.scale(0.86, 0.86);
+  c.translate(st.x, soilSurface(st.x) + 1.2);
+  c.scale(st.dir * 0.86, 0.86);
   // 影子
   c.fillStyle = 'rgba(46,32,20,.2)';
   c.beginPath(); c.ellipse(-1.5, 0.6, 12.5, 3, 0, 0, TAU); c.fill();
+  c.translate(0, -Math.abs(wob) * 0.7);
   c.scale(1, breathe);
-  // 四条腿
-  c.strokeStyle = '#C89E74'; c.lineWidth = 2.5; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-5.2, -9.5); c.lineTo(-6.4, -0.8); c.stroke();
-  c.beginPath(); c.moveTo(-1.8, -9.5); c.lineTo(-2.1, 0); c.stroke();
-  c.strokeStyle = '#D5AD83';
-  c.beginPath(); c.moveTo(5.2, -10.5); c.lineTo(6.2, -0.8); c.stroke();
-  c.beginPath(); c.moveTo(8.2, -10.5); c.lineTo(8.7, 0); c.stroke();
+  // 四条腿（走路时前后交替迈步）
+  const sw = wob * 2.4;
+  const legs = [
+    [-5.2, -9.5, -6.4 + sw, -0.8, '#C89E74'],
+    [-1.8, -9.5, -2.1 - sw, 0, '#C89E74'],
+    [5.2, -10.5, 6.2 - sw, -0.8, '#D5AD83'],
+    [8.2, -10.5, 8.7 + sw, 0, '#D5AD83'],
+  ];
+  for (const [hx, hy, tx, ty, col] of legs){
+    c.strokeStyle = col; c.lineWidth = 2.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx, ty); c.stroke();
+  }
   // 蹄
   c.fillStyle = '#6D503B';
-  for (const [hx, hy] of [[-6.4, -0.5], [-2.1, 0.3], [6.2, -0.5], [8.7, 0.3]]){
-    c.beginPath(); c.ellipse(hx, hy, 1.45, 1.1, 0, 0, TAU); c.fill();
+  for (const [, , tx, ty] of legs){
+    c.beginPath(); c.ellipse(tx, ty + 0.5, 1.45, 1.1, 0, 0, TAU); c.fill();
   }
   // 身体
   const bg = c.createLinearGradient(0, -23, 0, -6);
@@ -7689,14 +8060,18 @@ PAL_DRAW.deer = function(c, t, env){
   for (const [sx, sy, sr] of [[-2.6, -18.2, 1.2], [1.6, -19.4, 1.05], [5.4, -18, 1.2], [3.4, -16.2, 0.9]]){
     c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
   }
-  // 尾巴
+  // 尾巴（开心地甩一甩）
+  const tailWag = Math.sin(t * 3.2 + st.phase) * (moving ? 0.2 : 0.1);
+  c.save();
+  c.translate(11.7, -17.4); c.rotate(tailWag);
   c.fillStyle = '#F3E3C8';
-  c.beginPath(); c.ellipse(11.7, -17.4, 2.8, 2, 0.55, 0, TAU); c.fill();
-  // 脖子与头（轻轻点动）
-  const sway = Math.sin(t * 1.15) * 0.045 + Math.sin(t * 0.43) * 0.03 * (1 + env.wind);
+  c.beginPath(); c.ellipse(0, 0, 2.8, 2, 0.55, 0, TAU); c.fill();
+  c.restore();
+  // 脖子与头（走路轻轻点动，停下来时低头吃草）
+  const sway = Math.sin(t * 1.15) * 0.045 + Math.sin(t * 0.43) * 0.03 * (1 + env.wind) + (moving ? Math.sin(st.phase * 2.4) * 0.035 : 0);
   c.save();
   c.translate(-6.6, -18.4);
-  c.rotate(sway);
+  c.rotate(sway - graze * 0.58);
   c.strokeStyle = '#D8B188'; c.lineWidth = 5.0; c.lineCap = 'round';
   c.beginPath(); c.moveTo(1.4, 1.4); c.lineTo(-1.2, -7.2); c.stroke();
   // 头
@@ -7737,17 +8112,22 @@ PAL_DRAW.deer = function(c, t, env){
   c.restore();
 };
 
-/* —— 小松鼠囤囤：坐在苔藓上，抱着它的露珠 —— */
+/* —— 小松鼠囤囤：抱着小露珠一蹦一跳地换地方，停下来坐着东张西望 —— */
 PAL_DRAW.squirrel = function(c, t, env){
-  const x = -144, y = soilSurface(x) + 1.5;
+  const st = palRoamOf('squirrel');
+  const hop = st.hopU || 0;
+  const moving = st.mode === 'hop';
   const breathe = 1 + Math.sin(t * 1.45) * 0.02;
-  const tailSway = Math.sin(t * 1.1 + 0.6) * 0.05;
+  const tailSway = Math.sin(t * 1.1 + 0.6) * 0.05 + (moving ? -0.16 - hop * 0.12 : 0);
+  const groundY = soilSurface(st.x) + 1.5;
   c.save();
-  c.translate(x, y);
-  c.scale(0.94, 0.94);
-  // 影子
+  const sh = clamp(1 - hop * 0.45, 0.55, 1);
   c.fillStyle = 'rgba(46,32,20,.2)';
-  c.beginPath(); c.ellipse(0, 0.8, 13, 3.1, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(st.x, groundY + 0.8, 13 * sh, 3.1 * sh, 0, 0, TAU); c.fill();
+  c.restore();
+  c.save();
+  c.translate(st.x, groundY - hop * 11);
+  c.scale(st.dir * 0.94, 0.94);
   c.scale(1, breathe);
   // 大尾巴（在身后卷起来）
   c.save();
@@ -7767,9 +8147,9 @@ PAL_DRAW.squirrel = function(c, t, env){
   c.beginPath(); c.moveTo(-9.8, -9.2); c.quadraticCurveTo(-11.6, -15.6, -8.4, -21.2); c.stroke();
   c.beginPath(); c.moveTo(-6.4, -12.4); c.quadraticCurveTo(-7.2, -16.4, -5.2, -19.8); c.stroke();
   c.restore();
-  // 后脚
+  // 后脚（蹦跳时向后蹬）
   c.fillStyle = '#B98057';
-  c.beginPath(); c.ellipse(4.6, -1.6, 4.3, 2.1, -0.08, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(4.6 + hop * 1.5, -1.6 + hop * 2, 4.3, 2.1, -0.08 - hop * 0.5, 0, TAU); c.fill();
   // 身体
   const bg = c.createLinearGradient(0, -19, 0, -1);
   bg.addColorStop(0, '#D5A073'); bg.addColorStop(1, '#B87F56');
@@ -7779,11 +8159,11 @@ PAL_DRAW.squirrel = function(c, t, env){
   c.fillStyle = '#F5E7CE';
   c.beginPath(); c.ellipse(2.4, -7.6, 4.0, 5.9, -0.05, 0, TAU); c.fill();
   // 前爪抱着的小露珠
-  const bob = Math.sin(t * 2.8) * 0.25;
+  const bobDrop = Math.sin(t * 2.8) * 0.25;
   c.fillStyle = 'rgba(188,226,235,.94)';
-  c.beginPath(); c.arc(6.3, -8.2 + bob, 2.7, 0, TAU); c.fill();
+  c.beginPath(); c.arc(6.3, -8.2 + bobDrop, 2.7, 0, TAU); c.fill();
   c.fillStyle = 'rgba(255,255,255,.9)';
-  c.beginPath(); c.arc(5.4, -9.1 + bob, 0.85, 0, TAU); c.fill();
+  c.beginPath(); c.arc(5.4, -9.1 + bobDrop, 0.85, 0, TAU); c.fill();
   c.fillStyle = '#D5A073';
   c.beginPath(); c.ellipse(4.0, -6.6, 2.2, 1.35, -0.35, 0, TAU); c.fill();
   c.beginPath(); c.ellipse(4.4, -9.6, 2.0, 1.25, 0.2, 0, TAU); c.fill();
@@ -7830,15 +8210,27 @@ function drawHedgehog(t, pal){
   const space = W - rightEdge;
   if (space < 30) return;
   const k = clamp(Math.min(S * 0.84, (space * 0.5 - 4) / 32), 0.36, 0.92);
-  const hx = rightEdge + Math.max(16 + 30 * k, Math.min(space - 30 * k - 6, space * 0.64));
+  const baseX = rightEdge + Math.max(16 + 30 * k, Math.min(space - 30 * k - 6, space * 0.64));
+  const span = Math.max(0, Math.min(16, (space - 62 * k) * 0.28, baseX - rightEdge - 14 * k));
+  // 在小桌右侧的空地上慢悠悠来回巡游，走两步停一停
+  const wa = t * 0.21 + 0.9, wb = t * 0.37 + 2.1;
+  const wander = Math.sin(wa) * 0.72 + Math.sin(wb) * 0.28;
+  const vel = Math.cos(wa) * 0.72 * 0.21 + Math.cos(wb) * 0.28 * 0.37;
+  const facing = vel >= 0 ? 1 : -1;
+  const moving = Math.abs(vel) > 0.034 && span > 1;
+  const scrub = moving ? 0 : Math.abs(Math.sin(t * 1.1));
+  const hx = baseX + wander * span;
   const hy = tableY + 34 * S + 16 * k;
   const n = pal.night;
   const breathe = 1 + Math.sin(t * 1.4) * 0.02;
+  const step = moving ? Math.sin(t * 7.2) : 0;
   ctx.save();
-  ctx.translate(hx, hy); ctx.scale(k, k);
+  ctx.translate(hx, hy);
   ctx.fillStyle = `rgba(40,28,16,${0.2 - 0.06 * n})`;
-  ctx.beginPath(); ctx.ellipse(0, 2, 30, 6, 0, 0, TAU); ctx.fill();
-  ctx.scale(1, breathe);
+  ctx.beginPath(); ctx.ellipse(0, 2 * k, 30 * k, 6 * k, 0, 0, TAU); ctx.fill();
+  ctx.translate(0, -Math.abs(step) * 1.4 * k * (moving ? 1 : 0));
+  ctx.scale(facing * k, k);
+  ctx.scale(1, breathe * (1 - scrub * 0.015));
   // 身体
   const bg = ctx.createLinearGradient(0, -30, 0, 2);
   bg.addColorStop(0, dim('#C9A685', n)); bg.addColorStop(1, dim('#9C7A5B', n));
@@ -7852,26 +8244,35 @@ function drawHedgehog(t, pal){
     const px = Math.cos(a) * rr, py = -6 + Math.sin(a) * rr * 0.9;
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a) * 6, py + Math.sin(a) * 6); ctx.stroke();
   }
-  // 脸
+  // 脸（停下来时头轻轻低下去闻一闻）
+  ctx.save();
+  ctx.translate(2, -2);
+  ctx.rotate(scrub * 0.07 + Math.sin(t * 1.2) * 0.02 + (moving ? Math.sin(t * 7.2) * 0.015 : 0));
+  ctx.translate(-2, 2);
   const fg = ctx.createLinearGradient(0, -14, 0, 2);
   fg.addColorStop(0, dim('#F3E5CD', n)); fg.addColorStop(1, dim('#DCC5A4', n));
   ctx.fillStyle = fg;
   ctx.beginPath(); ctx.moveTo(-6, -22); ctx.quadraticCurveTo(14, -20, 25, -4); ctx.quadraticCurveTo(28, 0, 22, 1); ctx.quadraticCurveTo(4, 3, -8, -2); ctx.closePath(); ctx.fill();
-  // 鼻子
+  // 鼻子（一动一动地嗅）
+  const sniff = Math.sin(t * 3.4) * 0.6;
   ctx.fillStyle = dim('#4A3A30', n);
-  ctx.beginPath(); ctx.ellipse(25.5, -3, 2.6, 2.2, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(25.5 + sniff * 0.5, -3, 2.6, 2.2, 0, 0, TAU); ctx.fill();
   // 眼睛
   ctx.fillStyle = dim('#33281F', n);
   ctx.beginPath(); ctx.arc(13, -11, 1.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.beginPath(); ctx.arc(13.4, -11.4, 0.45, 0, TAU); ctx.fill();
   // 耳朵
   ctx.fillStyle = dim('#D8BE9D', n);
   ctx.beginPath(); ctx.arc(-2, -22, 3.6, 0, TAU); ctx.fill();
   // 腮红
   ctx.fillStyle = 'rgba(220,140,120,.3)';
   ctx.beginPath(); ctx.arc(9, -5.5, 3.2, 0, TAU); ctx.fill();
-  // 小脚
+  ctx.restore();
+  // 小脚（走路时交替倒腾）
   ctx.fillStyle = dim('#B8977A', n);
-  ctx.beginPath(); ctx.ellipse(10, 1, 4.5, 2.4, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(10 + step * 2.4, 1 + (step > 0 ? 0.5 : 0), 4.5, 2.4, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-10 - step * 2.2, 1 + (step < 0 ? 0.5 : 0), 4.2, 2.3, 0, 0, TAU); ctx.fill();
   ctx.restore();
 }
 
@@ -9026,6 +9427,8 @@ function step(dt){
     bottleAnims[id] += dt * 1.9;
     if (bottleAnims[id] >= 1) delete bottleAnims[id];
   }
+  // 主瓶里的小动物漫游（散步、蹦跳、飞行、蜘蛛升降）
+  updatePalRoam(dt);
   // 入冬演出
   if (winterFx){
     winterFx.t += dt;
@@ -14169,7 +14572,7 @@ function showHelp(){
          <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。点植物卡片上的小图标，可以读一读每株植物的小传。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多、聚露盘缩短自动收露间隔、小沙漏加快园艺台充能恢复、许愿铃提高心愿与明信片奖励。</span></li>
          <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量——桌上已经摆出全部 9 只，未解锁的呈淡色，解锁后会亮起暖光；点瓶子卡片上的小图标可以听听每只瓶子的故事。瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。房间右上角的木窗点一下进入全屏 360° 窗外——左右移动鼠标转一圈，正面是窗外的青山层叠、小瀑布、蜿蜒小溪、木桥与松林，身后山坡上亮着灯的小屋就是我们住的地方；屋内墙上的小画板还会写着今天的天气与季节。屋里的小东西也都能点——窗台打盹的小橘猫、热茶杯、唱片机与挂钟，各有各的回应；雨天窗玻璃会起雾挂雨痕，起风时窗帘与窗边风铃会轻轻晃动。</span></li>
          <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景，移动鼠标或左右滑动可以 360° 环顾瓶内四周：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着你邀请的动物伙伴，点一下会有专属回应，还没邀请的偶尔会来串门；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国主题瓶在瓶内会一直播放自己国家的主题曲（无论晴雨），底部可直接栽种 / 升级 / 唤醒。</span></li>
-         <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。</span></li>
+         <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。主瓶里，它们会自己沿着土面散步、蹦跳、飞一小段，或者顺着丝降到土里溜达一圈，不再呆呆钉在原地。</span></li>
          <li><span class="no">6</span><span><b>天气与昼夜。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。天气每约 20–42 秒加权随机切换（晴 / 雨 / 微风，不会连续重复）：雨天有真实雨声与「雨落玻璃」，微风有风声鸟鸣与「风过叶梢」，晴天有鸟鸣与「晴日拾光」；晴天进入异国瓶还会切到对应国家主题，雨天/微风天仍播放天气曲。小雨时凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风产量 ×${WEATHER.breeze}；晴朗 ×${WEATHER.sunny}。小蜜蜂喜晴（+${fmtPct(PAL_BONUS.bee)}）、小蝴蝶喜风（+${fmtPct(PAL_BONUS.butterfly)}）、青苔蛙喜雨（+${fmtPct(PAL_BONUS.frog)}）、萤火虫夜亮（+${fmtPct(PAL_BONUS.firefly)}）。</span></li>
          <li><span class="no">7</span><span><b>换季与年轮。</b>本季累计 ${fmtInt(WINTER_NEED)} 露珠后可换季（春夏秋冬轮转，景色一起换）。换季得永久年轮：每枚产量 +${fmtPct(RING_BASE)}，有小鹿时 +${fmtPct(ringWithDeer)}，首次换季额外 +1 枚。新季主瓶植物、器具与露珠从头开始；世界植物保留等级但休眠（唤醒花该植物价格的 ${Math.round(WAKE_RATIO * 100)}% 露珠）；伙伴、瓶子、图鉴、年轮和设置都会留下。</span></li>
        </ul>

@@ -71,6 +71,7 @@ ok(/const WEATHER_KEYS = \['sunny', 'rain', 'breeze'\]/.test(html) && /const WEA
 ok(/function drawWindowGlassWeather\(/.test(html) && /function windowGlassRainDrops\(/.test(html) && /function drawWindowChime\(/.test(html) && /drawWindowFestoon\(r, n, t, small\);\s*drawWindowChime\(r, n, t, small\);/.test(html) && /const windPulse = state\.weather === 'rain'/.test(html) && /const tw = 0\.82 \+ 0\.18 \* Math\.sin\(t \* 1\.15/.test(html), 'room window glass shows drifting rain drops and fog on wet days, curtains and chime answer the wind, festoon lights twinkle');
 ok(/function sillCatMetrics\(/.test(html) && /function teaCupMetrics\(/.test(html) && /function readingShelfMetrics\(/.test(html) && /function wallClockMetrics\(/.test(html) && /function roomLifeHitAt\(/.test(html) && /function performRoomLife\(/.test(html) && /const ROOM_LIFE_LINES = \{/.test(html) && /roomLife: \{ cat: 0, tea: 0, record: 0, clock: 0, allDone: false \}/.test(html) && /const rl = raw\.roomLife/.test(html) && /const roomHit = roomLifeHitAt\(px, py\);\s*if \(roomHit\)\{ performRoomLife\(roomHit\.id\); return; \}\s*\/\/ 点中房间里的窗户/.test(html), 'clickable room life (sill cat, tea, turntable, wall clock) shares metric helpers, takes pointer priority before the window and saves roomLife counters');
 ok(/roomCat\(\)\{/.test(html) && /roomTea\(\)\{/.test(html) && /roomRecord\(\)\{/.test(html) && /roomClock\(\)\{/.test(html) && /roomAll\(\)\{/.test(html) && /function toggleMusicSetting\(/.test(html) && /musicBtnEl\.addEventListener\('click', toggleMusicSetting\)/.test(html), 'room life interactions have dedicated WebAudio feedback and a shared music toggle helper');
+ok(/const PAL_ROAM = \{\}/.test(html) && /function palRoamOf\(/.test(html) && /function updatePalRoam\(/.test(html) && /updatePalRoam\(dt\);/.test(html) && /PAL_DRAW\.spider = function/.test(html) && /st\.mode === 'perch'/.test(html) && /st\.mode === 'hop'/.test(html) && /st\.mode === 'climb'/.test(html) && /const wander = Math\.sin\(wa\)/.test(html) && /for \(let i = 0; i < 6; i\+\+\)\{\s*const ph = i \* 1\.7/.test(html), 'main-bottle companions roam (walk, hop, fly, perch, spider silk) instead of staying pinned as stickers');
 
 function findBrowser(){
   const env = process.env;
@@ -415,6 +416,71 @@ async function runBrowser(){
       } catch (e) { rlErr = e.message || String(e); }
       rlOut.err = rlErr;
       out.roomLife = rlOut;
+      // 第二十七轮：主瓶里的小动物漫游（散步 / 蹦跳 / 飞行 / 落枝 / 蜘蛛升降）
+      const prOut = {};
+      let prErr = '';
+      try {
+        const savedPalsR = { ...state.pals };
+        const savedDayR = state.dayT, savedWeatherR = state.weather, savedWR = state.wTimer;
+        const savedCurR = curTime;
+        for (const k in PAL_ROAM) delete PAL_ROAM[k];
+        state.pals = Object.fromEntries(PALS.map((p) => [p.id, true]));
+        state.weather = 'sunny'; state.dayT = 0.5;
+        const keysR = ['snail', 'ant', 'ladybug', 'spider', 'bird', 'frog', 'deer', 'squirrel'];
+        const minXR = {}, maxXR = {}, modesR = {};
+        for (const k of keysR){ minXR[k] = Infinity; maxXR[k] = -Infinity; modesR[k] = new Set(); }
+        let yMinBirdR = Infinity, yMaxBirdR = -Infinity, yMinSpiderR = Infinity, yMaxSpiderR = -Infinity;
+        let outOfBoundsR = 0;
+        for (let i = 0; i < 1800; i++){
+          updatePalRoam(0.05);
+          for (const k of keysR){
+            const st = palRoamOf(k);
+            if (st.x < minXR[k]) minXR[k] = st.x;
+            if (st.x > maxXR[k]) maxXR[k] = st.x;
+            if (k === 'bird'){
+              if (st.y < yMinBirdR) yMinBirdR = st.y;
+              if (st.y > yMaxBirdR) yMaxBirdR = st.y;
+            }
+            if (k === 'spider'){
+              if (st.y < yMinSpiderR) yMinSpiderR = st.y;
+              if (st.y > yMaxSpiderR) yMaxSpiderR = st.y;
+            }
+            modesR[k].add(st.mode);
+            if (st.x < -152 || st.x > 152) outOfBoundsR++;
+            if (k === 'bird' && (st.y < -432 || st.y > -56)) outOfBoundsR++;
+            if (k === 'spider' && (st.y < -384 || st.y > -56)) outOfBoundsR++;
+          }
+        }
+        prOut.ranges = Object.fromEntries(keysR.map((k) => [k, +(maxXR[k] - minXR[k]).toFixed(1)]));
+        prOut.modes = Object.fromEntries(keysR.map((k) => [k, [...modesR[k]].sort().join(',')]));
+        prOut.birdY = [+yMinBirdR.toFixed(1), +yMaxBirdR.toFixed(1)];
+        prOut.spiderY = [+yMinSpiderR.toFixed(1), +yMaxSpiderR.toFixed(1)];
+        prOut.outOfBounds = outOfBoundsR;
+        const renErrsR = [];
+        for (const [tt, dayT] of [[1.2, 0.5], [4.6, 0.5], [9.3, 0.92], [16.4, 0.3]]){
+          state.dayT = dayT;
+          curTime = tt;
+          try { render(tt); } catch (e){ renErrsR.push(e.message || String(e)); }
+        }
+        // 接下来几秒内每只小动物都有动作（不是只靠更新状态、画面上不动）
+        const snapR = Object.fromEntries(keysR.map((k) => { const st = palRoamOf(k); return [k, { x: st.x, y: st.y, mode: st.mode }]; }));
+        const movedSetR = new Set();
+        for (let i = 0; i < 160; i++){
+          updatePalRoam(0.05);
+          for (const k of keysR){
+            const st = palRoamOf(k), s0 = snapR[k];
+            if (Math.abs(st.x - s0.x) > 0.05 || Math.abs(st.y - s0.y) > 0.05 || st.mode !== s0.mode) movedSetR.add(k);
+          }
+        }
+        if (palRoamOf('spider').mode === 'web') movedSetR.add('spider');
+        prOut.movedNow = movedSetR.size;
+        prOut.renErr = renErrsR.join('|');
+        // 恢复现场
+        state.pals = savedPalsR; state.dayT = savedDayR; state.weather = savedWeatherR; state.wTimer = savedWR; curTime = savedCurR;
+        for (const k in PAL_ROAM) delete PAL_ROAM[k];
+      } catch (e) { prErr = e.message || String(e); }
+      prOut.fatal = prErr;
+      out.palRoam = prOut;
       // 明信片放大弹窗与分享按钮
       state.postcards = [true, false, false, false]; renderCodex(); setTab('codex');
       const pcBtn = codexBodyEl.querySelector('button.postcard[data-pc-index="0"]');
@@ -1304,6 +1370,17 @@ async function runBrowser(){
       ok(rl.save && rl.save.roundtrip && rl.norm && rl.norm.cat === 0 && rl.norm.tea === 7 && rl.norm.record === 2 && rl.norm.clock === 0 && rl.norm.allDone === false, 'roomLife counters survive save-code roundtrip and sanitize bad values');
       const hi = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
       ok(['小橘猫', '唱片机', '挂钟', '风铃', '雨痕'].every((t) => hi.includes(t)), 'in-game help mentions the clickable cat, tea, turntable, clock and weather-reactive details');
+    }
+    {
+      const pr = report.palRoam || {};
+      const rng = pr.ranges || {};
+      ok(pr.fatal === '' && pr.renErr === '' && pr.outOfBounds === 0, 'roaming main-bottle pals simulate and render cleanly across day/night without leaving the glass');
+      ok(rng.snail > 40 && rng.ant > 100 && rng.ladybug > 60 && rng.frog > 80 && rng.deer > 90 && rng.squirrel > 80 && rng.spider > 40 && rng.bird > 60, 'every main-bottle companion travels across the bottle (snail, ant, ladybug, frog, deer, squirrel, spider, bird)');
+      const md = pr.modes || {};
+      ok(md.frog === 'hop,sit' && md.squirrel === 'hop,sit' && md.ladybug === 'fly,pause,walk' && md.bird === 'fly,land,perch,takeoff' && md.spider === 'climb,drop,ground,web' && /walk/.test(md.deer) && /walk/.test(md.snail) && /walk/.test(md.ant), 'species use their own roaming behaviours (hopping frog/squirrel, flying ladybug, perching bird, silk-climbing spider)');
+      ok(pr.birdY && pr.birdY[0] < -300 && pr.birdY[1] > -140 && pr.spiderY && pr.spiderY[0] < -340 && pr.spiderY[1] > -130 && pr.movedNow === 8, 'bird flies high and descends to the soil, spider drops from its web, and all eight companions move within a few seconds');
+      const hi2 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
+      ok(hi2.includes('不再呆呆钉在原地'), 'in-game help mentions that main-bottle companions now roam around');
     }
     ok(report.touch.shiftHit === 'clover' && report.touch.shiftMiss === false, 'main-bottle plant hit-testing follows the shifted flora layer when the panorama is turned');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');

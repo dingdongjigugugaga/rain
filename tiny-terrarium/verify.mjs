@@ -76,6 +76,28 @@ ok(/const INSIDE_PAL_GOLDEN = 2\.399963/.test(html) && /function insidePalHash\(
 ok(/const HOME_ROOMS = \{/.test(html) && /study: \{ name: '园艺房'/.test(html) && /living: \{ name: '客厅'/.test(html) && /bedroom: \{ name: '卧室'/.test(html) && /sunroom: \{ name: '阳光房'/.test(html) && /id="houseNav"/.test(html) && /data-room="study"/.test(html) && /data-room="living"/.test(html) && /data-room="bedroom"/.test(html) && /data-room="sunroom"/.test(html) && /function setHomeRoom\(/.test(html) && /function drawLivingRoom\(/.test(html) && /function drawBedroomRoom\(/.test(html) && /function drawSunroomRoom\(/.test(html) && /if \(homeRoom === 'study'\)\{/.test(html) && /function livingCatLayout\(/.test(html) && /function bedroomCatLayout\(/.test(html) && /function sunroomCatLayout\(/.test(html), 'cozy house expands to four switchable rooms (study, living, bedroom, sunroom) with a room dock and per-room cat walkways');
 ok(/function catUpdate\(/.test(html) && /function houseCatMetrics\(/.test(html) && /function drawHouseCat\(/.test(html) && /function drawCatWalking\(/.test(html) && /function drawCatSitting\(/.test(html) && /function drawCatJumping\(/.test(html) && /const meow = \(f, delay, pan\) =>/.test(html) && /meow\(620, 0, -0\.08\)/.test(html) && /meow\(700, 0\.27, 0\.03\)/.test(html) && /meow\(560, 0\.58, 0\.1\)/.test(html) && /cat: \['喵～', '喵喵！', '喵呜～'/.test(html) && /size: isCat \? Math\.round\(clamp\(11 \+ view\.S \* 0\.6, 11, 13\)\)/.test(html) && /function houseSpecialHitAt\(/.test(html) && /function performHouseSpecial\(/.test(html) && /roomFire\(\)\{/.test(html) && /roomLamp\(\)\{/.test(html) && /roomMist\(\)\{/.test(html), 'the cat walks/sits/sleeps/jumps between perches, meows three times with a smaller whisper text, and rooms offer clickable fire/lamp/mist details');
 ok(/const fxVisible = \(f\) => f\.room \? f\.room === homeRoom : inStudy;/.test(html) && /if \(!fxVisible\(p\)\) continue;/.test(html) && /if \(!fxVisible\(tx\)\) continue;/.test(html) && /homeRoom !== 'study' \|\| !spawnFlyDrop\(x, y\)/.test(html) && /if \(homeRoom !== 'study' \|\| REDUCED \|\| !flyLayerEl/.test(html) && /if \(room !== 'study'\) clearFlyDrops\(\);/.test(html) && /text: line, age: 0, life: isCat \? 1\.9 : 2\.25, color: col, room: homeRoom/.test(html) && /text: houseJoy\.fire \? '炉火噼啪，屋子暖起来了'/.test(html), 'dew/bottle-world fx (floating gains, droplets, ripples, fly drops) render only in the study while room-tagged house fx show only in their own room');
+ok(/id="ttRoomBgm"/.test(html) && /const BGM_XFADE = 2600/.test(html) && /bgmOldEl/.test(html) && /function roomBgmTracks\(/.test(html) && /setRoom\(room\)\{/.test(html) && /Sound\.setRoom\(room\);/.test(html) && /const rk = bgmRoom \+ '_' \+ w;/.test(html) && /function bgmFadeSingle\(/.test(html) && /双播放器长交叉淡化/.test(html), 'room BGM engine uses a separate ttRoomBgm bank, per-room weather keys, setRoom hooks and a 2.6s dual-player crossfade');
+{
+  let roomBgmOk = false, roomBgmKeys = '';
+  try {
+    const mm = html.match(/<script type="application\/json" id="ttRoomBgm">([\s\S]*?)<\/script>/);
+    if (mm){
+      const rb = JSON.parse(mm[1]);
+      const need = ['living_sunny', 'living_rain', 'living_breeze', 'bedroom_sunny', 'bedroom_rain', 'bedroom_breeze', 'sunroom_sunny', 'sunroom_rain', 'sunroom_breeze'];
+      roomBgmKeys = Object.keys(rb).sort().join(',');
+      const titles = new Set();
+      roomBgmOk = need.every((k) => {
+        const t = rb[k];
+        if (!t || !(t.duration >= 100) || !(t.bytes > 200000) || typeof t.label !== 'string' || !t.label) return false;
+        if (typeof t.data !== 'string' || !t.data.startsWith('data:audio/mpeg;base64,')) return false;
+        if (Buffer.from(t.data.split(',')[1], 'base64').length !== t.bytes) return false;
+        titles.add(t.title || t.label);
+        return true;
+      }) && titles.size >= 9;
+    }
+  } catch (e) { roomBgmOk = false; }
+  ok(roomBgmOk, 'ttRoomBgm embeds nine long (>=100s) distinct room+weather MP3 tracks for living/bedroom/sunroom');
+}
 
 function findBrowser(){
   const env = process.env;
@@ -429,6 +451,7 @@ async function runBrowser(){
         const savedHouseJoy = { ...houseJoy };
         const savedRLH = { ...state.roomLife };
         const savedFxH = fxTexts.length, savedCurH = curTime;
+        const savedWeatherH = state.weather, savedDayTH = state.dayT, savedMusicH = state.settings.music;
         hsOut.rooms = Object.keys(HOME_ROOMS).join(',');
         hsOut.navBtns = document.querySelectorAll('#houseNav .room-btn').length;
         const btnLiving = document.querySelector('#houseNav .room-btn[data-room="living"]');
@@ -515,6 +538,11 @@ async function runBrowser(){
         syncHouseNav();
         roomBannerEl.classList.remove('is-on');
         roomFade = 0;
+        state.weather = savedWeatherH;
+        state.dayT = savedDayTH;
+        Sound.setRoom(savedRoomH);
+        Sound.setWeather(savedWeatherH);
+        state.settings.music = savedMusicH;
         state.roomLife = savedRLH;
         Object.assign(houseJoy, savedHouseJoy);
         roomJoy.catAt = -99; roomJoy.lastId = ''; roomJoy.lastAt = -99;
@@ -525,6 +553,64 @@ async function runBrowser(){
       } catch (e) { hsErr = e.message || String(e); }
       hsOut.fatal = hsErr;
       out.house = hsOut;
+      // 第三十轮：每个房间自己的长 BGM（随天气切换、双播放器长交叉淡化）
+      const rbOut = {};
+      let rbErr = '';
+      try {
+        const savedRH = homeRoom, savedWeatherB = state.weather, savedDayTB = state.dayT, savedMusicB = state.settings.music;
+        state.settings.music = false; // 只校验选曲元数据与键，不实际播放
+        const combos = [];
+        const keysB = new Set(), labelsB = new Set(), titlesB = new Set();
+        let badInfo = 0;
+        for (const room of ['living', 'bedroom', 'sunroom']){
+          setHomeRoom(room, true);
+          for (const w of ['sunny', 'rain', 'breeze']){
+            state.weather = w; Sound.setWeather(w);
+            const mi = Sound.musicInfo();
+            combos.push({ room, w, theme: mi.theme, label: mi.themeLabel, track: mi.track, roomField: mi.room, place: mi.placeTheme });
+            keysB.add(mi.theme); labelsB.add(mi.themeLabel); titlesB.add(mi.track);
+            if (mi.theme !== room + '_' + w || mi.room !== room || mi.placeTheme !== 'default' || !mi.track) badInfo++;
+          }
+        }
+        setHomeRoom('study', true);
+        const studyB = {};
+        for (const w of ['sunny', 'rain', 'breeze']){
+          state.weather = w; Sound.setWeather(w);
+          const mi = Sound.musicInfo();
+          studyB[w] = { theme: mi.theme, label: mi.themeLabel, track: mi.track };
+        }
+        // 进异国瓶时国家曲优先；回小屋恢复当前房间 + 天气曲
+        state.weather = 'rain'; Sound.setWeather('rain');
+        setHomeRoom('living', true);
+        const livingRainLabel = Sound.musicInfo().themeLabel;
+        Sound.setTheme('in');
+        const inBottleB = { theme: Sound.musicInfo().theme, label: Sound.musicInfo().themeLabel };
+        Sound.setRoom('bedroom');
+        const inBottleB2 = { theme: Sound.musicInfo().theme };
+        Sound.setTheme('default');
+        const backHomeB = { theme: Sound.musicInfo().theme, label: Sound.musicInfo().themeLabel };
+        const bedroomRainB = combos.find((c) => c.theme === 'bedroom_rain') || {};
+        rbOut.combos = combos;
+        rbOut.unique = { keys: keysB.size, labels: labelsB.size, titles: titlesB.size, badInfo };
+        rbOut.study = studyB; rbOut.inBottle = inBottleB; rbOut.inBottle2 = inBottleB2; rbOut.backHome = backHomeB; rbOut.livingRainLabel = livingRainLabel; rbOut.bedroomRainLabel = bedroomRainB.label || '';
+        const rm = [];
+        try {
+          const parsedB = JSON.parse(document.getElementById('ttRoomBgm').textContent);
+          for (const k of Object.keys(parsedB)) rm.push({ k, dur: parsedB[k].duration || 0, bytes: parsedB[k].bytes || 0, label: parsedB[k].label || '', mp3: String(parsedB[k].data || '').startsWith('data:audio/mpeg;base64,') });
+        } catch (e) {}
+        rbOut.tracksMeta = rm;
+        Sound.setTheme('default');
+        state.weather = savedWeatherB; state.dayT = savedDayTB;
+        Sound.setWeather(savedWeatherB);
+        setHomeRoom(savedRH, true);
+        Sound.setRoom(savedRH);
+        roomBannerEl.classList.remove('is-on');
+        roomFade = 0;
+        state.settings.music = savedMusicB;
+        if (savedMusicB) Sound.musicSync();
+      } catch (e) { rbErr = e.message || String(e); }
+      rbOut.fatal = rbErr;
+      out.roomBgm = rbOut;
       // 第二十八轮：瓶内 360° 伙伴住在环形世界（随镜头转动、自己慢慢走动）
       const iprOut = {};
       let iprErr = '';
@@ -1583,6 +1669,17 @@ async function runBrowser(){
       ok(hs.flyHidden && hs.flyHidden.spawn === false && hs.flyHidden.len === 0 && hs.flyHidden.layerKids === 0 && cc.room === 'study' && it.fireRoom === 'living', 'dew-drop effects stay hidden outside the study while house props keep their own room-tagged fx');
       const hi4 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
       ok(['客厅', '卧室', '阳光房', '喵喵叫'].every((t) => hi4.includes(t)), 'in-game help introduces the extra rooms and the meowing cat');
+    }
+    {
+      const rb = report.roomBgm || {};
+      const combos = rb.combos || [];
+      const needKeys = ['living_sunny', 'living_rain', 'living_breeze', 'bedroom_sunny', 'bedroom_rain', 'bedroom_breeze', 'sunroom_sunny', 'sunroom_rain', 'sunroom_breeze'];
+      ok(rb.fatal === '' && combos.length === 9 && rb.unique && rb.unique.badInfo === 0 && rb.unique.keys === 9 && rb.unique.labels === 9 && rb.unique.titles === 9 && needKeys.every((k) => combos.some((c) => c.theme === k && c.label && c.track)), 'living / bedroom / sunroom each pick their own BGM for sunny / rain / breeze with nine distinct labels and tracks');
+      const st = rb.study || {};
+      ok(st.sunny && st.sunny.theme === 'sunny' && st.sunny.label === '晴日拾光' && st.rain && st.rain.theme === 'rain' && st.rain.label === '雨落玻璃' && st.breeze && st.breeze.theme === 'breeze' && st.breeze.label === '风过叶梢', 'study keeps the long-standing weather CC0 tracks (晴日拾光 / 雨落玻璃 / 风过叶梢)');
+      ok(rb.inBottle && rb.inBottle.theme === 'in' && rb.inBottle.label === '天竺莲谣' && rb.inBottle2 && rb.inBottle2.theme === 'in' && rb.backHome && rb.backHome.theme === 'bedroom_rain' && rb.backHome.label === rb.bedroomRainLabel && rb.livingRainLabel === '客厅 · 雨夜炉火', 'country bottle BGM still overrides room music and returning home restores the current room+weather track');
+      const meta = rb.tracksMeta || [];
+      ok(meta.length === 9 && meta.every((m) => m.mp3 && m.dur >= 100 && m.bytes > 200000 && m.label), 'all nine room weather tracks are long MP3s (>=100s) ready for seamless room-to-room crossfades');
     }
     ok(report.touch.shiftHit === 'clover' && report.touch.shiftMiss === false, 'main-bottle plant hit-testing follows the shifted flora layer when the panorama is turned');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');

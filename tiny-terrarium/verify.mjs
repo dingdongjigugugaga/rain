@@ -73,6 +73,8 @@ ok(/function sillCatMetrics\(/.test(html) && /function teaCupMetrics\(/.test(htm
 ok(/roomCat\(\)\{/.test(html) && /roomTea\(\)\{/.test(html) && /roomRecord\(\)\{/.test(html) && /roomClock\(\)\{/.test(html) && /roomAll\(\)\{/.test(html) && /function toggleMusicSetting\(/.test(html) && /musicBtnEl\.addEventListener\('click', toggleMusicSetting\)/.test(html), 'room life interactions have dedicated WebAudio feedback and a shared music toggle helper');
 ok(/const PAL_ROAM = \{\}/.test(html) && /function palRoamOf\(/.test(html) && /function updatePalRoam\(/.test(html) && /updatePalRoam\(dt\);/.test(html) && /PAL_DRAW\.spider = function/.test(html) && /st\.mode === 'perch'/.test(html) && /st\.mode === 'hop'/.test(html) && /st\.mode === 'climb'/.test(html) && /const wander = Math\.sin\(wa\)/.test(html) && /for \(let i = 0; i < 6; i\+\+\)\{\s*const ph = i \* 1\.7/.test(html), 'main-bottle companions roam (walk, hop, fly, perch, spider silk) instead of staying pinned as stickers');
 ok(/const INSIDE_PAL_GOLDEN = 2\.399963/.test(html) && /function insidePalHash\(/.test(html) && /function insidePalUnit\(/.test(html) && /const onscreen = Math\.abs\(da\) <= INSIDE_PANO_FOV \* 0\.5/.test(html) && /if \(!pal\.onscreen\) continue;/.test(html) && /if \(pal\.face < 0\) c\.scale\(-1, 1\)/.test(html) && /handleInsideTap\(x, y\);/.test(html) && /insideMainPlantAt\(x - insidePanoShift\(W\), y\)/.test(html), 'inside-bottle companions live in the ring world, project with camera yaw and skip off-screen sprites instead of sticking to the screen');
+ok(/const HOME_ROOMS = \{/.test(html) && /study: \{ name: '园艺房'/.test(html) && /living: \{ name: '客厅'/.test(html) && /bedroom: \{ name: '卧室'/.test(html) && /sunroom: \{ name: '阳光房'/.test(html) && /id="houseNav"/.test(html) && /data-room="study"/.test(html) && /data-room="living"/.test(html) && /data-room="bedroom"/.test(html) && /data-room="sunroom"/.test(html) && /function setHomeRoom\(/.test(html) && /function drawLivingRoom\(/.test(html) && /function drawBedroomRoom\(/.test(html) && /function drawSunroomRoom\(/.test(html) && /if \(homeRoom === 'study'\)\{/.test(html) && /function livingCatLayout\(/.test(html) && /function bedroomCatLayout\(/.test(html) && /function sunroomCatLayout\(/.test(html), 'cozy house expands to four switchable rooms (study, living, bedroom, sunroom) with a room dock and per-room cat walkways');
+ok(/function catUpdate\(/.test(html) && /function houseCatMetrics\(/.test(html) && /function drawHouseCat\(/.test(html) && /function drawCatWalking\(/.test(html) && /function drawCatSitting\(/.test(html) && /function drawCatJumping\(/.test(html) && /const meow = \(f, delay, pan\) =>/.test(html) && /meow\(620, 0, -0\.08\)/.test(html) && /meow\(700, 0\.27, 0\.03\)/.test(html) && /meow\(560, 0\.58, 0\.1\)/.test(html) && /cat: \['喵～', '喵喵！', '喵呜～'/.test(html) && /size: isCat \? Math\.round\(clamp\(11 \+ view\.S \* 0\.6, 11, 13\)\)/.test(html) && /function houseSpecialHitAt\(/.test(html) && /function performHouseSpecial\(/.test(html) && /roomFire\(\)\{/.test(html) && /roomLamp\(\)\{/.test(html) && /roomMist\(\)\{/.test(html), 'the cat walks/sits/sleeps/jumps between perches, meows three times with a smaller whisper text, and rooms offer clickable fire/lamp/mist details');
 
 function findBrowser(){
   const env = process.env;
@@ -417,6 +419,109 @@ async function runBrowser(){
       } catch (e) { rlErr = e.message || String(e); }
       rlOut.err = rlErr;
       out.roomLife = rlOut;
+      // 第二十九轮：春山小屋（四房间 + 会走动的小橘猫 + 喵喵叫 + 小字）
+      const hsOut = {};
+      let hsErr = '';
+      try {
+        const savedRoomH = homeRoom;
+        const savedCatsH = JSON.parse(JSON.stringify(roomCats));
+        const savedHouseJoy = { ...houseJoy };
+        const savedRLH = { ...state.roomLife };
+        const savedFxH = fxTexts.length, savedCurH = curTime;
+        hsOut.rooms = Object.keys(HOME_ROOMS).join(',');
+        hsOut.navBtns = document.querySelectorAll('#houseNav .room-btn').length;
+        const btnLiving = document.querySelector('#houseNav .room-btn[data-room="living"]');
+        if (btnLiving) btnLiving.click();
+        hsOut.switchClick = {
+          room: homeRoom,
+          active: btnLiving ? btnLiving.classList.contains('is-active') : false,
+          banner: roomBannerEl.classList.contains('is-on'),
+          bannerName: roomBannerNameEl.textContent,
+        };
+        // 客厅里点窗中心不该开窗外全屏（瓶子/窗户只在园艺房可点）
+        const wL = windowRect(), rectH = canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectH.left + wL.x + wL.w / 2, clientY: rectH.top + wL.y + wL.h / 2, bubbles: true }));
+        hsOut.noWindowInLiving = !windowSceneOpen && !insideOpen && !modalOpen;
+        const roomIdsH = ['study', 'living', 'bedroom', 'sunroom'];
+        hsOut.catRoam = {};
+        for (const room of roomIdsH){
+          homeRoom = room;
+          const st = catStateOf(room);
+          st.node = 0; st.mode = 'walk'; st.dir = 1; st.u = 0.2; st.timer = 9; st.jump = null;
+          const seen = new Set();
+          let minX = Infinity, maxX = -Infinity, maxJump = 0, okBounds = true;
+          for (let i = 0; i < 1600; i++){
+            catUpdate(0.05);
+            const p = houseCatMetrics(room);
+            seen.add(p.mode);
+            if (p.mode === 'jump') maxJump = Math.max(maxJump, p.dy);
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.x < -60 || p.x > view.W + 60 || p.y < -60 || p.y > view.H + 60) okBounds = false;
+          }
+          hsOut.catRoam[room] = {
+            modes: [...seen].sort().join(','), range: +(maxX - minX).toFixed(1),
+            jump: +maxJump.toFixed(1), bounds: okBounds, nodes: houseCatLayout(room).nodes.length,
+          };
+        }
+        // 点猫：小小的一句喵 + 计数
+        homeRoom = 'study'; catStateOf('study');
+        roomJoy.catAt = -99; roomJoy.lastId = ''; roomJoy.lastAt = -99;
+        fxTexts.length = 0; state.roomLife = { cat: 0, tea: 0, record: 0, clock: 0, allDone: false };
+        const catRes = performRoomLife('cat');
+        const catTx = fxTexts[fxTexts.length - 1] || {};
+        hsOut.catClick = { line: catRes && catRes.line, size: catTx.size || 0, life: +(catTx.life || 0).toFixed(2), count: state.roomLife.cat, mode: catStateOf('study').mode };
+        const inter = {};
+        homeRoom = 'living';
+        const fireM = livingFireMetrics();
+        inter.fireHit = (houseSpecialHitAt(fireM.cx, fireM.baseY - fireM.h * 0.2) || {}).kind || '';
+        const fireBefore = houseJoy.fire;
+        performHouseSpecial('fire');
+        inter.fireToggled = houseJoy.fire !== fireBefore;
+        houseJoy.fire = fireBefore;
+        const lmL = livingLampMetrics();
+        inter.lampHit = (houseSpecialHitAt(lmL.x, lmL.topY) || {}).kind || '';
+        const lampBefore = houseJoy.lamp;
+        performHouseSpecial('lamp');
+        inter.lampToggled = houseJoy.lamp !== lampBefore;
+        houseJoy.lamp = lampBefore;
+        homeRoom = 'bedroom';
+        const stB = bedroomNightstandMetrics();
+        inter.bedLampHit = (houseSpecialHitAt(stB.cx, stB.topY - 20) || {}).kind || '';
+        homeRoom = 'sunroom';
+        const canS = sunroomCanMetrics();
+        inter.mistHit = (houseSpecialHitAt(canS.cx, canS.topY + 10) || {}).kind || '';
+        houseJoy.mistAt = -99;
+        performHouseSpecial('mist');
+        inter.mistOn = curTime - houseJoy.mistAt < 0.5;
+        hsOut.inter = inter;
+        // 四个房间在白天/夜晚/雨天都渲染无异常
+        const roomErrs = [];
+        for (const room of roomIdsH){
+          homeRoom = room;
+          for (const [tt, dayT, wt] of [[1.1, 0.5, 'sunny'], [4.3, 0.93, 'rain'], [8.8, 0.3, 'breeze']]){
+            state.dayT = dayT; state.weather = wt; curTime = tt;
+            try {
+              ctx.setTransform(view.DPR || 1, 0, 0, view.DPR || 1, 0, 0);
+              render(tt);
+            } catch (e) { roomErrs.push(room + ':' + (e.message || e)); }
+          }
+        }
+        hsOut.renErr = roomErrs.join('|');
+        homeRoom = savedRoomH;
+        syncHouseNav();
+        roomBannerEl.classList.remove('is-on');
+        roomFade = 0;
+        state.roomLife = savedRLH;
+        Object.assign(houseJoy, savedHouseJoy);
+        roomJoy.catAt = -99; roomJoy.lastId = ''; roomJoy.lastAt = -99;
+        fxTexts.length = 0;
+        curTime = savedCurH;
+        for (const k in roomCats) delete roomCats[k];
+        Object.assign(roomCats, savedCatsH);
+      } catch (e) { hsErr = e.message || String(e); }
+      hsOut.fatal = hsErr;
+      out.house = hsOut;
       // 第二十八轮：瓶内 360° 伙伴住在环形世界（随镜头转动、自己慢慢走动）
       const iprOut = {};
       let iprErr = '';
@@ -1461,6 +1566,19 @@ async function runBrowser(){
       ok(ip.hitHidden === false && ip.hitVisible === true, 'a companion can only be tapped when it is on the visible side of the bottle');
       const hi3 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
       ok(hi3.includes('跟着瓶内世界一起转'), 'in-game help explains that bottle companions stay in the bottle world as the camera turns');
+    }
+    {
+      const hs = report.house || {};
+      ok(hs.fatal === '' && hs.renErr === '' && hs.rooms === 'study,living,bedroom,sunroom' && hs.navBtns === 4 && hs.switchClick && hs.switchClick.room === 'living' && hs.switchClick.active && hs.switchClick.banner && hs.switchClick.bannerName === '客厅' && hs.noWindowInLiving, 'cozy house ships four switchable rooms with a nav dock, banner and study-only bottle/window interactions');
+      const cr = hs.catRoam || {};
+      ok(['study', 'living', 'bedroom', 'sunroom'].every((r) => cr[r] && cr[r].nodes >= 1 && cr[r].bounds && cr[r].range > 35 && /walk/.test(cr[r].modes) && /sit/.test(cr[r].modes)), 'the cat wanders and rests across every room without leaving the stage');
+      ok(['study', 'living', 'bedroom', 'sunroom'].every((r) => cr[r] && cr[r].nodes >= 2 && /jump/.test(cr[r].modes) && cr[r].jump > 15), 'the cat hops between furniture spots in every room');
+      const cc = hs.catClick || {};
+      ok(cc.count === 1 && cc.size >= 10 && cc.size <= 13 && cc.life <= 2.0 && /喵/.test(cc.line || ''), 'petting the cat floats a small whisper-sized meow line and keeps her seated briefly');
+      const it = hs.inter || {};
+      ok(it.fireHit === 'fire' && it.fireToggled && it.lampHit === 'lamp' && it.lampToggled && it.bedLampHit === 'lamp' && it.mistHit === 'mist' && it.mistOn, 'living-room fireplace/lamp, bedroom night lamp and sunroom watering can are clickable room props');
+      const hi4 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
+      ok(['客厅', '卧室', '阳光房', '喵喵叫'].every((t) => hi4.includes(t)), 'in-game help introduces the extra rooms and the meowing cat');
     }
     ok(report.touch.shiftHit === 'clover' && report.touch.shiftMiss === false, 'main-bottle plant hit-testing follows the shifted flora layer when the panorama is turned');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');

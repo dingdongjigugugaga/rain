@@ -1109,6 +1109,54 @@ body.is-inside .toast{z-index:70}
   .badge{width:38px;height:38px;font-size:17px}
   .cost{min-width:56px;padding:0 9px}
 }
+/* 春山小屋：四个房间的房牌与房间横幅 */
+.house-nav{
+  position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:6;
+  display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:999px;
+  background:rgba(248,246,238,.74);border:1px solid rgba(120,130,110,.22);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 12px 26px -20px rgba(30,50,40,.55);
+  transition:opacity .3s ease,transform .3s ease;
+}
+.house-nav .room-btn{
+  appearance:none;border:0;background:transparent;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px 0 9px;border-radius:999px;
+  color:#4F6358;font-size:11.5px;font-weight:600;letter-spacing:.06em;white-space:nowrap;
+  transition:background .2s,color .2s,transform .12s;
+}
+.house-nav .room-btn svg{width:15px;height:15px;flex:none}
+.house-nav .room-btn:hover{background:rgba(255,255,255,.66)}
+.house-nav .room-btn:active{transform:scale(.95)}
+.house-nav .room-btn.is-active{background:#3F6B54;color:#F7FAF0;box-shadow:0 6px 14px -9px rgba(34,74,54,.9)}
+.house-nav .room-btn:focus-visible{outline:2px solid #5E9A7A;outline-offset:2px}
+body.is-night .house-nav{background:rgba(30,46,44,.78);border-color:rgba(160,190,170,.24)}
+body.is-night .house-nav .room-btn{color:#C6D8CB}
+body.is-night .house-nav .room-btn:hover{background:rgba(255,255,255,.08)}
+body.is-night .house-nav .room-btn.is-active{background:#6E9E7F;color:#122019}
+body.is-inside .house-nav,body.is-window-open .house-nav{opacity:0;pointer-events:none}
+.room-banner{
+  position:absolute;left:50%;top:62px;z-index:5;transform:translate(-50%,-6px);
+  display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;
+  padding:8px 16px 9px;border-radius:16px;
+  background:rgba(250,247,240,.88);border:1px solid rgba(150,140,115,.24);
+  box-shadow:0 14px 28px -22px rgba(40,50,40,.55);
+  opacity:0;transition:opacity .35s ease,transform .35s ease;
+}
+.room-banner.is-on{opacity:1;transform:translate(-50%,0)}
+.room-banner b{font-family:var(--f-display);font-size:15px;letter-spacing:.14em;color:#3E5A4A}
+.room-banner span{font-size:11px;letter-spacing:.08em;color:#7A8373}
+body.is-night .room-banner{background:rgba(28,44,42,.86);border-color:rgba(160,190,170,.24)}
+body.is-night .room-banner b{color:#DDE9DC}
+body.is-night .room-banner span{color:#A9BCAF}
+body.is-inside .room-banner,body.is-window-open .room-banner{opacity:0}
+@media (max-width:700px){
+  .house-nav{top:68px;padding:4px;gap:2px}
+  .house-nav .room-btn{width:32px;height:32px;padding:0;justify-content:center}
+  .house-nav .room-btn span{display:none}
+  .room-banner{top:110px;padding:6px 13px 7px}
+  .room-banner b{font-size:13.5px}
+  .room-banner span{font-size:10.5px}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
@@ -1153,6 +1201,25 @@ body.is-inside .toast{z-index:70}
       <button id="helpBtn" class="round-btn" type="button" title="花园手札" aria-label="打开花园手札与说明">?</button>
     </div>
 
+    <nav class="house-nav" id="houseNav" aria-label="春山小屋的房间">
+      <button class="room-btn is-active" type="button" data-room="study" title="园艺房 · 玻璃钟罩与小橘猫" aria-label="园艺房" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 10c0-3.6 1.8-5.8 4.5-5.8s4.5 2.2 4.5 5.8v5.8h-9V10Z"/><path d="M6 18.2h12"/><path d="M12 14v-3.6"/><path d="M12 12.4c0-1.9 1.4-3 3.2-3 0 1.9-1.3 3-3.2 3Z"/></svg>
+        <span>园艺房</span>
+      </button>
+      <button class="room-btn" type="button" data-room="living" title="客厅 · 壁炉与软沙发" aria-label="客厅" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.2 12 5l7.5 6.2"/><path d="M6.4 10.2v8.3h11.2v-8.3"/><path d="M12 16.4c-1.3-1.2-2.4-2.3-2.4-3.6a1.3 1.3 0 0 1 2.4-.7 1.3 1.3 0 0 1 2.4.7c0 1.3-1.1 2.4-2.4 3.6Z"/></svg>
+        <span>客厅</span>
+      </button>
+      <button class="room-btn" type="button" data-room="bedroom" title="卧室 · 软被窝与小夜灯" aria-label="卧室" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 4.6a7.2 7.2 0 1 0 3.6 10.2 5.8 5.8 0 0 1-3.6-10.2Z"/><path d="M8 18.4h8.4"/><path d="M10.2 10.6c.2-.9.8-1.5 1.6-1.7"/></svg>
+        <span>卧室</span>
+      </button>
+      <button class="room-btn" type="button" data-room="sunroom" title="阳光房 · 玻璃顶下的花草" aria-label="阳光房" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="10" r="3.2"/><path d="M12 3.4v2M12 14.6v2M5.6 10h2M16.4 10h2M7.5 5.5l1.4 1.4M15.1 13.1l1.4 1.4M16.5 5.5l-1.4 1.4M8.9 13.1l-1.4 1.4"/><path d="M12 18.2c1.7 0 2.8 1 3 2.2-1.8-.1-3-.9-3-2.2Z"/></svg>
+        <span>阳光房</span>
+      </button>
+    </nav>
+    <div class="room-banner" id="roomBanner" role="status" aria-live="polite"><b id="roomBannerName">园艺房</b><span id="roomBannerLine">玻璃钟罩、唱片机与打盹的小橘猫</span></div>
     <div class="stage-side" aria-label="花园小角落">
       <button class="side-btn" id="mailboxBtn" type="button" title="信箱：有信的时候点开看看" aria-label="打开信箱">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2443,9 +2510,16 @@ const Sound = (() => {
     },
     roomCat(){
       if (!state.settings.sound) return;
-      tone(620, 0.16, 0.045, 'sine', 880, 0, -0.08);
-      tone(760, 0.23, 0.034, 'sine', 540, 0.14, 0.06);
-      noise(0.36, 0.012, 230, 0.9, 0.12, 170);
+      // 三声软乎乎的“喵～喵呜～喵”：先上扬再落下，带一点亮亮的泛音和轻轻的气声
+      const meow = (f, delay, pan) => {
+        tone(f * 0.72, 0.18, 0.048, 'triangle', f * 1.16, delay, pan);
+        tone(f * 1.16, 0.36, 0.04, 'sine', f * 0.58, delay + 0.14, pan);
+        tone(f * 2.3, 0.3, 0.011, 'sine', f * 1.16, delay + 0.16, pan);
+        noise(0.15, 0.011, f * 3.2, 0.7, delay + 0.03, f * 1.7);
+      };
+      meow(620, 0, -0.08);
+      meow(700, 0.27, 0.03);
+      meow(560, 0.58, 0.1);
     },
     roomTea(){
       if (!state.settings.sound) return;
@@ -2469,6 +2543,27 @@ const Sound = (() => {
       if (!state.settings.sound) return;
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.5, 0.038, 'sine', undefined, i * 0.11));
       tone(261.63, 0.6, 0.026, 'triangle', undefined, 0);
+    },
+    roomFire(){
+      if (!state.settings.sound) return;
+      noise(1.3, 0.02, 520, 0.55, 0, 320);
+      [0, 0.18, 0.42, 0.7].forEach((d, i) => noise(0.05, 0.03, 1700 + i * 260, 0.8, d, 900));
+      tone(110, 0.8, 0.016, 'sine', 90, 0.05, 0);
+    },
+    roomFireOut(){
+      if (!state.settings.sound) return;
+      noise(0.35, 0.016, 420, 0.6, 0, 140);
+      tone(196, 0.3, 0.014, 'sine', 146, 0.02, 0);
+    },
+    roomLamp(){
+      if (!state.settings.sound) return;
+      tone(880, 0.06, 0.032, 'triangle', 1320, 0, 0);
+      noise(0.06, 0.012, 2600, 0.6, 0, 1800);
+    },
+    roomMist(){
+      if (!state.settings.sound) return;
+      noise(0.9, 0.028, 1900, 0.55, 0, 3600);
+      [659.25, 783.99, 987.77].forEach((f, i) => tone(f, 0.32, 0.02, 'sine', undefined, 0.06 + i * 0.11, 0.05));
     },
   };
 })();
@@ -3521,14 +3616,159 @@ function windowAtPoint(px, py){
   return px >= r.x - 14 && px <= r.x + r.w + 14 && py >= r.y - 14 && py <= r.y + r.h + 24;
 }
 /* 小屋日常：可点的小物与绘制共用同一套坐标，避免命中区漂移 */
-function sillCatMetrics(){
+let homeRoom = 'study';
+let roomFade = 0;
+const roomCats = {};
+const houseJoy = { fire: true, lamp: true, fireAt: -99, lampAt: -99, mistAt: -99 };
+const HOME_ROOMS = {
+  study: { name: '园艺房', line: '玻璃钟罩、唱片机与打盹的小橘猫' },
+  living: { name: '客厅', line: '壁炉噼啪响，沙发软绵绵' },
+  bedroom: { name: '卧室', line: '小夜灯亮着，被子晒过太阳' },
+  sunroom: { name: '阳光房', line: '玻璃顶下，花花草草都醒着' },
+};
+
+function studyCatLayout(){
   const r = windowRect();
   const small = view.W < 620;
   const fp = clamp(r.w * 0.05, 5, 9);
   const sillY = r.y + r.h + fp + 4;
   const k = small ? 0.5 : clamp(view.S * 0.9, 0.72, 1.06);
-  return { x: r.x + r.w * (small ? 0.73 : 0.735), y: sillY + 1, k, small };
+  const nodes = [];
+  if (small){
+    nodes.push({ id: 'sill', x0: r.x + r.w * 0.68, x1: r.x + r.w - 17, y: sillY + 1, k });
+  } else {
+    nodes.push({ id: 'sill', x0: r.x + r.w * 0.60, x1: r.x + r.w - 26, y: sillY + 1, k });
+    const sm = readingShelfMetrics();
+    if (sm){
+      nodes.push({ id: 'shelf', x0: sm.shelfX + sm.shelfW - 84, x1: sm.shelfX + sm.shelfW - 58, y: sm.shelfY + 1, k: clamp(view.S * 0.84, 0.72, 1.0), cushion: true });
+    }
+  }
+  return { nodes, small };
 }
+function houseCatLayout(room){
+  if (room === 'living') return livingCatLayout();
+  if (room === 'bedroom') return bedroomCatLayout();
+  if (room === 'sunroom') return sunroomCatLayout();
+  return studyCatLayout();
+}
+function catInit(room){
+  const st = {
+    room, node: 0, u: 0.5, dir: -1, mode: 'sit', timer: 1.5 + Math.random() * 1.6,
+    gait: 0, jump: null, blinkAt: 0.9 + Math.random() * 2.4,
+  };
+  roomCats[room] = st;
+  return st;
+}
+function catStateOf(room){
+  let st = roomCats[room];
+  if (!st || st.room !== room) st = catInit(room);
+  return st;
+}
+function catUpdate(dt){
+  if (!(dt > 0)) return;
+  const st = catStateOf(homeRoom);
+  const layout = houseCatLayout(homeRoom);
+  const nodes = layout.nodes;
+  if (!nodes || !nodes.length) return;
+  if (st.node >= nodes.length){ st.node = 0; st.u = 0.5; st.jump = null; st.mode = 'sit'; st.timer = 1.5; }
+  const slow = REDUCED ? 0.35 : 1;
+  const raw = Math.min(dt, 0.05);
+  const d = raw * slow;
+  const petAge = curTime - roomJoy.catAt;
+  const petting = petAge >= 0 && petAge < 1.35;
+  st.blinkAt -= d;
+  if (st.blinkAt <= 0) st.blinkAt = 1.6 + Math.random() * 3.2;
+  if (st.mode === 'jump' && st.jump){
+    st.jump.t += d / st.jump.dur;
+    if (st.jump.t >= 1){
+      st.node = st.jump.toNode; st.u = st.jump.toU; st.dir = st.jump.dir;
+      st.jump = null; st.mode = 'sit'; st.timer = 1.3 + Math.random() * 1.8;
+    }
+    return;
+  }
+  if (st.mode === 'walk'){
+    if (petting) return;
+    const node = nodes[st.node];
+    const width = Math.max(6, node.x1 - node.x0);
+    const speed = (homeRoom === 'study' ? 19 : 22) * (node.k / 0.95) * slow;
+    st.u += st.dir * speed * raw / width;
+    st.gait += raw * slow * 7.4;
+    if (st.u <= 0.03){ st.u = 0.03; st.dir = 1; st.mode = 'sit'; st.timer = 0.8 + Math.random() * 1.3; }
+    else if (st.u >= 0.97){ st.u = 0.97; st.dir = -1; st.mode = 'sit'; st.timer = 0.8 + Math.random() * 1.3; }
+    else {
+      st.timer -= d;
+      if (st.timer <= 0){ st.mode = 'sit'; st.timer = 1.2 + Math.random() * 2.2; }
+    }
+  } else if (st.mode === 'sit'){
+    if (petting) return;
+    st.timer -= d;
+    if (st.timer > 0) return;
+    const roll = Math.random();
+    if (nodes.length > 1 && roll < 0.4){
+      let to = st.node;
+      for (let k = 0; k < 6 && to === st.node; k++) to = Math.floor(Math.random() * nodes.length);
+      const from = nodes[st.node], dest = nodes[to];
+      const toU = 0.32 + Math.random() * 0.36;
+      const fromX = from.x0 + (from.x1 - from.x0) * st.u;
+      const toX = dest.x0 + (dest.x1 - dest.x0) * toU;
+      const dist = Math.hypot(toX - fromX, dest.y - from.y);
+      st.jump = {
+        fromNode: st.node, fromU: st.u, toNode: to, toU,
+        t: 0, dur: clamp(0.55 + dist / 360, 0.55, 1.1),
+        arc: clamp(22 + dist * 0.15, 22, 96),
+        dir: toX >= fromX ? 1 : -1,
+      };
+      st.dir = st.jump.dir; st.mode = 'jump';
+    } else if (roll < 0.62){
+      st.mode = 'sleep'; st.timer = 6.5 + Math.random() * 8;
+    } else {
+      st.mode = 'walk'; st.timer = 2.2 + Math.random() * 3.4;
+      if (st.u <= 0.08) st.dir = 1;
+      else if (st.u >= 0.92) st.dir = -1;
+      else if (Math.random() < 0.45) st.dir *= -1;
+    }
+  } else if (st.mode === 'sleep'){
+    if (petting){ st.mode = 'sit'; st.timer = 1.4 + Math.random() * 0.8; return; }
+    st.timer -= d;
+    if (st.timer <= 0){ st.mode = 'sit'; st.timer = 1.1 + Math.random() * 1.6; }
+  }
+}
+function houseCatMetrics(room){
+  room = room || homeRoom;
+  const st = catStateOf(room);
+  const layout = houseCatLayout(room);
+  const nodes = layout.nodes;
+  if (!nodes || !nodes.length){
+    return { x: view.W * 0.5, y: view.H * 0.5, groundY: view.H * 0.5, k: 1, dir: 1, facing: 1, mode: 'sit', spot: 'none', small: layout.small, room, jumpU: 0, dy: 0, gait: 0, blink: false };
+  }
+  if (st.node >= nodes.length){ st.node = 0; st.u = 0.5; st.jump = null; st.mode = 'sit'; }
+  const node = nodes[st.node];
+  let x = node.x0 + (node.x1 - node.x0) * clamp(st.u, 0, 1);
+  let y = node.y, groundY = node.y, k = node.k, spot = node.id, jumpU = 0, dy = 0;
+  let cushionX = node.cushion ? (node.x0 + node.x1) / 2 : null;
+  if (st.mode === 'jump' && st.jump){
+    const j = st.jump;
+    const from = nodes[j.fromNode] || node, to = nodes[j.toNode] || node;
+    const fx = from.x0 + (from.x1 - from.x0) * j.fromU;
+    const tx = to.x0 + (to.x1 - to.x0) * j.toU;
+    const e = smooth(0, 1, clamp(j.t, 0, 1));
+    x = fx + (tx - fx) * e;
+    groundY = from.y + (to.y - from.y) * e;
+    jumpU = clamp(j.t, 0, 1);
+    dy = Math.sin(Math.PI * jumpU) * j.arc;
+    y = groundY - dy;
+    k = from.k + (to.k - from.k) * e;
+    spot = 'jump';
+    cushionX = null;
+  }
+  return {
+    x, y, groundY, k, dir: st.dir >= 0 ? 1 : -1, facing: st.dir >= 0 ? 1 : -1,
+    mode: st.mode, spot, cushionX, small: layout.small, room, jumpU, dy, gait: st.gait,
+    blink: st.blinkAt < 0.12,
+  };
+}
+function sillCatMetrics(){ return houseCatMetrics('study'); }
+
 function teaCupMetrics(){
   const { S, tableY, cx } = view;
   const leftEdge = cx - 204 * S;
@@ -3561,11 +3801,13 @@ function wallClockMetrics(){
   return sm ? { x: sm.clock.x, y: sm.clock.y, r: sm.clock.r, small: false } : null;
 }
 function roomLifeHitAt(px, py){
-  const cat = sillCatMetrics();
+  const cat = houseCatMetrics(homeRoom);
   if (Math.abs(px - (cat.x - cat.k)) <= Math.max(18, 25 * cat.k) &&
       py >= cat.y - Math.max(18, 28 * cat.k) && py <= cat.y + Math.max(7, 8 * cat.k)){
-    return { id: 'cat', label: '摸摸窗台的小橘猫' };
+    const sill = homeRoom === 'study' && cat.spot === 'sill';
+    return { id: 'cat', label: sill ? '摸摸窗台的小橘猫' : '摸摸小橘猫' };
   }
+  if (homeRoom !== 'study') return null;
   const clock = wallClockMetrics();
   if (clock){
     const face = Math.hypot(px - clock.x, py - clock.y) <= Math.max(22, clock.r + 7);
@@ -3589,7 +3831,7 @@ function roomLifeHitAt(px, py){
 }
 /* 小屋日常：四处小物各有几句随机的短句，点过的次数记进存档 */
 const ROOM_LIFE_LINES = {
-  cat: ['呼噜呼噜…', '小橘猫眯起眼蹭了蹭你', '尾巴尖开心地勾了一下', '毛茸茸的，暖烘烘的', '它翻了个身继续打盹', '耳朵抖了抖，像听见了春天'],
+  cat: ['喵～', '喵喵！', '喵呜～', '喵…蹭蹭你', '呼噜呼噜 喵', '尾巴尖勾了一下'],
   tea: ['抿一口，暖到心里', '是晒过太阳的春茶', '杯沿还留着温热的香气', '慢慢喝，不着急', '茶烟袅袅，窗外正好'],
   record: {
     on: ['唱片轻轻转起来了', '换一面，放首歌', '黑胶落针，音乐回来了', '音符慢慢飘满小屋'],
@@ -3599,7 +3841,7 @@ const ROOM_LIFE_LINES = {
 };
 function roomLifeAnchor(id){
   if (id === 'cat'){
-    const m = sillCatMetrics();
+    const m = houseCatMetrics(homeRoom);
     return { x: m.x - 6 * m.k, y: m.y - 27 * m.k };
   }
   if (id === 'tea'){
@@ -3640,9 +3882,11 @@ function performRoomLife(id){
   const fresh = !(roomJoy.lastId === id && now - roomJoy.lastAt >= 0 && now - roomJoy.lastAt < 0.22);
   if (fresh){
     const col = id === 'cat' ? '#A45E4E' : id === 'tea' ? '#7A5A38' : id === 'record' ? '#3F614C' : '#5C5A46';
+    const isCat = id === 'cat';
     fxTexts.push({
-      x: a.x, y: a.y, text: line, age: 0, life: 2.25, color: col,
-      size: Math.round(clamp(14 + view.S * 1.6, 14, 17)),
+      x: a.x, y: a.y, text: line, age: 0, life: isCat ? 1.9 : 2.25, color: col,
+      // 摸猫时的字小一点、轻一点，像一句悄悄话
+      size: isCat ? Math.round(clamp(11 + view.S * 0.6, 11, 13)) : Math.round(clamp(14 + view.S * 1.6, 14, 17)),
     });
     const pcols = id === 'cat' ? ['#F1B8A8', '#E8968A', '#F7D7C4']
       : id === 'tea' ? ['#E7D3AF', '#FFF1D8', '#C7D8C0']
@@ -3660,7 +3904,12 @@ function performRoomLife(id){
     roomJoy.lastId = id;
     roomJoy.lastAt = now;
   }
-  if (id === 'cat') Sound.roomCat();
+  if (id === 'cat'){
+    // 被摸的时候乖乖坐下来，别急着走开
+    const cst = catStateOf(homeRoom);
+    if (cst && cst.mode !== 'jump'){ cst.mode = 'sit'; cst.timer = Math.max(cst.timer || 0, 1.5); }
+    Sound.roomCat();
+  }
   else if (id === 'tea') Sound.roomTea();
   else if (id === 'record') Sound.roomRecord();
   else Sound.roomClock();
@@ -4188,12 +4437,9 @@ function drawSillCatHearts(m, n, age){
   ctx.restore();
 }
 function drawSillLife(r, n, t, small){
-  const m = sillCatMetrics();
-  const k = m.k;
-  const sillY = m.y - 1;
-  const age = curTime - roomJoy.catAt;
-  const rise = age >= 0 && age < 4.4 ? smooth(0, 0.22, age) * (1 - smooth(3.6, 4.4, age)) : 0;
-  const purr = rise > 0.04 ? Math.sin(age * 15) * 0.65 * rise : 0;
+  const fp = clamp(r.w * 0.05, 5, 9);
+  const sillY = r.y + r.h + fp + 4;
+  const k = small ? 0.5 : clamp(view.S * 0.9, 0.72, 1.06);
   // 窗台左边的小陶盆
   ctx.save();
   ctx.translate(r.x + (small ? 16 : 30), sillY + 1);
@@ -4224,18 +4470,68 @@ function drawSillLife(r, n, t, small){
   ctx.fillStyle = dim('#F0CE76', n * 0.32);
   ctx.beginPath(); ctx.arc(2, -33, 1.5, 0, TAU); ctx.fill();
   ctx.restore();
-  // 盆栽和睡猫之间：滚落着线的毛线球与织针
+  // 盆栽和猫之间：滚落着线的毛线球与织针
   drawSillYarn(r.x + r.w * (small ? 0.48 : 0.49), sillY - (small ? 1 : 2.5), k * 0.86, n, t);
-  // 窗台右边打盹的小橘猫（点一下会睁眼、呼噜、甩尾巴）
+  // 窗台上的小橘猫（会在窗台和搁板之间散步、打盹，点一下会睁眼、喵喵叫、冒爱心）
+  drawHouseCat(t, n, houseCatMetrics('study'));
+}
+
+/* —— 小橘猫：睡 / 坐 / 走 / 跳四种姿势，位置来自 houseCatMetrics(room) —— */
+function drawHouseCat(t, n, pose){
+  if (!pose) return;
+  const k = pose.k;
+  const age = curTime - roomJoy.catAt;
+  const rise = age >= 0 && age < 4.4 ? smooth(0, 0.22, age) * (1 - smooth(3.6, 4.4, age)) : 0;
+  const purr = rise > 0.04 ? Math.sin(age * 15) * 0.65 * rise : 0;
+  // 搁板上的小橘猫有块针织软垫（软垫固定在搁板上，不跟着猫飞）
+  if (pose.room === 'study' && pose.cushionX != null && pose.mode !== 'jump'){
+    ctx.save();
+    ctx.translate(pose.cushionX, pose.groundY + 1 * k);
+    ctx.scale(k, k);
+    ctx.fillStyle = `rgba(45,30,18,${0.16 - 0.05 * n})`;
+    ctx.beginPath(); ctx.ellipse(0, 2.2, 24, 3.6, 0, 0, TAU); ctx.fill();
+    const cg = ctx.createLinearGradient(0, -8, 0, 4);
+    cg.addColorStop(0, dim('#D7A187', n * 0.36)); cg.addColorStop(1, dim('#B87E6A', n * 0.36));
+    ctx.fillStyle = cg;
+    roundRectPath(ctx, -20, -5, 40, 9, 4.5); ctx.fill();
+    ctx.strokeStyle = `rgba(255,238,220,${0.32 - 0.1 * n})`; ctx.lineWidth = 1; ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++){ ctx.beginPath(); ctx.moveTo(i * 6 - 2, -4); ctx.lineTo(i * 6 + 2, 3); ctx.stroke(); }
+    ctx.restore();
+  }
+  // 地面影子（跳起来时变小）
   ctx.save();
-  ctx.translate(m.x, m.y);
+  const air = Math.max(0, pose.groundY - pose.y);
+  const shS = clamp(1 - air / 130, 0.42, 1);
+  ctx.fillStyle = `rgba(45,30,18,${(0.2 - 0.06 * n) * shS})`;
+  ctx.beginPath(); ctx.ellipse(pose.x, pose.groundY + 1 * k, 22 * k * shS, 4 * k * shS, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(pose.x, pose.y);
   ctx.scale(k, k);
+  if (pose.mode === 'jump'){
+    drawCatJumping(t, n, pose, rise, purr);
+  } else if (pose.mode === 'walk'){
+    ctx.save();
+    ctx.scale(pose.dir >= 0 ? 1 : -1, 1);
+    drawCatWalking(t, n, pose, rise, purr);
+    ctx.restore();
+  } else if (pose.mode === 'sit'){
+    ctx.save();
+    ctx.scale(pose.dir > 0 ? -1 : 1, 1);
+    drawCatSitting(t, n, rise, purr, pose);
+    ctx.restore();
+  } else {
+    drawCatSleeping(t, n, rise, purr);
+  }
+  ctx.restore();
+  drawSillCatHearts({ x: pose.x, y: pose.y, k }, n, age);
+}
+function drawCatSleeping(t, n, rise, purr){
   const awake = clamp(rise * 1.6, 0, 1);
+  const age = curTime - roomJoy.catAt;
   const breathe = 1 + Math.sin(t * 1.25) * 0.018 + Math.sin(age * 13) * 0.014 * rise;
   const twitch = Math.pow(Math.max(0, Math.sin(t * 0.63)), 14) * 0.4;
   const tailSway = Math.sin(t * 1.35) * 0.22 + twitch + Math.sin(age * 10.5) * rise * 1.15;
-  ctx.fillStyle = `rgba(45,30,18,${0.2 - 0.06 * n})`;
-  ctx.beginPath(); ctx.ellipse(0, 1, 22, 4, 0, 0, TAU); ctx.fill();
   // 尾巴：睡时偶尔轻点，被摸时开心地左右摆
   ctx.save();
   ctx.translate(14, -4.5); ctx.rotate(tailSway * 0.3);
@@ -4247,33 +4543,26 @@ function drawSillLife(r, n, t, small){
   ctx.save();
   ctx.scale(1, breathe);
   if (purr) ctx.translate(purr * 0.55, 0);
-  // 身体
   const bodyG = ctx.createLinearGradient(0, -18, 0, 0);
   bodyG.addColorStop(0, dim('#E0B27E', n * 0.38)); bodyG.addColorStop(1, dim('#C89462', n * 0.38));
   ctx.fillStyle = bodyG;
   ctx.beginPath(); ctx.ellipse(0, -8, 18, 9.5, -0.06, 0, TAU); ctx.fill();
-  // 背上的浅色斑
   ctx.fillStyle = `rgba(250,236,214,${0.65 - 0.2 * n})`;
   ctx.beginPath(); ctx.ellipse(-1, -13, 9, 3.4, -0.1, 0, TAU); ctx.fill();
-  // 前爪
   ctx.fillStyle = dim('#EFD9BC', n * 0.35);
   ctx.beginPath(); ctx.ellipse(-4, -3.4, 4.2, 2.2, 0.15, 0, TAU); ctx.fill();
   ctx.beginPath(); ctx.ellipse(3.6, -3.1, 3.8, 2, -0.12, 0, TAU); ctx.fill();
-  // 头部（被摸时轻轻抬头）
   ctx.save();
   ctx.translate(awake * 0.6, -awake * 0.9);
   ctx.fillStyle = dim('#D9A66F', n * 0.38);
   ctx.beginPath(); ctx.arc(-13, -12, 7.2, 0, TAU); ctx.fill();
-  // 耳朵
   ctx.beginPath(); ctx.moveTo(-18, -16); ctx.lineTo(-17, -23.5 - twitch * 1.5); ctx.lineTo(-12.5, -18); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-9, -18); ctx.lineTo(-6, -23); ctx.lineTo(-6.2, -15.5); ctx.closePath(); ctx.fill();
   ctx.fillStyle = `rgba(240,190,170,${0.7 - 0.2 * n})`;
   ctx.beginPath(); ctx.moveTo(-17, -17.5); ctx.lineTo(-16.4, -21.2); ctx.lineTo(-14, -18.3); ctx.closePath(); ctx.fill();
-  // 额头小斑纹
   ctx.strokeStyle = dim('#B98155', n * 0.32); ctx.lineWidth = 1.1; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-13.6, -18.2); ctx.lineTo(-13.2, -16.2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-11.4, -18); ctx.lineTo(-11.6, -16.2); ctx.stroke();
-  // 眼睛：睡着时弯弯的；被摸时睁开亮晶晶，平时偶尔偷瞄一眼
   const glance = Math.sin(t * 0.43 + 1.3) > 0.992;
   const eyeOpen = awake > 0.45 || (glance && !REDUCED);
   if (eyeOpen){
@@ -4289,7 +4578,6 @@ function drawSillLife(r, n, t, small){
     ctx.beginPath(); ctx.arc(-15.4, -12.4, 1.8, 0.2, Math.PI - 0.2); ctx.stroke();
     ctx.beginPath(); ctx.arc(-10.2, -12.4, 1.8, 0.2, Math.PI - 0.2); ctx.stroke();
   }
-  // 鼻尖与开心时的小嘴
   ctx.fillStyle = dim('#B87A6A', n * 0.3);
   ctx.beginPath(); ctx.arc(-12.8, -10.3, 0.9, 0, TAU); ctx.fill();
   if (rise > 0.05){
@@ -4297,23 +4585,217 @@ function drawSillLife(r, n, t, small){
     ctx.beginPath(); ctx.arc(-13.35, -10.1, 0.9, 0.15, Math.PI - 0.35); ctx.stroke();
     ctx.beginPath(); ctx.arc(-12.25, -10.1, 0.9, 0.15, Math.PI - 0.35); ctx.stroke();
   }
-  // 开心时脸颊一点粉
   if (rise > 0.1){
     ctx.fillStyle = `rgba(238,150,136,${0.45 * rise})`;
     ctx.beginPath(); ctx.ellipse(-18.2, -11.2, 1.6, 1, 0, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.ellipse(-8.4, -11.2, 1.6, 1, 0, 0, TAU); ctx.fill();
   }
-  // 胡须
   ctx.strokeStyle = `rgba(255,248,232,${0.55 - 0.2 * n})`; ctx.lineWidth = 0.6;
   for (const dy of [-11.6, -10.2]){ ctx.beginPath(); ctx.moveTo(-15, dy); ctx.lineTo(-21, dy - 1); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(-10.6, -11.4); ctx.lineTo(-5, -12.2); ctx.stroke();
   ctx.restore();
-  // 后腿收在尾巴边
   ctx.restore();
-  ctx.restore();
-  // 被摸时飘起的小爱心
-  drawSillCatHearts(m, n, age);
 }
+function drawCatSitting(t, n, rise, purr, pose){
+  const awake = clamp(rise * 1.6, 0, 1.1);
+  const breathe = 1 + Math.sin(t * 1.3) * 0.016 + Math.sin((curTime - roomJoy.catAt) * 13) * 0.012 * rise;
+  const smile = rise > 0.05;
+  const tw = Math.sin(t * 1.1) * 0.18 + Math.sin((curTime - roomJoy.catAt) * 9) * rise * 0.8;
+  ctx.save();
+  ctx.translate(0.5, 0);
+  ctx.scale(1, breathe);
+  // 尾巴
+  ctx.save();
+  ctx.translate(8, -2);
+  ctx.rotate(tw * 0.35);
+  ctx.strokeStyle = dim('#C89462', n * 0.38); ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(9, 1, 16, -2, 14.5, -8.5); ctx.stroke();
+  ctx.strokeStyle = dim('#F0D2AE', n * 0.36); ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(14.5, -8.5); ctx.quadraticCurveTo(12.6, -11, 10.2, -10); ctx.stroke();
+  ctx.restore();
+  // 梨形坐姿身体
+  const bodyG = ctx.createLinearGradient(0, -24, 0, 0);
+  bodyG.addColorStop(0, dim('#E0B27E', n * 0.38)); bodyG.addColorStop(1, dim('#C89462', n * 0.38));
+  ctx.fillStyle = bodyG;
+  ctx.beginPath(); ctx.ellipse(-1, -10.5, 9.8, 11.2, -0.05, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(250,236,214,${0.7 - 0.2 * n})`;
+  ctx.beginPath(); ctx.ellipse(-3.4, -10, 5.0, 7.4, 0.06, 0, TAU); ctx.fill();
+  // 前爪
+  ctx.fillStyle = dim('#EFD9BC', n * 0.35);
+  ctx.beginPath(); ctx.ellipse(-6.4, -1.4, 3.8, 2.0, 0.08, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-1.2, -1.1, 3.6, 1.9, -0.08, 0, TAU); ctx.fill();
+  // 后背条纹
+  ctx.strokeStyle = dim('#B98155', n * 0.32); ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+  for (const [sx, sy, a] of [[4.2, -16, 0.4], [6.6, -12.2, 0.25], [6.2, -8.4, 0.1]]){
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 3.2 * Math.cos(a), sy + 3.2 * Math.sin(a)); ctx.stroke();
+  }
+  // 头
+  ctx.save();
+  ctx.translate(-awake * 0.7, -awake * 1.2);
+  ctx.rotate(-0.06 - rise * 0.12);
+  ctx.fillStyle = dim('#D9A66F', n * 0.38);
+  ctx.beginPath(); ctx.arc(-4.8, -22.2, 7.1, 0, TAU); ctx.fill();
+  const twitch = Math.pow(Math.max(0, Math.sin(t * 0.63)), 14) * 0.4;
+  ctx.beginPath(); ctx.moveTo(-10.2, -26.2); ctx.lineTo(-9.4, -33.6 - twitch * 1.5); ctx.lineTo(-4.6, -28.4); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-1.2, -28.4); ctx.lineTo(2.2, -32.8); ctx.lineTo(1.6, -25.8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = `rgba(240,190,170,${0.7 - 0.2 * n})`;
+  ctx.beginPath(); ctx.moveTo(-9.2, -27.6); ctx.lineTo(-8.6, -31.2); ctx.lineTo(-6.2, -28.4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = dim('#B98155', n * 0.32); ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-5.2, -28.2); ctx.lineTo(-4.8, -26.2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3.2, -28.2); ctx.lineTo(-3.2, -26.2); ctx.stroke();
+  // 眼睛
+  if (!pose.blink || rise > 0.18){
+    const open = rise > 0.18 ? 1.55 : 1.25;
+    ctx.fillStyle = dim('#4F5E45', n * 0.25);
+    ctx.beginPath(); ctx.ellipse(-7.2, -22.4, 1.35, open, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-2.4, -22.4, 1.35, open, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.88)';
+    ctx.beginPath(); ctx.arc(-7.6, -23.2, 0.52, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(-2.8, -23.2, 0.52, 0, TAU); ctx.fill();
+  } else {
+    ctx.strokeStyle = dim('#6E5341', n * 0.3); ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-7.2, -22.4, 1.7, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-2.4, -22.4, 1.7, 0.2, Math.PI - 0.2); ctx.stroke();
+  }
+  ctx.fillStyle = dim('#B87A6A', n * 0.3);
+  ctx.beginPath(); ctx.arc(-4.8, -20.4, 0.9, 0, TAU); ctx.fill();
+  if (smile){
+    ctx.strokeStyle = dim('#8A6150', n * 0.3); ctx.lineWidth = 0.7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-5.35, -20.2, 0.9, 0.15, Math.PI - 0.35); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-4.25, -20.2, 0.9, 0.15, Math.PI - 0.35); ctx.stroke();
+    ctx.fillStyle = `rgba(238,150,136,${0.45 * rise})`;
+    ctx.beginPath(); ctx.ellipse(-9.6, -21, 1.6, 1, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-0.8, -21, 1.6, 1, 0, 0, TAU); ctx.fill();
+  } else {
+    ctx.strokeStyle = dim('#8A6150', n * 0.28); ctx.lineWidth = 0.65; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5.4, -19.6); ctx.quadraticCurveTo(-4.8, -18.9, -4.2, -19.6); ctx.stroke();
+  }
+  ctx.strokeStyle = `rgba(255,248,232,${0.55 - 0.2 * n})`; ctx.lineWidth = 0.6;
+  for (const dy of [-22, -20.7]){ ctx.beginPath(); ctx.moveTo(-7, dy); ctx.lineTo(-13, dy - 0.8); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-2.4, -21.8); ctx.lineTo(3, -22.8); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+function drawCatWalking(t, n, pose, rise, purr){
+  const gait = pose.gait || t * 7;
+  const bob = Math.abs(Math.sin(gait)) * 0.55;
+  const step = Math.sin(gait);
+  const awake = rise > 0.1;
+  const tailA = Math.sin(t * 1.5 + gait * 0.12) * 0.22 + Math.sin((curTime - roomJoy.catAt) * 9) * rise * 0.6;
+  ctx.save();
+  ctx.translate(0, -bob * 0.5);
+  // 尾巴
+  ctx.save();
+  ctx.translate(-13, -11);
+  ctx.rotate(-0.15 + tailA * 0.5);
+  ctx.strokeStyle = dim('#C89462', n * 0.38); ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-8, -2, -12, -10, -7, -15.5); ctx.stroke();
+  ctx.strokeStyle = dim('#F0D2AE', n * 0.36); ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(-7, -15.5); ctx.bezierCurveTo(-5.6, -17.2, -3.2, -17.0, -1.8, -15.8); ctx.stroke();
+  ctx.restore();
+  // 四条腿
+  const legCol = dim('#C89462', n * 0.38), pawCol = dim('#EFD9BC', n * 0.35);
+  const legs = [
+    { x: -9.6, sw: step * 1.7 }, { x: -6.0, sw: -step * 1.7 },
+    { x: 7.4, sw: -step * 1.9 }, { x: 10.6, sw: step * 1.9 },
+  ];
+  for (const l of legs){
+    ctx.strokeStyle = legCol; ctx.lineWidth = 3.1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(l.x, -8.2); ctx.quadraticCurveTo(l.x + l.sw * 0.4, -4, l.x + l.sw, -0.4); ctx.stroke();
+    ctx.fillStyle = pawCol;
+    ctx.beginPath(); ctx.ellipse(l.x + l.sw + 0.9, 0.1, 2.4, 1.5, 0.2, 0, TAU); ctx.fill();
+  }
+  // 身体
+  const bodyG = ctx.createLinearGradient(0, -20, 0, -4);
+  bodyG.addColorStop(0, dim('#E0B27E', n * 0.38)); bodyG.addColorStop(1, dim('#C89462', n * 0.38));
+  ctx.fillStyle = bodyG;
+  ctx.beginPath(); ctx.ellipse(-1.5, -11.2, 14.2, 7.2, -0.04, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(250,236,214,${0.62 - 0.2 * n})`;
+  ctx.beginPath(); ctx.ellipse(-2, -15, 7.2, 2.6, -0.08, 0, TAU); ctx.fill();
+  ctx.strokeStyle = dim('#B98155', n * 0.32); ctx.lineWidth = 1.15; ctx.lineCap = 'round';
+  for (const [sx, sy] of [[-7, -16.2], [-3.4, -17.2], [0.2, -16.6]]){
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 1.2, sy + 3); ctx.stroke();
+  }
+  // 头
+  ctx.save();
+  ctx.translate(11.6, -16.2 - bob * 0.3);
+  ctx.fillStyle = dim('#D9A66F', n * 0.38);
+  ctx.beginPath(); ctx.arc(0, 0, 6.8, 0, TAU); ctx.fill();
+  const twitch = Math.pow(Math.max(0, Math.sin(t * 0.63)), 14) * 0.4;
+  ctx.beginPath(); ctx.moveTo(-4.6, -3.6); ctx.lineTo(-5.2, -10.8 - twitch * 1.5); ctx.lineTo(-0.4, -6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(1.6, -6.2); ctx.lineTo(4.6, -10.6); ctx.lineTo(5.0, -3.8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = `rgba(240,190,170,${0.7 - 0.2 * n})`;
+  ctx.beginPath(); ctx.moveTo(-3.8, -5); ctx.lineTo(-4.2, -8.6); ctx.lineTo(-1.8, -5.8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = dim('#B98155', n * 0.32); ctx.lineWidth = 1.05; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-0.2, -5.6); ctx.lineTo(-0.2, -3.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2.0, -5.4); ctx.lineTo(2.2, -3.6); ctx.stroke();
+  if (pose.blink && !awake){
+    ctx.strokeStyle = dim('#6E5341', n * 0.3); ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0.5, -0.4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(4.2, -0.4, 1.6, 0.2, Math.PI - 0.2); ctx.stroke();
+  } else {
+    ctx.fillStyle = dim('#4F5E45', n * 0.25);
+    ctx.beginPath(); ctx.ellipse(0.6, -0.2, 1.35, 1.8, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4.3, -0.2, 1.35, 1.8, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.86)';
+    ctx.beginPath(); ctx.arc(0.2, -0.9, 0.5, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(3.9, -0.9, 0.5, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = dim('#B87A6A', n * 0.3);
+  ctx.beginPath(); ctx.arc(2.6, 2.2, 0.88, 0, TAU); ctx.fill();
+  ctx.strokeStyle = dim('#8A6150', n * 0.28); ctx.lineWidth = 0.65; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(2.0, 2.8); ctx.quadraticCurveTo(2.6, 3.5, 3.2, 2.8); ctx.stroke();
+  if (rise > 0.08){
+    ctx.fillStyle = `rgba(238,150,136,${0.42 * rise})`;
+    ctx.beginPath(); ctx.ellipse(-1.4, 2.2, 1.5, 0.95, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(6.2, 2.2, 1.5, 0.95, 0, 0, TAU); ctx.fill();
+  }
+  ctx.strokeStyle = `rgba(255,248,232,${0.55 - 0.2 * n})`; ctx.lineWidth = 0.6;
+  for (const dy of [1.4, 2.7]){ ctx.beginPath(); ctx.moveTo(4.4, dy); ctx.lineTo(10.2, dy - 0.8 + Math.sin(t * 3 + dy) * 0.25); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-2.2, 1.6); ctx.lineTo(-7.4, 1.2); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+function drawCatJumping(t, n, pose, rise, purr){
+  const dir = pose.dir >= 0 ? 1 : -1;
+  const u = pose.jumpU || 0;
+  ctx.save();
+  ctx.scale(dir, 1);
+  ctx.rotate(-0.22 + u * 0.4);
+  ctx.strokeStyle = dim('#C89462', n * 0.38); ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-11, -11); ctx.bezierCurveTo(-18, -10, -22, -14, -23, -19 + Math.sin(t * 12) * 1.2); ctx.stroke();
+  ctx.strokeStyle = dim('#F0D2AE', n * 0.36); ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(-23, -19 + Math.sin(t * 12) * 1.2); ctx.lineTo(-21, -21.6); ctx.stroke();
+  ctx.strokeStyle = dim('#C89462', n * 0.38); ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-14, -4.2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-5, -8); ctx.lineTo(-10.4, -2.2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(7.4, -9); ctx.lineTo(14.2, -5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9.2, -8); ctx.lineTo(16.2, -3.6); ctx.stroke();
+  const bodyG = ctx.createLinearGradient(0, -20, 0, -4);
+  bodyG.addColorStop(0, dim('#E0B27E', n * 0.38)); bodyG.addColorStop(1, dim('#C89462', n * 0.38));
+  ctx.fillStyle = bodyG;
+  ctx.beginPath(); ctx.ellipse(0, -11, 15.5, 6.4, -0.06, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(250,236,214,${0.62 - 0.2 * n})`;
+  ctx.beginPath(); ctx.ellipse(-1.5, -14.4, 7.2, 2.3, -0.08, 0, TAU); ctx.fill();
+  ctx.fillStyle = dim('#D9A66F', n * 0.38);
+  ctx.beginPath(); ctx.arc(13.2, -15.6, 6.6, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(9.2, -19); ctx.lineTo(7.2, -25.4); ctx.lineTo(12.4, -21.2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(14.2, -21.4); ctx.lineTo(17.6, -25.4); ctx.lineTo(18.2, -18.8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = dim('#4F5E45', n * 0.25);
+  ctx.beginPath(); ctx.ellipse(14, -15.8, 1.35, 1.8, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(17.6, -15.8, 1.3, 1.7, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.86)';
+  ctx.beginPath(); ctx.arc(13.6, -16.5, 0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(17.2, -16.5, 0.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = dim('#B87A6A', n * 0.3);
+  ctx.beginPath(); ctx.arc(15.8, -13.6, 0.86, 0, TAU); ctx.fill();
+  if (rise > 0.08){
+    ctx.fillStyle = `rgba(238,150,136,${0.42 * rise})`;
+    ctx.beginPath(); ctx.ellipse(10.4, -13.4, 1.5, 0.95, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawPictureFrame(x, y, w, h, rot, kind, n, t){
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
@@ -4553,7 +5035,7 @@ function drawReadingShelf(x, y, w, n, t){
   }
   // 斜靠的黑胶唱片
   ctx.save();
-  ctx.translate(x + 128, y - 2);
+  ctx.translate(x + 124, y - 2);
   ctx.scale(clamp(view.S * 0.86, 0.76, 1.0), clamp(view.S * 0.86, 0.76, 1.0));
   ctx.fillStyle = `rgba(45,30,18,${0.14 - 0.04 * n})`;
   ctx.beginPath(); ctx.ellipse(0, 2, 26, 4, 0, 0, TAU); ctx.fill();
@@ -4568,7 +5050,7 @@ function drawReadingShelf(x, y, w, n, t){
   ctx.restore();
   // 垂藤小盆栽
   ctx.save();
-  ctx.translate(x + w - 34, y - 1);
+  ctx.translate(x + w - 26, y - 1);
   ctx.scale(clamp(view.S * 0.86, 0.76, 1.0), clamp(view.S * 0.86, 0.76, 1.0));
   ctx.fillStyle = `rgba(45,30,18,${0.14 - 0.04 * n})`;
   ctx.beginPath(); ctx.ellipse(0, 2, 16, 3, 0, 0, TAU); ctx.fill();
@@ -6589,22 +7071,1574 @@ function drawCanopyLife(c, t, n, env){
 /* --------------------------------------------------------------------------
    11. 渲染总控
    -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   18. 春山小屋 · 四个房间：园艺房 / 客厅 / 卧室 / 阳光房
+   小橘猫会在每个房间里自己散步、坐下、打盹和跳来跳去；换房间只是换一段风景，
+   玻璃钟罩与桌上的小瓶都留在园艺房里。
+   -------------------------------------------------------------------------- */
+function houseTone(hex, pal, extraNight){
+  const n = pal.night;
+  const se = seasonTheme();
+  const base = mixHex(hex, se.sky, 0.06 * (1 - n));
+  return dim(base, clamp(n * 0.86 + (extraNight || 0), 0, 1));
+}
+function drawCozyMotes(t, pal, x0, y0, x1, y1, count, colDay){
+  const n = pal.night;
+  ctx.save();
+  for (let i = 0; i < count; i++){
+    const u = (t * (0.014 + rnd(i * 2.7 + 11) * 0.012) + rnd(i * 5.3 + 7)) % 1;
+    const bx = x0 + (x1 - x0) * (0.08 + rnd(i * 7.1 + 3) * 0.84) + Math.sin(t * 0.3 + i * 1.7) * 10 - u * (x1 - x0) * 0.12;
+    const by = y0 + (y1 - y0) * (0.2 + rnd(i * 3.7 + 1) * 0.7) + Math.sin(t * 0.45 + i * 1.3) * 6;
+    const a = Math.sin(Math.PI * u) * (0.1 + 0.18 * (1 - n));
+    if (a <= 0.012) continue;
+    const col = n > 0.5 ? `rgba(255,236,190,${a})` : (colDay || `rgba(255,248,214,${a})`);
+    const g = ctx.createRadialGradient(bx, by, 0.3, bx, by, 3.2 + (i % 3) * 1.6);
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,246,206,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, 3.2 + (i % 3) * 1.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by, 0.85 + (i % 2) * 0.35, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawWindowScenery(x, y, w, h, pal, t, opts){
+  opts = opts || {};
+  const n = pal.night, td = state.dayT;
+  ctx.save();
+  if (opts.round){ ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, TAU); ctx.clip(); }
+  else { roundRectPath(ctx, x, y, w, h, opts.arch ? Math.min(w, h) * 0.42 : Math.min(14, w * 0.07)); ctx.clip(); }
+  const sky = ctx.createLinearGradient(0, y, 0, y + h);
+  if (n > 0.12){
+    sky.addColorStop(0, mixHex('#2B405C', pal.skyTop, 0.35 + n * 0.2));
+    sky.addColorStop(0.55, '#3E5C74'); sky.addColorStop(1, '#6C818A');
+  } else {
+    sky.addColorStop(0, mixHex(pal.skyTop, opts.warm ? '#F6D9B0' : '#BFE0E8', 0.5));
+    sky.addColorStop(0.58, mixHex(pal.skyMid, '#E2ECEA', 0.55));
+    sky.addColorStop(1, mixHex(pal.skyBot, opts.warm ? '#F6D8AE' : '#DDEBD9', 0.55));
+  }
+  ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
+  if (n > 0.2){
+    for (let i = 0; i < 18; i++){
+      const sx = x + rnd(i * 4.7 + 1) * w, sy = y + rnd(i * 7.1 + 2) * h * 0.62;
+      const tw = 0.5 + 0.5 * Math.sin(t * (1 + (i % 3) * 0.4) + i * 1.7);
+      ctx.fillStyle = `rgba(255,250,230,${(0.25 + 0.6 * tw) * clamp(n * 1.4, 0, 1)})`;
+      ctx.beginPath(); ctx.arc(sx, sy, 0.8 + (i % 3) * 0.55, 0, TAU); ctx.fill();
+    }
+  }
+  if (td > 0.16 && td < 0.86){
+    const p = (td - 0.16) / 0.70;
+    const sx = x + w * (0.14 + 0.72 * p), sy = y + h * (0.46 - Math.sin(p * Math.PI) * 0.3);
+    const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, Math.max(w, h) * 0.3);
+    sg.addColorStop(0, 'rgba(255,247,210,.95)'); sg.addColorStop(0.35, 'rgba(255,242,190,.42)'); sg.addColorStop(1, 'rgba(255,242,190,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, Math.max(w, h) * 0.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = opts.warm ? '#FFF1D2' : '#FFF8DE'; ctx.beginPath(); ctx.arc(sx, sy, Math.min(w, h) * 0.075 + 3, 0, TAU); ctx.fill();
+  } else {
+    const mx = x + w * 0.72, my = y + h * 0.26;
+    const mg = ctx.createRadialGradient(mx, my, 2, mx, my, Math.min(w, h) * 0.36);
+    mg.addColorStop(0, 'rgba(255,247,214,.72)'); mg.addColorStop(1, 'rgba(255,247,214,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, Math.min(w, h) * 0.36, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#FFF6D8'; ctx.beginPath(); ctx.arc(mx, my, Math.min(w, h) * 0.075 + 2, 0, TAU); ctx.fill();
+    ctx.fillStyle = n > 0.3 ? '#3E5C74' : mixHex(pal.skyTop, '#C7D9DE', 0.5);
+    ctx.beginPath(); ctx.arc(mx + Math.min(w, h) * 0.036, my - Math.min(w, h) * 0.02, Math.min(w, h) * 0.064 + 2, 0, TAU); ctx.fill();
+  }
+  for (let i = 0; i < 2; i++){
+    const cx2 = x + (((t * (5 + i * 2.5) + i * w * 0.6) % (w + 120)) - 60);
+    const cy2 = y + h * (0.2 + i * 0.13);
+    ctx.fillStyle = `rgba(255,255,255,${0.38 - 0.16 * n})`;
+    for (const [ox, oy, rr] of [[-20, 3, 11], [-5, -4, 14], [12, -2, 12], [26, 3, 9]]){
+      ctx.beginPath(); ctx.arc(cx2 + ox * 1.25, cy2 + oy * 1.25, rr * 1.25, 0, TAU); ctx.fill();
+    }
+  }
+  const hillY = y + h * 0.64;
+  ctx.fillStyle = n > 0.4 ? 'rgba(36,58,66,.85)' : 'rgba(126,166,142,.62)';
+  ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, hillY + h * 0.08);
+  ctx.quadraticCurveTo(x + w * 0.25, hillY - h * 0.1, x + w * 0.5, hillY + h * 0.03);
+  ctx.quadraticCurveTo(x + w * 0.76, hillY - h * 0.12, x + w, hillY + h * 0.06);
+  ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = n > 0.4 ? 'rgba(28,46,52,.9)' : 'rgba(92,134,112,.72)';
+  ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, hillY + h * 0.2);
+  ctx.quadraticCurveTo(x + w * 0.3, hillY + h * 0.06, x + w * 0.62, hillY + h * 0.18);
+  ctx.quadraticCurveTo(x + w * 0.84, hillY + h * 0.1, x + w, hillY + h * 0.2);
+  ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 4; i++){
+    const tx = x + w * (0.12 + i * 0.25) + Math.sin(i * 2.3) * 8;
+    const th = h * (0.16 + (i % 2) * 0.06);
+    ctx.fillStyle = n > 0.4 ? 'rgba(24,40,42,.9)' : 'rgba(74,116,96,.78)';
+    ctx.beginPath(); ctx.ellipse(tx, hillY + h * 0.14 - th * 0.45, w * 0.045 + 4, th * 0.55, 0, 0, TAU); ctx.fill();
+    ctx.fillRect(tx - 1.5, hillY + h * 0.14 - th * 0.45, 3, th * 0.6);
+  }
+  if (state.weather === 'rain'){
+    ctx.strokeStyle = `rgba(226,240,246,${0.5 - 0.15 * n})`; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+    for (let i = 0; i < 14; i++){
+      const rx = x + ((rnd(i * 3.1 + 2) * w + t * 30 * (0.8 + rnd(i) * 0.5)) % (w + 20)) - 10;
+      const ry = y + ((rnd(i * 5.7 + 1) * h + t * 130) % (h + 20)) - 10;
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 11); ctx.stroke();
+    }
+  } else if (seasonIndex() === 3){
+    for (let i = 0; i < 12; i++){
+      const sx = x + ((rnd(i * 3.3 + 4) * w + Math.sin(t * 0.7 + i) * 10 + t * 6) % w);
+      const sy = y + ((rnd(i * 5.1 + 3) * h + t * 22) % h);
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      ctx.beginPath(); ctx.arc(sx, sy, 1.2 + (i % 3) * 0.6, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(6, w * 0.05);
+  ctx.beginPath(); ctx.moveTo(x + w * 0.14, y + h); ctx.lineTo(x + w * 0.42, y); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+function drawDrape(x, y, w, h, col, n, t, side){
+  const sway = Math.sin(t * 0.8 + side * 1.4) * (2 + vis.wind * 4) + side * 2;
+  ctx.save();
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, dim(mixHex(col, '#FFFFFF', 0.2), n * 0.55));
+  g.addColorStop(0.5, dim(col, n * 0.6));
+  g.addColorStop(1, dim(mixHex(col, '#5A4A3A', 0.12), n * 0.58));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w, y);
+  ctx.quadraticCurveTo(x + w + sway, y + h * 0.55, x + w - side * w * 0.28 + sway, y + h);
+  ctx.lineTo(x + side * w * 0.52 + sway * 0.4, y + h * 0.94);
+  ctx.quadraticCurveTo(x + side * w * 0.1, y + h * 0.45, x, y);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = `rgba(255,255,255,${0.12 - 0.04 * n})`; ctx.lineWidth = 1.5;
+  for (const fx of [0.28, 0.55, 0.78]){
+    ctx.beginPath(); ctx.moveTo(x + w * fx, y + 4);
+    ctx.quadraticCurveTo(x + w * fx + sway * 0.5, y + h * 0.55, x + w * fx - side * w * 0.14 + sway, y + h * 0.9); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawPottedPlant(x, y, k, n, t, kind, seed){
+  seed = seed || 0;
+  const sway = Math.sin(t * 1.2 + seed * 1.7) * (1 + vis.wind * 1.8) * (REDUCED ? 0.35 : 1);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.fillStyle = `rgba(40,30,18,${0.16 - 0.05 * n})`;
+  ctx.beginPath(); ctx.ellipse(0, 2, kind === 'monstera' ? 35 : 22, 5, 0, 0, TAU); ctx.fill();
+  const potCols = seed % 3 === 0 ? ['#E8DCC8', '#CBB89C'] : ['#D08E68', '#B26F4E'];
+  const pg = ctx.createLinearGradient(0, -22, 0, 2);
+  pg.addColorStop(0, dim(potCols[0], n * 0.4)); pg.addColorStop(1, dim(potCols[1], n * 0.4));
+  ctx.fillStyle = pg;
+  const pw = kind === 'monstera' ? 20 : 13;
+  ctx.beginPath(); ctx.moveTo(-pw, -18); ctx.lineTo(pw, -18); ctx.lineTo(pw * 0.72, 2); ctx.lineTo(-pw * 0.72, 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = dim(mixHex(potCols[0], '#FFF4E2', 0.25), n * 0.35); ctx.fillRect(-pw - 2, -21, pw * 2 + 4, 4);
+  const leafA = dim(seed % 2 ? '#7FA47B' : '#6E9673', n * 0.42);
+  const leafB = dim(seed % 2 ? '#96B78C' : '#88AD82', n * 0.4);
+  const stem = dim('#6F8F62', n * 0.42);
+  if (kind === 'monstera'){
+    for (const [lx, ly, rot, sc] of [[-24, -58, -0.72, 1.02], [22, -66, 0.62, 1.05], [-2, -84, 0.04, 1.15], [-34, -34, -1.05, 0.8], [32, -38, 0.95, 0.85]]){
+      ctx.save();
+      ctx.translate(0, -18);
+      ctx.strokeStyle = stem; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(lx * 0.3, ly * 0.55, lx, ly); ctx.stroke();
+      ctx.translate(lx + sway * (0.5 + Math.abs(ly) / 80), ly);
+      ctx.rotate(rot + sway * 0.015);
+      const g = ctx.createLinearGradient(0, -24, 0, 24);
+      g.addColorStop(0, leafB); g.addColorStop(1, leafA);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 24 * sc);
+      ctx.bezierCurveTo(-24 * sc, 14 * sc, -25 * sc, -12 * sc, 0, -26 * sc);
+      ctx.bezierCurveTo(25 * sc, -12 * sc, 24 * sc, 14 * sc, 0, 24 * sc);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = `rgba(42,74,54,${0.45 - 0.12 * n})`; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, 20 * sc); ctx.lineTo(0, -20 * sc); ctx.stroke();
+      for (const side of [-1, 1]){
+        ctx.beginPath(); ctx.moveTo(0, 8 * sc); ctx.lineTo(side * 9 * sc, 1 * sc); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -3 * sc); ctx.lineTo(side * 8 * sc, -10 * sc); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  } else if (kind === 'fern' || kind === 'herb'){
+    for (let i = 0; i < 9; i++){
+      const a = -Math.PI / 2 + (i - 4) * 0.26 + rnd(seed + i * 1.7) * 0.15;
+      const len = (kind === 'fern' ? 46 : 28) + rnd(seed * 2 + i) * (kind === 'fern' ? 22 : 10);
+      const ex = Math.cos(a) * len + sway * 1.5, ey = -18 + Math.sin(a) * len;
+      ctx.strokeStyle = stem; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -18); ctx.quadraticCurveTo(ex * 0.4, -18 + (ey + 18) * 0.6, ex, ey); ctx.stroke();
+      if (kind === 'fern'){
+        for (let j = 1; j <= 5; j++){
+          const v = j / 6;
+          const px = ex * v, py = -18 + (ey + 18) * (v * v * 0.6 + v * 0.4);
+          ctx.fillStyle = j % 2 ? leafA : leafB;
+          ctx.beginPath(); ctx.ellipse(px + (j % 2 ? 4 : -4), py, 5.5, 2.3, a + (j % 2 ? 0.55 : -0.55), 0, TAU); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = i % 2 ? leafA : leafB;
+        ctx.beginPath(); ctx.ellipse(ex, ey, 4.6, 2.4, a, 0, TAU); ctx.fill();
+      }
+    }
+  } else if (kind === 'trail'){
+    for (let i = 0; i < 6; i++){
+      const ox = (i - 2.5) * 5;
+      const len = 28 + rnd(seed + i * 2.3) * 34;
+      const sw = sway * (0.6 + i * 0.12);
+      ctx.strokeStyle = stem; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(ox * 0.5, -20); ctx.quadraticCurveTo(ox + 4, -20 + len * 0.4, ox + sw, -20 + len); ctx.stroke();
+      for (let j = 1; j <= 4; j++){
+        const v = j / 4.4;
+        ctx.fillStyle = j % 2 ? leafB : leafA;
+        ctx.beginPath(); ctx.ellipse(ox + sw * v + (j % 2 ? 5 : -5), -20 + len * v, 4.4, 2.2, j % 2 ? 0.55 : -0.55, 0, TAU); ctx.fill();
+      }
+    }
+  } else if (kind === 'succulent'){
+    for (let ring = 2; ring >= 0; ring--){
+      const nPet = 6 + ring * 2, rr = 8 + (2 - ring) * 6;
+      for (let i = 0; i < nPet; i++){
+        const a = (i / nPet) * TAU + ring * 0.4;
+        ctx.save(); ctx.translate(0, -22); ctx.rotate(a);
+        ctx.fillStyle = ring === 0 ? dim('#B5D0B0', n * 0.4) : ring === 1 ? dim('#8AAE8E', n * 0.4) : dim('#6E9379', n * 0.42);
+        ctx.beginPath(); ctx.ellipse(0, -rr, 5.6 - ring * 0.7, rr * 0.8, 0, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.fillStyle = dim('#F1DCA2', n * 0.36); ctx.beginPath(); ctx.arc(0, -24, 3, 0, TAU); ctx.fill();
+  } else if (kind === 'cactus'){
+    ctx.fillStyle = dim('#7DA783', n * 0.4);
+    roundRectPath(ctx, -7, -52, 14, 34, 7); ctx.fill();
+    roundRectPath(ctx, -19, -42, 8, 18, 4); ctx.fill();
+    roundRectPath(ctx, -19, -31, 12, 7, 3.5); ctx.fill();
+    roundRectPath(ctx, 11, -48, 8, 16, 4); ctx.fill();
+    roundRectPath(ctx, 7, -38, 12, 7, 3.5); ctx.fill();
+    if (seed % 2 === 0){
+      ctx.fillStyle = dim('#F2A6B8', n * 0.36);
+      for (let k = 0; k < 5; k++){ const a = k * TAU / 5; ctx.beginPath(); ctx.arc(Math.cos(a) * 4, -54 + Math.sin(a) * 4, 3.4, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = dim('#F4CF74', n * 0.36); ctx.beginPath(); ctx.arc(0, -54, 2.4, 0, TAU); ctx.fill();
+    }
+  } else {
+    for (let i = 0; i < 4; i++){
+      const fx = (i - 1.5) * 6, fy = -34 - (i % 2) * 10 - rnd(seed + i) * 6;
+      ctx.strokeStyle = stem; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(fx * 0.5, -18); ctx.quadraticCurveTo(fx, -24, fx + sway * 0.8, fy); ctx.stroke();
+      const col = ['#F3B6C4', '#F5DDA5', '#D6B7E2', '#F4C2A0'][(i + seed) % 4];
+      ctx.fillStyle = dim(col, n * 0.36);
+      for (let p = 0; p < 5; p++){ const a = p * TAU / 5; ctx.beginPath(); ctx.arc(fx + sway * 0.8 + Math.cos(a) * 3.6, fy + Math.sin(a) * 3.6, 3.2, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = dim('#F3CF76', n * 0.36); ctx.beginPath(); ctx.arc(fx + sway * 0.8, fy, 2.2, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = leafB;
+    ctx.beginPath(); ctx.ellipse(-9, -22, 7, 3.4, -0.5, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9, -23, 7, 3.4, 0.5, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawStringLights(x0, y0, x1, y1, sag, count, n, t){
+  ctx.save();
+  ctx.strokeStyle = `rgba(110,86,64,${0.5 - 0.14 * n})`; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  const midX = (x0 + x1) / 2, midY = (y0 + y1) / 2 + sag;
+  ctx.quadraticCurveTo(midX, midY, x1, y1); ctx.stroke();
+  for (let i = 0; i < count; i++){
+    const v = (i + 0.5) / count;
+    const bx = (1 - v) * (1 - v) * x0 + 2 * (1 - v) * v * midX + v * v * x1;
+    const by = (1 - v) * (1 - v) * y0 + 2 * (1 - v) * v * midY + v * v * y1;
+    const tw = 0.62 + 0.38 * Math.sin(t * 1.9 + i * 1.7);
+    const on = 0.45 + 0.55 * tw;
+    const g = ctx.createRadialGradient(bx, by + 4, 0.4, bx, by + 4, 12);
+    g.addColorStop(0, `rgba(255,224,142,${0.4 * on})`); g.addColorStop(1, 'rgba(255,224,142,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by + 4, 12, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(255,228,158,${0.52 + 0.4 * tw})`;
+    ctx.beginPath(); ctx.ellipse(bx, by + 4.5, 2.7, 3.6, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(255,252,236,${0.7 * tw})`;
+    ctx.beginPath(); ctx.arc(bx - 0.7, by + 3.4, 0.9, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawCozyFloor(pal, floorY, hexA, hexB, lineHex){
+  const { W, H } = view;
+  const n = pal.night;
+  const g = ctx.createLinearGradient(0, floorY, 0, H);
+  g.addColorStop(0, houseTone(hexA, pal)); g.addColorStop(1, houseTone(hexB, pal));
+  ctx.fillStyle = g; ctx.fillRect(0, floorY, W, H - floorY + 1);
+  ctx.fillStyle = houseTone('#EFE2CE', pal); ctx.fillRect(0, floorY - 2, W, 9);
+  ctx.fillStyle = `rgba(255,255,255,${0.25 - 0.12 * n})`; ctx.fillRect(0, floorY - 2, W, 2);
+  const rows = 5;
+  ctx.strokeStyle = houseTone(lineHex, pal); ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+  for (let i = 1; i <= rows; i++){
+    const v = i / (rows + 1);
+    const yy = floorY + (H - floorY) * (v * v * 0.85 + v * 0.15);
+    ctx.beginPath(); ctx.moveTo(0, yy);
+    for (let x = 0; x <= W + 40; x += 46) ctx.lineTo(x, yy + Math.sin(x * 0.012 + i * 1.3) * 1.8);
+    ctx.stroke();
+  }
+  const seams = Math.max(4, Math.round(W / 150));
+  for (let j = 0; j <= rows; j++){
+    const yA = floorY + (H - floorY) * (j / (rows + 1));
+    const yB = floorY + (H - floorY) * ((j + 1) / (rows + 1));
+    for (let i = 0; i < seams; i++){
+      const sx = ((i + (j % 2) * 0.5 + 0.3) / seams) * W;
+      ctx.beginPath(); ctx.moveTo(sx, yA); ctx.lineTo(sx + (sx - W * 0.5) * 0.03, yB); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawCozyRug(cx, cy, rx, ry, pal, t, cols){
+  const n = pal.night;
+  cols = cols || ['#C67E63', '#E8D4B4', '#D7A37C', '#B86B55'];
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = `rgba(40,26,16,${0.14 - 0.05 * n})`;
+  ctx.beginPath(); ctx.ellipse(0, ry * 0.16, rx * 1.03, ry * 1.02, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = houseTone(cols[0], pal);
+  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = houseTone(cols[1], pal); ctx.lineWidth = Math.max(2, ry * 0.16);
+  ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.86, ry * 0.8, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = houseTone(cols[2], pal); ctx.lineWidth = Math.max(1.4, ry * 0.1);
+  ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.66, ry * 0.58, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = houseTone(cols[3], pal); ctx.lineWidth = Math.max(1.2, ry * 0.07);
+  ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.46, ry * 0.38, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = houseTone('#F2E5CE', pal); ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  for (let i = 0; i < 22; i++){
+    const a = (i / 22) * TAU;
+    const px = Math.cos(a) * rx, py = Math.sin(a) * ry;
+    ctx.beginPath(); ctx.moveTo(px * 0.98, py * 0.98); ctx.lineTo(px * 1.07, py * 1.08); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* —— 客厅 —— */
+function livingSofaMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const floorY = H * 0.72;
+  const sw = small ? W * 0.52 : clamp(W * 0.31, 200, 330);
+  const baseY = floorY + H * 0.055;
+  const sh = small ? H * 0.20 : clamp(H * 0.19, 108, 172);
+  return { x: W * 0.50, w: sw, baseY, sh, seatY: baseY - sh * 0.42, small };
+}
+function livingWindowMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const ww = small ? clamp(W * 0.24, 80, 108) : clamp(W * 0.165, 130, 190);
+  const wh = small ? ww * 1.15 : clamp(H * 0.34, 220, 320);
+  const wx = W * (small ? 0.70 : 0.70) - ww / 2;
+  const wy = small ? H * 0.13 : H * 0.105;
+  return { x: wx, y: wy, w: ww, h: wh, small };
+}
+function livingFireMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const floorY = H * 0.72;
+  const w = small ? W * 0.31 : clamp(W * 0.24, 150, 250);
+  const h = small ? H * 0.42 : H * 0.50;
+  const baseY = floorY + 6;
+  return { cx: W * (small ? 0.20 : 0.19), baseY, w, h, topY: baseY - h, mantelY: baseY - h * 0.70, small };
+}
+function livingLampMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const baseY = H * 0.72 + H * (small ? 0.085 : 0.085);
+  const h = small ? H * 0.36 : H * 0.42;
+  return { x: W * (small ? 0.345 : 0.335), baseY, topY: baseY - h, h, r: small ? 20 : 27, small };
+}
+function livingCatLayout(){
+  const { W, H } = view;
+  const small = W < 620;
+  const k = small ? 0.56 : clamp(view.S * 0.88, 0.72, 1.02);
+  const floorY = H * 0.72;
+  const sofa = livingSofaMetrics(), win = livingWindowMetrics();
+  return { small, nodes: [
+    { id: 'sofa', x0: sofa.x - sofa.w * 0.34, x1: sofa.x + sofa.w * 0.34, y: sofa.seatY + 1, k: k * 0.94 },
+    { id: 'rug', x0: W * 0.38, x1: W * 0.62, y: floorY + H * 0.19, k },
+    { id: 'sill', x0: win.x + win.w * 0.2, x1: win.x + win.w * 0.8, y: win.y + win.h + 7, k: k * 0.82 },
+  ] };
+}
+function drawLivingWindow(win, pal, t){
+  const { x, y, w, h } = win;
+  const n = pal.night;
+  const k = clamp(w / 170, 0.55, 1.1);
+  ctx.save();
+  ctx.strokeStyle = houseTone('#9B7450', pal); ctx.lineWidth = 4 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 26 * k, y - 10 * k); ctx.lineTo(x + w + 26 * k, y - 10 * k); ctx.stroke();
+  ctx.fillStyle = houseTone('#B98D62', pal);
+  ctx.beginPath(); ctx.arc(x - 28 * k, y - 10 * k, 4.5 * k, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + w + 28 * k, y - 10 * k, 4.5 * k, 0, TAU); ctx.fill();
+  drawDrape(x - 22 * k, y - 7 * k, 48 * k, h + 30 * k, '#EADBC4', n, t, -1);
+  drawDrape(x + w - 26 * k, y - 7 * k, 48 * k, h + 30 * k, '#EADBC4', n, t, 1);
+  ctx.restore();
+  drawWindowScenery(x, y, w, h, pal, t, { warm: true });
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, 12 * k);
+  ctx.strokeStyle = houseTone('#C59A70', pal); ctx.lineWidth = 8 * k; ctx.stroke();
+  ctx.strokeStyle = houseTone('#F2E3CC', pal); ctx.lineWidth = 3 * k; ctx.stroke();
+  ctx.strokeStyle = houseTone('#E7D3B8', pal); ctx.lineWidth = 3.5 * k;
+  ctx.beginPath(); ctx.moveTo(x + w * 0.5, y); ctx.lineTo(x + w * 0.5, y + h);
+  ctx.moveTo(x, y + h * 0.46); ctx.lineTo(x + w, y + h * 0.46); ctx.stroke();
+  ctx.fillStyle = houseTone('#D9B88F', pal);
+  roundRectPath(ctx, x - 14 * k, y + h + 2 * k, w + 28 * k, 10 * k, 4 * k); ctx.fill();
+  ctx.fillStyle = `rgba(255,255,255,${0.28 - 0.12 * n})`;
+  ctx.fillRect(x - 12 * k, y + h + 2 * k, w + 24 * k, 2 * k);
+  // little candle on the sill
+  ctx.fillStyle = houseTone('#F3E2BE', pal);
+  roundRectPath(ctx, x + w * 0.76, y + h - 4 * k, 9 * k, 12 * k, 2 * k); ctx.fill();
+  const fl = 0.6 + 0.4 * Math.sin(t * 8 + 1);
+  ctx.fillStyle = `rgba(255,206,120,${0.55 + 0.25 * fl})`;
+  ctx.beginPath(); ctx.ellipse(x + w * 0.76 + 4.5 * k, y + h - 9 * k, 2.5 * k, 4 * k * fl, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+  if (w > 96) drawPottedPlant(x + w * 0.2, y + h + 4 * k, 0.52 * k, n, t, 'flower', 3);
+}
+function drawCozyBookshelf(x, baseY, w, h, pal, t){
+  const n = pal.night, topY = baseY - h;
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.18 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + 5, baseY + 3, w * 0.55, 7, 0, 0, TAU); ctx.fill();
+  const wood = ctx.createLinearGradient(x, 0, x + w, 0);
+  wood.addColorStop(0, houseTone('#B98A62', pal)); wood.addColorStop(1, houseTone('#966B48', pal));
+  ctx.fillStyle = wood; roundRectPath(ctx, x, topY, w, h, 5); ctx.fill();
+  ctx.fillStyle = houseTone('#7C5739', pal); roundRectPath(ctx, x + 8, topY + 10, w - 16, h - 22, 3); ctx.fill();
+  // shelves & books
+  const rows = 4;
+  const colors = ['#C77E6A', '#D9B77A', '#8FA88B', '#7F9BAA', '#D8A1A8', '#B79BC2', '#E4D2B2', '#9CB8A3'];
+  for (let r = 0; r < rows; r++){
+    const sy = topY + 14 + r * ((h - 26) / rows);
+    const sh = (h - 26) / rows - 8;
+    let bx = x + 15;
+    ctx.fillStyle = houseTone('#6B4A31', pal); ctx.fillRect(x + 10, sy + sh, w - 20, 4);
+    let bi = 0;
+    while (bx < x + w - 20){
+      const bw = 5 + (rnd(r * 7.3 + bi * 3.1 + 2) * 6);
+      const bh = sh * (0.62 + rnd(r * 2.7 + bi * 5.3 + 1) * 0.34);
+      if (bx + bw > x + w - 16) break;
+      const col = colors[(r * 3 + bi * 2) % colors.length];
+      ctx.fillStyle = houseTone(col, pal);
+      roundRectPath(ctx, bx, sy + sh - bh, bw, bh, 1.4); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.18 - 0.06 * n})`;
+      ctx.fillRect(bx + 1.5, sy + sh - bh + 3, bw - 3, 1.4);
+      if (bi % 4 === 2){ ctx.fillStyle = houseTone('#F3E6CD', pal); ctx.fillRect(bx + bw - 2, sy + sh - bh + 4, 2, bh * 0.3); }
+      bx += bw + 1.4;
+      bi++;
+    }
+  }
+  // top board & trailing vine
+  ctx.fillStyle = houseTone('#C59A71', pal); roundRectPath(ctx, x - 4, topY - 3, w + 8, 9, 3); ctx.fill();
+  drawPottedPlant(x + w - 20, topY, 0.5, n, t, 'trail', 5);
+  drawPottedPlant(x + 26, topY, 0.46, n, t, 'succulent', 7);
+  ctx.restore();
+}
+function drawCozyFireplace(pal, t){
+  const m = livingFireMetrics();
+  const { cx, baseY, w, h, topY, mantelY, small } = m;
+  const n = pal.night;
+  const flick = 0.78 + 0.22 * Math.sin(t * 7.3) + 0.12 * Math.sin(t * 13.7 + 1.2);
+  const fireOn = houseJoy.fire;
+  const glow = fireOn ? clamp(flick, 0.45, 1.15) : 0.18;
+  ctx.save();
+  // chimney breast plaster
+  const bw = w * 0.82;
+  const pg = ctx.createLinearGradient(0, topY, 0, baseY);
+  pg.addColorStop(0, houseTone('#F0E3D0', pal)); pg.addColorStop(1, houseTone('#E4D0B6', pal));
+  ctx.fillStyle = pg;
+  roundRectPath(ctx, cx - bw / 2, topY, bw, baseY - topY, 6); ctx.fill();
+  // crown ledge & side pilasters
+  ctx.fillStyle = houseTone('#E9D9C2', pal);
+  roundRectPath(ctx, cx - bw / 2 - 7, topY - 4, bw + 14, 13, 4); ctx.fill();
+  ctx.fillStyle = `rgba(255,255,255,${0.25 - 0.1 * n})`; ctx.fillRect(cx - bw / 2 - 4, topY - 3, bw + 8, 2.5);
+  // painting above mantel
+  const pTop = topY + 16, pw = Math.min(bw * 0.62, 124), ph = Math.max(46, mantelY - pTop - 28);
+  ctx.save();
+  ctx.translate(cx, pTop + ph / 2);
+  ctx.fillStyle = `rgba(40,26,16,${0.2 - 0.06 * n})`; roundRectPath(ctx, -pw / 2 + 4, -ph / 2 + 5, pw, ph, 4); ctx.fill();
+  ctx.fillStyle = houseTone('#8F6A48', pal); roundRectPath(ctx, -pw / 2, -ph / 2, pw, ph, 3); ctx.fill();
+  ctx.fillStyle = houseTone('#B58B63', pal); roundRectPath(ctx, -pw / 2 + 4, -ph / 2 + 4, pw - 8, ph - 8, 2); ctx.fill();
+  const ag = ctx.createLinearGradient(0, -ph / 2 + 8, 0, ph / 2 - 8);
+  ag.addColorStop(0, houseTone('#D7E6E6', pal)); ag.addColorStop(1, houseTone('#F2E3C8', pal));
+  ctx.fillStyle = ag; ctx.fillRect(-pw / 2 + 8, -ph / 2 + 8, pw - 16, ph - 16);
+  ctx.fillStyle = houseTone('#8FB09B', pal);
+  ctx.beginPath(); ctx.moveTo(-pw / 2 + 8, ph / 2 - 8);
+  ctx.quadraticCurveTo(-pw * 0.12, -ph * 0.08, pw * 0.08, ph * 0.12);
+  ctx.quadraticCurveTo(pw * 0.26, -ph * 0.02, pw / 2 - 8, ph * 0.18);
+  ctx.lineTo(pw / 2 - 8, ph / 2 - 8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = houseTone('#F5D591', pal); ctx.beginPath(); ctx.arc(pw * 0.2, -ph * 0.2, Math.min(pw, ph) * 0.1, 0, TAU); ctx.fill();
+  ctx.restore();
+  // mantel shelf
+  ctx.fillStyle = `rgba(35,22,12,${0.2 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(cx + 3, mantelY + 17, w * 0.55, 5, 0, 0, TAU); ctx.fill();
+  const mg = ctx.createLinearGradient(0, mantelY - 8, 0, mantelY + 12);
+  mg.addColorStop(0, houseTone('#CDA177', pal)); mg.addColorStop(1, houseTone('#A07750', pal));
+  ctx.fillStyle = mg; roundRectPath(ctx, cx - w * 0.54, mantelY - 7, w * 1.08, 15, 4); ctx.fill();
+  ctx.fillStyle = `rgba(255,244,222,${0.3 - 0.12 * n})`; ctx.fillRect(cx - w * 0.5, mantelY - 6, w, 2);
+  ctx.fillStyle = houseTone('#8F6A48', pal); roundRectPath(ctx, cx - w * 0.46, mantelY + 8, w * 0.92, 5, 2); ctx.fill();
+  // mantel decor: candles, vase, tiny frame, stockings
+  const k = clamp(w / 230, 0.6, 1.05);
+  for (const [dx, ch] of [[-w * 0.36, 16], [-w * 0.30, 22], [-w * 0.24, 13]]){
+    ctx.fillStyle = houseTone('#F3E4C4', pal);
+    roundRectPath(ctx, cx + dx - 3.5 * k, mantelY - 7 - ch * k, 7 * k, ch * k, 2 * k); ctx.fill();
+    const f2 = 0.55 + 0.45 * Math.sin(t * 9 + dx);
+    ctx.fillStyle = `rgba(255,205,120,${0.65 + 0.25 * f2})`;
+    ctx.beginPath(); ctx.ellipse(cx + dx, mantelY - 9 - ch * k, 2.2 * k, (3.6 + 1.2 * f2) * k, 0, 0, TAU); ctx.fill();
+  }
+  // vase with dried flowers
+  ctx.fillStyle = houseTone('#C9A4A0', pal);
+  ctx.beginPath(); ctx.moveTo(cx + w * 0.3, mantelY - 7); ctx.lineTo(cx + w * 0.38, mantelY - 7); ctx.quadraticCurveTo(cx + w * 0.4, mantelY - 22 * k, cx + w * 0.36, mantelY - 26 * k); ctx.lineTo(cx + w * 0.32, mantelY - 26 * k); ctx.quadraticCurveTo(cx + w * 0.28, mantelY - 22 * k, cx + w * 0.3, mantelY - 7); ctx.fill();
+  ctx.strokeStyle = houseTone('#C9A97A', pal); ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  for (const [ax, ay, rot] of [[-12, -34, -0.35], [-2, -40, 0], [10, -34, 0.4]]){
+    ctx.save(); ctx.translate(cx + w * 0.34, mantelY - 24 * k); ctx.rotate(rot);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ax * 0.7, ay * k); ctx.stroke();
+    ctx.fillStyle = houseTone(['#E9C27E', '#D9A0A8', '#E8D8BC'][rot > 0.2 ? 1 : rot < -0.2 ? 0 : 2], pal);
+    ctx.beginPath(); ctx.ellipse(ax * 0.7, ay * k - 3, 3.4 * k, 6 * k, rot, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  // tiny frame + stockings
+  ctx.fillStyle = houseTone('#7E5C40', pal); roundRectPath(ctx, cx + w * 0.06, mantelY - 30 * k, 20 * k, 23 * k, 2); ctx.fill();
+  ctx.fillStyle = houseTone('#F1E3CA', pal); ctx.fillRect(cx + w * 0.06 + 3 * k, mantelY - 27 * k, 14 * k, 17 * k);
+  ctx.fillStyle = houseTone('#D9A17E', pal); ctx.beginPath(); ctx.arc(cx + w * 0.06 + 10 * k, mantelY - 19 * k, 3.4 * k, 0, TAU); ctx.fill();
+  for (const [dx, col] of [[-w * 0.08, '#D79B8B'], [w * 0.0, '#E7D6B8']]){
+    ctx.fillStyle = houseTone(col, pal);
+    roundRectPath(ctx, cx + dx - 6 * k, mantelY + 3, 12 * k, 18 * k, 3 * k); ctx.fill();
+    ctx.fillStyle = houseTone('#F6EEE0', pal); ctx.fillRect(cx + dx - 7 * k, mantelY + 2, 14 * k, 4 * k);
+  }
+  // firebox opening
+  const fw = w * 0.62, fh = h * 0.30;
+  const fx = cx, fy = baseY - 4;
+  const og = ctx.createLinearGradient(0, fy - fh, 0, fy);
+  og.addColorStop(0, '#2E211D'); og.addColorStop(1, '#4A3127');
+  ctx.fillStyle = og;
+  ctx.beginPath();
+  ctx.moveTo(fx - fw / 2, fy);
+  ctx.lineTo(fx - fw / 2, fy - fh * 0.62);
+  ctx.quadraticCurveTo(fx - fw * 0.42, fy - fh * 0.94, fx, fy - fh * 0.96);
+  ctx.quadraticCurveTo(fx + fw * 0.42, fy - fh * 0.94, fx + fw / 2, fy - fh * 0.62);
+  ctx.lineTo(fx + fw / 2, fy); ctx.closePath(); ctx.fill();
+  // brick arch & hearth
+  ctx.strokeStyle = houseTone('#C79C7D', pal); ctx.lineWidth = Math.max(4, 8 * k); ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(fx - fw / 2, fy - fh * 0.58);
+  ctx.quadraticCurveTo(fx - fw * 0.42, fy - fh * 0.92, fx, fy - fh * 0.94);
+  ctx.quadraticCurveTo(fx + fw * 0.42, fy - fh * 0.92, fx + fw / 2, fy - fh * 0.58); ctx.stroke();
+  ctx.strokeStyle = houseTone('#B58969', pal); ctx.lineWidth = 2;
+  for (let i = 1; i < 6; i++){
+    const a = -Math.PI / 2 + (i - 3) * 0.3;
+    ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * fw * 0.42, fy - fh * 0.52 + Math.sin(a) * fh * 0.38);
+    ctx.lineTo(fx + Math.cos(a) * fw * 0.52, fy - fh * 0.52 + Math.sin(a) * fh * 0.5); ctx.stroke();
+  }
+  // hearth tile
+  ctx.fillStyle = houseTone('#D8B896', pal); roundRectPath(ctx, cx - w * 0.52, fy - 3, w * 1.04, 11, 4); ctx.fill();
+  // logs
+  ctx.strokeStyle = '#5E3D2B'; ctx.lineWidth = Math.max(5, 8 * k); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(fx - fw * 0.24, fy - 9); ctx.lineTo(fx + fw * 0.2, fy - 15); ctx.stroke();
+  ctx.strokeStyle = '#7A4F34';
+  ctx.beginPath(); ctx.moveTo(fx - fw * 0.2, fy - 17); ctx.lineTo(fx + fw * 0.24, fy - 8); ctx.stroke();
+  // flames
+  if (fireOn){
+    const baseYF = fy - 12;
+    const fg2 = ctx.createRadialGradient(fx, baseYF, 2, fx, baseYF, fw * 0.85);
+    fg2.addColorStop(0, `rgba(255,186,92,${0.5 * glow})`); fg2.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = fg2; ctx.beginPath(); ctx.arc(fx, baseYF, fw * 0.85, 0, TAU); ctx.fill();
+    for (let i = 0; i < 6; i++){
+      const ox = (i - 2.5) * fw * 0.085;
+      const ph = t * (5.2 + i * 0.7) + i * 1.9;
+      const hh = fh * (0.42 + 0.22 * Math.sin(ph * 1.3 + i) + (i === 2 || i === 3 ? 0.22 : 0));
+      const ww = fw * (0.1 + (i === 2 || i === 3 ? 0.035 : 0));
+      const sway = Math.sin(ph) * 3.2;
+      const grd = ctx.createLinearGradient(0, baseYF, 0, baseYF - hh);
+      grd.addColorStop(0, i % 2 ? '#FFB24E' : '#FF8E3D'); grd.addColorStop(0.55, '#FFD464'); grd.addColorStop(1, 'rgba(255,244,196,.88)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.moveTo(fx + ox - ww, baseYF);
+      ctx.bezierCurveTo(fx + ox - ww * 1.25, baseYF - hh * 0.5, fx + ox - ww * 0.3 + sway, baseYF - hh * 0.82, fx + ox + sway * 1.5, baseYF - hh);
+      ctx.bezierCurveTo(fx + ox + ww * 0.35 + sway, baseYF - hh * 0.78, fx + ox + ww * 1.25, baseYF - hh * 0.42, fx + ox + ww, baseYF);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = `rgba(255,244,200,${0.8 * glow})`;
+    for (let i = 0; i < 5; i++){
+      const eu = (t * (0.35 + i * 0.07) + i * 0.23) % 1;
+      const ex = fx + Math.sin(t * 3 + i * 2.1) * fw * 0.25;
+      const ey = baseYF - fh * 0.4 - eu * fh * 0.7;
+      ctx.globalAlpha = (1 - eu) * 0.8;
+      ctx.beginPath(); ctx.arc(ex, ey, 1.2 + (i % 2) * 0.7, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.fillStyle = `rgba(255,150,80,${0.35 + 0.15 * Math.sin(t * 2.3)})`;
+    for (let i = 0; i < 4; i++){ ctx.beginPath(); ctx.ellipse(fx + (i - 1.5) * fw * 0.1, fy - 10, 3.5, 2.2, 0, 0, TAU); ctx.fill(); }
+    // 断断续续的小烟
+    ctx.strokeStyle = 'rgba(210,216,210,.24)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = 0; i < 2; i++){
+      const u = (t * 0.12 + i * 0.5) % 1;
+      ctx.beginPath(); ctx.moveTo(fx, baseYF - 10 - u * fh * 0.5);
+      ctx.quadraticCurveTo(fx + 10 * Math.sin(u * 4 + i), baseYF - 28 - u * fh * 0.5, fx - 4, baseYF - 46 - u * fh * 0.5); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawFloorLamp(pal, t){
+  const m = livingLampMetrics();
+  const { x, baseY, topY, r } = m;
+  const n = pal.night;
+  const on = houseJoy.lamp;
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.18 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(x, baseY + 2, 22, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = houseTone('#4E5A4D', pal);
+  ctx.beginPath(); ctx.ellipse(x, baseY, 18, 4.5, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = houseTone('#8A6E4C', pal); ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, baseY - 3); ctx.lineTo(x, topY); ctx.stroke();
+  // shade
+  const sg = ctx.createLinearGradient(x - r, topY - r * 0.9, x + r, topY + r * 0.7);
+  sg.addColorStop(0, houseTone(on ? '#F3DFB8' : '#D9C8AC', pal));
+  sg.addColorStop(0.5, houseTone(on ? '#FFEAC3' : '#C9B596', pal));
+  sg.addColorStop(1, houseTone(on ? '#E6C590' : '#B29C7C', pal));
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.moveTo(x - r * 0.6, topY - r * 0.95); ctx.lineTo(x + r * 0.6, topY - r * 0.95);
+  ctx.lineTo(x + r, topY + r * 0.55); ctx.lineTo(x - r, topY + r * 0.55); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = `rgba(140,104,66,${0.3 - 0.1 * n})`; ctx.lineWidth = 1.6; ctx.stroke();
+  if (on){
+    const g = ctx.createRadialGradient(x, topY + r * 0.2, 2, x, topY + r * 0.2, r * 4.4);
+    g.addColorStop(0, `rgba(255,214,142,${0.3 + 0.18 * n})`); g.addColorStop(0.45, `rgba(255,206,130,${0.12 + 0.08 * n})`); g.addColorStop(1, 'rgba(255,206,130,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, topY + r * 0.2, r * 4.4, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,200,.75)'; ctx.beginPath(); ctx.ellipse(x, topY + r * 0.55, r * 0.7, r * 0.2, 0, 0, TAU); ctx.fill();
+  }
+  // little pull chain
+  ctx.strokeStyle = houseTone('#B08A5E', pal); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x + r * 0.7, topY + r * 0.4); ctx.lineTo(x + r * 0.78, topY + r * 1.15); ctx.stroke();
+  ctx.fillStyle = houseTone('#D9B77A', pal); ctx.beginPath(); ctx.arc(x + r * 0.78, topY + r * 1.2, 2.4, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawCozySofa(sofa, pal, t){
+  const { x, w, baseY, sh, seatY } = sofa;
+  const n = pal.night, k = clamp(w / 320, 0.66, 1.05);
+  const x0 = x - w / 2, x1 = x + w / 2;
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.22 - 0.07 * n})`;
+  ctx.beginPath(); ctx.ellipse(x, baseY + 4, w * 0.55, 12 * k, 0, 0, TAU); ctx.fill();
+  // wooden legs
+  ctx.fillStyle = houseTone('#7C5A3E', pal);
+  for (const lx of [x0 + 18 * k, x1 - 18 * k]){ roundRectPath(ctx, lx - 5 * k, baseY - 8 * k, 10 * k, 16 * k, 3 * k); ctx.fill(); }
+  // backrest
+  const backTop = baseY - sh * 1.06;
+  const bg = ctx.createLinearGradient(0, backTop, 0, baseY);
+  bg.addColorStop(0, houseTone('#B1C0A5', pal)); bg.addColorStop(1, houseTone('#8FA187', pal));
+  ctx.fillStyle = bg;
+  roundRectPath(ctx, x0 + 10 * k, backTop, w - 20 * k, sh * 0.95, 26 * k); ctx.fill();
+  // back cushion tufts
+  for (const side of [-1, 1]){
+    const bx = x + side * w * 0.21;
+    const cg = ctx.createLinearGradient(0, backTop + 10, 0, seatY);
+    cg.addColorStop(0, houseTone('#BCC9B0', pal)); cg.addColorStop(1, houseTone('#9CAE93', pal));
+    ctx.fillStyle = cg;
+    roundRectPath(ctx, bx - w * 0.2, backTop + 13 * k, w * 0.4, sh * 0.62, 18 * k); ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${0.16 - 0.05 * n})`; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(bx, backTop + 18 * k); ctx.lineTo(bx, backTop + sh * 0.56); ctx.stroke();
+    ctx.fillStyle = houseTone('#F2E4C4', pal); ctx.beginPath(); ctx.arc(bx, backTop + sh * 0.34, 2.2 * k, 0, TAU); ctx.fill();
+  }
+  // seat base & cushions
+  ctx.fillStyle = houseTone('#93A58A', pal);
+  roundRectPath(ctx, x0 + 2 * k, seatY - 2 * k, w - 4 * k, baseY - seatY, 12 * k); ctx.fill();
+  for (let i = 0; i < 2; i++){
+    const cx2 = x + (i ? 1 : -1) * w * 0.215;
+    const sg = ctx.createLinearGradient(0, seatY - 8 * k, 0, seatY + 24 * k);
+    sg.addColorStop(0, houseTone('#C6D1B9', pal)); sg.addColorStop(1, houseTone('#A6B79C', pal));
+    ctx.fillStyle = sg;
+    roundRectPath(ctx, cx2 - w * 0.2, seatY - 4 * k, w * 0.4, 22 * k, 10 * k); ctx.fill();
+    ctx.strokeStyle = `rgba(70,92,70,${0.16 - 0.04 * n})`; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx2 - w * 0.17, seatY + 4 * k); ctx.lineTo(cx2 + w * 0.17, seatY + 4 * k); ctx.stroke();
+  }
+  // armrests
+  for (const side of [-1, 1]){
+    const ax = side < 0 ? x0 - 2 * k : x1 - 22 * k;
+    const ag = ctx.createLinearGradient(0, seatY - 22 * k, 0, baseY);
+    ag.addColorStop(0, houseTone('#BCCAB0', pal)); ag.addColorStop(1, houseTone('#96A88D', pal));
+    ctx.fillStyle = ag;
+    roundRectPath(ctx, ax, seatY - 24 * k, 24 * k, baseY - seatY + 20 * k, 12 * k); ctx.fill();
+    ctx.fillStyle = `rgba(255,255,255,${0.14 - 0.04 * n})`;
+    roundRectPath(ctx, ax + 4 * k, seatY - 20 * k, 6 * k, 26 * k, 3 * k); ctx.fill();
+  }
+  // throw pillow left
+  ctx.save();
+  ctx.translate(x0 + w * 0.22, seatY - 20 * k); ctx.rotate(-0.18);
+  ctx.fillStyle = houseTone('#E2B26A', pal); roundRectPath(ctx, -19 * k, -18 * k, 38 * k, 34 * k, 10 * k); ctx.fill();
+  ctx.fillStyle = `rgba(255,244,214,${0.28 - 0.08 * n})`;
+  for (let i = 0; i < 4; i++){ ctx.beginPath(); ctx.ellipse(-10 * k + i * 7 * k, -6 * k, 4 * k, 2 * k, 0.6, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = houseTone('#C68F4C', pal); ctx.beginPath(); ctx.arc(0, 0, 2.6 * k, 0, TAU); ctx.fill();
+  ctx.restore();
+  // rose cushion right
+  ctx.save();
+  ctx.translate(x1 - w * 0.2, seatY - 16 * k); ctx.rotate(0.14);
+  ctx.fillStyle = houseTone('#D79B8B', pal); roundRectPath(ctx, -17 * k, -15 * k, 34 * k, 30 * k, 9 * k); ctx.fill();
+  ctx.strokeStyle = `rgba(255,244,232,${0.28 - 0.08 * n})`; ctx.lineWidth = 1.6 * k;
+  ctx.beginPath(); ctx.arc(0, 0, 7 * k, 0, TAU); ctx.stroke();
+  ctx.restore();
+  // knitted throw draped over right arm
+  ctx.save();
+  const tk = houseTone('#EFE1C8', pal);
+  ctx.fillStyle = tk;
+  ctx.beginPath(); ctx.moveTo(x1 - 34 * k, seatY - 20 * k);
+  ctx.quadraticCurveTo(x1 - 4 * k, seatY - 30 * k, x1 + 8 * k, seatY - 8 * k);
+  ctx.lineTo(x1 + 5 * k, baseY - 20 * k);
+  ctx.lineTo(x1 - 20 * k, baseY - 14 * k);
+  ctx.quadraticCurveTo(x1 - 28 * k, seatY + 6 * k, x1 - 34 * k, seatY - 20 * k);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = houseTone('#CBB79B', pal); ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++){ ctx.beginPath(); ctx.moveTo(x1 - 26 * k + i * 5 * k, seatY - 8 * k); ctx.lineTo(x1 - 24 * k + i * 5 * k, baseY - 20 * k); ctx.stroke(); }
+  ctx.strokeStyle = houseTone('#E4D2B5', pal); ctx.lineWidth = 1.6;
+  for (let i = 0; i < 5; i++){ ctx.beginPath(); ctx.moveTo(x1 - 20 * k + i * 5 * k, baseY - 15 * k); ctx.lineTo(x1 - 21 * k + i * 5 * k, baseY - 6 * k); ctx.stroke(); }
+  ctx.restore();
+  ctx.restore();
+}
+function drawCoffeeTable(cx, cy, w, pal, t){
+  const n = pal.night, k = clamp(w / 228, 0.6, 1.05);
+  const h = 12 * k, legH = 58 * k;
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.2 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(cx, cy + legH + 3 * k, w * 0.5, 8 * k, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = houseTone('#8A6648', pal);
+  for (const lx of [cx - w * 0.38, cx + w * 0.38]){ roundRectPath(ctx, lx - 5 * k, cy + 4 * k, 10 * k, legH, 3 * k); ctx.fill(); }
+  const tg = ctx.createLinearGradient(0, cy - h, 0, cy + h);
+  tg.addColorStop(0, houseTone('#CDA177', pal)); tg.addColorStop(1, houseTone('#A47B54', pal));
+  ctx.fillStyle = tg; roundRectPath(ctx, cx - w * 0.5, cy - h / 2, w, h, 5 * k); ctx.fill();
+  ctx.fillStyle = `rgba(255,244,222,${0.28 - 0.1 * n})`; ctx.fillRect(cx - w * 0.45, cy - h / 2 + 1.5, w * 0.9, 2);
+  // tea tray
+  ctx.fillStyle = houseTone('#E9D9BE', pal);
+  roundRectPath(ctx, cx - w * 0.32, cy - h / 2 - 5 * k, w * 0.5, 8 * k, 4 * k); ctx.fill();
+  // teapot
+  const px = cx - w * 0.18, py = cy - h / 2 - 5 * k;
+  ctx.fillStyle = houseTone('#F0E5D0', pal);
+  ctx.beginPath(); ctx.ellipse(px, py - 13 * k, 17 * k, 14 * k, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = houseTone('#D9CBB0', pal); ctx.lineWidth = 3.4 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(px + 16 * k, py - 13 * k, 8 * k, -1.2, 1.1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px - 14 * k, py - 14 * k); ctx.quadraticCurveTo(px - 26 * k, py - 20 * k, px - 26 * k, py - 30 * k); ctx.stroke();
+  ctx.fillStyle = houseTone('#C97E6A', pal); ctx.beginPath(); ctx.ellipse(px, py - 26 * k, 9 * k, 4 * k, 0, Math.PI, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(px, py - 31 * k, 2.6 * k, 0, TAU); ctx.fill();
+  // steam
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.7 * k; ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++){
+    const u = (t * (0.22 + i * 0.03) + i * 0.33) % 1;
+    const sx = px + (i - 1) * 6 * k + Math.sin(t * 1.1 + i * 2 + u * 4) * 4 * k;
+    const sy = py - 40 * k - u * 28 * k;
+    ctx.globalAlpha = Math.sin(Math.PI * u) * (0.42 - 0.18 * n);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + 4 * k, sy - 7 * k, sx - 4 * k, sy - 13 * k, sx + 1 * k, sy - 19 * k); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // cups
+  for (const [dx, col] of [[w * 0.05, '#E2B2A4'], [w * 0.16, '#B5C6AE']]){
+    const ux = cx + dx, uy = py - 2 * k;
+    ctx.fillStyle = houseTone('#F2EADB', pal); ctx.beginPath(); ctx.ellipse(ux, uy + 1 * k, 10 * k, 3 * k, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = houseTone(col, pal); roundRectPath(ctx, ux - 6 * k, uy - 11 * k, 12 * k, 11 * k, 3 * k); ctx.fill();
+    ctx.fillStyle = houseTone('#F7F0E4', pal); ctx.beginPath(); ctx.ellipse(ux, uy - 10 * k, 6 * k, 2 * k, 0, 0, TAU); ctx.fill();
+  }
+  // books & tiny vase
+  ctx.fillStyle = houseTone('#8FA6B4', pal); roundRectPath(ctx, cx + w * 0.26, cy - h / 2 - 10 * k, 38 * k, 9 * k, 2 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#D9A97E', pal); roundRectPath(ctx, cx + w * 0.27, cy - h / 2 - 19 * k, 32 * k, 8 * k, 2 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#C8DDD9', pal);
+  ctx.beginPath(); ctx.moveTo(cx + w * 0.4, cy - h / 2 - 4 * k); ctx.lineTo(cx + w * 0.44, cy - h / 2 - 4 * k);
+  ctx.quadraticCurveTo(cx + w * 0.445, cy - h / 2 - 18 * k, cx + w * 0.42, cy - h / 2 - 20 * k);
+  ctx.quadraticCurveTo(cx + w * 0.395, cy - h / 2 - 18 * k, cx + w * 0.4, cy - h / 2 - 4 * k); ctx.fill();
+  ctx.strokeStyle = houseTone('#7FA77C', pal); ctx.lineWidth = 1.5 * k;
+  ctx.beginPath(); ctx.moveTo(cx + w * 0.42, cy - h / 2 - 20 * k); ctx.lineTo(cx + w * 0.43, cy - h / 2 - 34 * k); ctx.stroke();
+  ctx.fillStyle = houseTone('#F4C2CF', pal);
+  for (let p = 0; p < 5; p++){ const a = p * TAU / 5 + 0.3; ctx.beginPath(); ctx.arc(cx + w * 0.43 + Math.cos(a) * 3.4 * k, cy - h / 2 - 35 * k + Math.sin(a) * 3.4 * k, 2.8 * k, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function drawLivingRoom(t, pal){
+  const { W, H } = view;
+  const n = pal.night, small = W < 620;
+  const floorY = H * 0.72;
+  const g = ctx.createLinearGradient(0, 0, 0, floorY + 1);
+  g.addColorStop(0, houseTone('#F4E5D1', pal)); g.addColorStop(0.6, houseTone('#F0DDC4', pal)); g.addColorStop(1, houseTone('#EAD2B5', pal));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, floorY + 1);
+  ctx.save();
+  for (let i = 0; i < (small ? 20 : 46); i++){
+    const px = ((rnd(i * 6.1 + 1) * 1.05) % 1) * W, py = rnd(i * 4.7 + 3) * (floorY - 50);
+    ctx.fillStyle = `rgba(255,255,255,${0.035 + 0.02 * (1 - n)})`;
+    ctx.beginPath(); ctx.ellipse(px, py, 5.5, 2.2, 0.6, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(px + 4, py + 2, 5.5, 2.2, -0.5, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  const wainH = small ? 54 : Math.min(124, H * 0.14);
+  const wainY = floorY - wainH;
+  ctx.fillStyle = `rgba(255,255,255,${0.1 - 0.04 * n})`; ctx.fillRect(0, wainY, W, wainH);
+  ctx.fillStyle = houseTone('#E7D0B4', pal); ctx.fillRect(0, wainY - 3, W, 3);
+  ctx.strokeStyle = `rgba(110,86,62,${0.16 - 0.05 * n})`; ctx.lineWidth = 1;
+  const step = Math.max(48, 58 * (W / 1032));
+  for (let x = step * 0.5; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, wainY + 6); ctx.lineTo(x, floorY - 3); ctx.stroke(); }
+  drawCozyFloor(pal, floorY, '#CFA078', '#B58358', '#9A6C45');
+  drawCozyRug(W * 0.5, floorY + H * 0.105, Math.min(W * 0.34, 350), H * 0.066, pal, t);
+  drawLivingWindow(livingWindowMetrics(), pal, t);
+  drawCozyBookshelf(W * (small ? 0.855 : 0.855) - (small ? 34 : 58), floorY + (small ? 10 : H * 0.035), small ? 82 : 118, small ? H * 0.42 : H * 0.455, pal, t);
+  drawCozyFireplace(pal, t);
+  drawFloorLamp(pal, t);
+  drawCozySofa(livingSofaMetrics(), pal, t);
+  drawCoffeeTable(W * 0.5, floorY + H * 0.165, clamp(W * 0.22, 128, 228), pal, t);
+  // warm glow from hearth & lamp
+  const fm = livingFireMetrics();
+  if (houseJoy.fire){
+    const fl = 0.78 + 0.22 * Math.sin(t * 7.3) + 0.12 * Math.sin(t * 13.7 + 1.2);
+    const gx = fm.cx, gy = fm.baseY - fm.h * 0.2;
+    const fg = ctx.createRadialGradient(gx, gy, fm.w * 0.12, gx, gy, fm.w * 1.9);
+    fg.addColorStop(0, `rgba(255,176,96,${(0.2 + 0.14 * n) * fl})`); fg.addColorStop(1, 'rgba(255,166,80,0)');
+    ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+  }
+  drawCozyMotes(t, pal, W * 0.08, H * 0.12, W * 0.94, floorY, small ? 7 : 16, 'rgba(255,244,214,.5)');
+  if (n > 0.45){ ctx.fillStyle = `rgba(20,28,40,${0.16 * (n - 0.45) / 0.55})`; ctx.fillRect(0, 0, W, H); }
+  drawHouseCat(t, n, houseCatMetrics('living'));
+}
+
+/* —— 卧室 —— */
+function bedroomWindowMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const r = small ? Math.min(W * 0.23, H * 0.17) : clamp(Math.min(W * 0.145, H * 0.18), 86, 132);
+  const cx = small ? W * 0.25 : W * 0.225, cy = small ? H * 0.29 : H * 0.27;
+  return { cx, cy, r, x: cx - r, y: cy - r, w: r * 2, h: r * 2, small };
+}
+function bedroomBedMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const floorY = H * 0.72;
+  const bw = small ? W * 0.54 : clamp(W * 0.44, 230, 460);
+  const bx0 = small ? W * 0.38 : W * 0.43;
+  const w = Math.min(bw, W - 12 - bx0);
+  const by = floorY + H * 0.065;
+  const frameH = small ? 22 : 30, matH = small ? 20 : 28;
+  const mattressTop = by - frameH - matH - 8;
+  return { x0: bx0, x1: bx0 + w, w, by, floorY, frameH, matH, mattressTop, headTop: by - (small ? H * 0.28 : H * 0.34), small };
+}
+function bedroomNightstandMetrics(){
+  const bed = bedroomBedMetrics();
+  const { W, H } = view;
+  const small = W < 620;
+  const w = small ? 44 : 74, h = small ? 54 : 84;
+  const x = small ? Math.max(8, bed.x0 - w - 4) : Math.max(14, bed.x0 - w - 28);
+  const baseY = bed.floorY + H * 0.02;
+  return { x, y: baseY - h, w, h, baseY, cx: x + w / 2, topY: baseY - h, small };
+}
+function bedroomCatLayout(){
+  const { W, H } = view;
+  const small = W < 620;
+  const k = small ? 0.56 : clamp(view.S * 0.88, 0.72, 1.02);
+  const floorY = H * 0.72;
+  const win = bedroomWindowMetrics(), bed = bedroomBedMetrics();
+  return { small, nodes: [
+    { id: 'bed', x0: bed.x0 + bed.w * 0.34, x1: bed.x0 + bed.w * 0.72, y: bed.mattressTop + 1, k: k * 0.94 },
+    { id: 'rug', x0: W * 0.46, x1: W * 0.66, y: floorY + H * 0.19, k },
+    { id: 'sill', x0: win.cx - win.r * 0.42, x1: win.cx + win.r * 0.42, y: win.cy + win.r + 8, k: k * 0.82 },
+  ] };
+}
+function drawBedroomWindow(win, pal, t){
+  const { cx, cy, r } = win;
+  const n = pal.night;
+  const k = clamp(r / 126, 0.5, 1.08);
+  drawDrape(cx - r - 34 * k, cy - r - 12 * k, 46 * k, r * 2 + 40 * k, '#D7B7B0', n, t, -1);
+  drawDrape(cx + r - 12 * k, cy - r - 12 * k, 46 * k, r * 2 + 40 * k, '#D7B7B0', n, t, 1);
+  drawWindowScenery(cx - r, cy - r, r * 2, r * 2, pal, t, { round: true, warm: true });
+  ctx.save();
+  ctx.strokeStyle = houseTone('#B88C66', pal); ctx.lineWidth = 9 * k; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = houseTone('#F1E2CC', pal); ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(cx, cy, r - 5 * k, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = houseTone('#C69B73', pal); ctx.lineWidth = 4 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.stroke();
+  ctx.fillStyle = houseTone('#D9B88F', pal);
+  roundRectPath(ctx, cx - r - 20 * k, cy + r + 2 * k, r * 2 + 40 * k, 10 * k, 4 * k); ctx.fill();
+  ctx.fillStyle = `rgba(255,255,255,${0.28 - 0.12 * n})`; ctx.fillRect(cx - r - 16 * k, cy + r + 2 * k, r * 2 + 32 * k, 2 * k);
+  // star charm hanging in window
+  ctx.strokeStyle = houseTone('#D9C3A0', pal); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(cx + r * 0.44, cy - r * 0.42); ctx.lineTo(cx + r * 0.44 + Math.sin(t * 1.2) * 2, cy - r * 0.08); ctx.stroke();
+  ctx.fillStyle = houseTone('#F3D68E', pal);
+  ctx.beginPath(); for (let i = 0; i < 10; i++){ const rr = i % 2 ? r * 0.022 : r * 0.06; const a = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(cx + r * 0.44 + Math.sin(t * 1.2) * 2 + Math.cos(a) * rr, cy - r * 0.08 + Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+  ctx.restore();
+  if (r > 70) drawPottedPlant(cx + r * 0.5, cy + r + 5 * k, 0.46 * k, n, t, 'succulent', 6);
+}
+function drawDreamMobile(x, y, w, pal, t){
+  const n = pal.night;
+  ctx.save();
+  ctx.strokeStyle = houseTone('#C9B18F', pal); ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y); ctx.stroke();
+  const rot = Math.sin(t * 0.5) * 0.08;
+  ctx.translate(x, y); ctx.rotate(rot);
+  // bar
+  ctx.strokeStyle = houseTone('#B8976E', pal); ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.stroke();
+  const items = [[-w, 18, 'star'], [-w * 0.33, 28, 'moon'], [w * 0.3, 22, 'cloud'], [w, 15, 'star']];
+  for (const [dx, len, kind] of items){
+    const sw = Math.sin(t * 0.8 + dx * 0.03) * 4;
+    ctx.strokeStyle = houseTone('#C9B18F', pal); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(dx, 0); ctx.lineTo(dx + sw, len); ctx.stroke();
+    ctx.save(); ctx.translate(dx + sw, len + 6);
+    ctx.fillStyle = houseTone(kind === 'moon' ? '#F3D995' : kind === 'star' ? '#E7C9A0' : '#F0E4D4', pal);
+    if (kind === 'star'){
+      ctx.beginPath(); for (let i = 0; i < 10; i++){ const rr = i % 2 ? 2.6 : 6.5; const a = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+    } else if (kind === 'moon'){
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0.4, TAU - 0.4 + 0.8); ctx.arc(2.6, -1, 5.2, 2.2, -2.2, true); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(-3.5, 1, 3.4, 0, TAU); ctx.arc(0.4, -1.6, 4.2, 0, TAU); ctx.arc(4, 1, 3.1, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawBedroomLamp(st, pal, t){
+  const { cx, topY } = st;
+  const n = pal.night;
+  const on = houseJoy.lamp;
+  const k = clamp(st.w / 74, 0.62, 1.05);
+  // lamp base
+  ctx.fillStyle = houseTone('#C9A06E', pal);
+  ctx.beginPath(); ctx.ellipse(cx, topY - 2 * k, 9 * k, 3 * k, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = houseTone('#B0895E', pal); ctx.lineWidth = 2.2 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, topY - 4 * k); ctx.lineTo(cx, topY - 24 * k); ctx.stroke();
+  const sg = ctx.createLinearGradient(cx - 18 * k, topY - 44 * k, cx + 18 * k, topY - 18 * k);
+  sg.addColorStop(0, houseTone(on ? '#F6E2BC' : '#CFC0AA', pal));
+  sg.addColorStop(0.5, houseTone(on ? '#FFEAC5' : '#BFB09A', pal));
+  sg.addColorStop(1, houseTone(on ? '#E7C792' : '#A89982', pal));
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.moveTo(cx - 9 * k, topY - 44 * k); ctx.lineTo(cx + 9 * k, topY - 44 * k); ctx.lineTo(cx + 18 * k, topY - 22 * k); ctx.lineTo(cx - 18 * k, topY - 22 * k); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = `rgba(140,104,66,${0.3 - 0.1 * n})`; ctx.lineWidth = 1.4; ctx.stroke();
+  if (on){
+    const g = ctx.createRadialGradient(cx, topY - 30 * k, 2, cx, topY - 30 * k, 110 * k);
+    g.addColorStop(0, `rgba(255,216,148,${0.34 + 0.18 * n})`); g.addColorStop(1, 'rgba(255,206,130,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, topY - 30 * k, 110 * k, 0, TAU); ctx.fill();
+  }
+}
+function drawCozyBed(bed, pal, t){
+  const { x0, x1, w, by, mattressTop, headTop, frameH, matH } = bed;
+  const n = pal.night, k = clamp(w / 440, 0.68, 1.05);
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.2 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(x0 + w * 0.52, by + 3, w * 0.55, 12 * k, 0, 0, TAU); ctx.fill();
+  // frame & legs
+  ctx.fillStyle = houseTone('#9B7350', pal);
+  for (const lx of [x0 + 14 * k, x1 - 22 * k]){ roundRectPath(ctx, lx, by - 4, 12 * k, frameH, 3 * k); ctx.fill(); }
+  ctx.fillStyle = houseTone('#B68A60', pal);
+  roundRectPath(ctx, x0 + 6 * k, by - frameH - 8, w - 12 * k, frameH + 10, 5 * k); ctx.fill();
+  // headboard (left side, tall curved)
+  const hg = ctx.createLinearGradient(0, headTop, 0, by);
+  hg.addColorStop(0, houseTone('#C69A6F', pal)); hg.addColorStop(1, houseTone('#9A7350', pal));
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.moveTo(x0, by);
+  ctx.lineTo(x0, headTop + 34 * k);
+  ctx.quadraticCurveTo(x0, headTop, x0 + 32 * k, headTop);
+  ctx.lineTo(x0 + 46 * k, headTop);
+  ctx.quadraticCurveTo(x0 + 68 * k, headTop, x0 + 68 * k, headTop + 34 * k);
+  ctx.lineTo(x0 + 68 * k, by);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = `rgba(255,240,216,${0.25 - 0.08 * n})`; ctx.lineWidth = 2 * k;
+  ctx.beginPath(); ctx.moveTo(x0 + 12 * k, by - 12 * k); ctx.lineTo(x0 + 12 * k, headTop + 40 * k); ctx.stroke();
+  // footboard
+  ctx.fillStyle = houseTone('#B68A60', pal);
+  roundRectPath(ctx, x1 - 12 * k, by - frameH - 26 * k, 14 * k, frameH + 30 * k, 4 * k); ctx.fill();
+  // mattress
+  const mt = mattressTop;
+  const mg = ctx.createLinearGradient(0, mt, 0, mt + matH + 16 * k);
+  mg.addColorStop(0, houseTone('#F6EFE1', pal)); mg.addColorStop(1, houseTone('#E5D8C2', pal));
+  ctx.fillStyle = mg;
+  roundRectPath(ctx, x0 + 16 * k, mt, w - 34 * k, matH + 18 * k, 12 * k); ctx.fill();
+  // quilt from x0+45% to x1, hanging over the side
+  const qx = x0 + w * 0.34, qw = x1 - 10 * k - qx, qy = mt - 5 * k;
+  const stripH = Math.max(11, 20 * k);
+  const cols = ['#A9B99E', '#E7D4B6', '#D7A095', '#E9C58E', '#B9C6BC'];
+  ctx.save();
+  roundRectPath(ctx, qx, qy, qw, matH + 66 * k, 14 * k); ctx.clip();
+  const colsN = Math.max(4, Math.round(qw / (34 * k))), rowsN = 3;
+  for (let r = 0; r < rowsN; r++){
+    for (let c2 = 0; c2 < colsN; c2++){
+      ctx.fillStyle = houseTone(cols[(r * 2 + c2) % cols.length], pal);
+      ctx.fillRect(qx + (c2 * qw) / colsN, qy + (r * (matH + 74 * k)) / rowsN, qw / colsN + 1, (matH + 74 * k) / rowsN + 1);
+    }
+  }
+  // little stitches / dots
+  ctx.fillStyle = `rgba(255,248,232,${0.35 - 0.1 * n})`;
+  for (let r = 0; r < rowsN; r++) for (let c2 = 0; c2 < colsN; c2++){
+    if ((r + c2) % 2 === 0){
+      const dx = qx + (c2 + 0.5) * qw / colsN, dy = qy + (r + 0.5) * (matH + 74 * k) / rowsN;
+      ctx.beginPath(); ctx.arc(dx, dy, 1.8 * k, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+  // quilt folded top edge
+  ctx.fillStyle = houseTone('#F4E9D6', pal);
+  roundRectPath(ctx, qx - 3 * k, qy - 1, qw + 6 * k, 10 * k, 5 * k); ctx.fill();
+  ctx.strokeStyle = `rgba(120,96,72,${0.2 - 0.06 * n})`; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(qx, qy + 9 * k); ctx.lineTo(qx + qw, qy + 9 * k); ctx.stroke();
+  // scalloped quilt hem
+  ctx.fillStyle = houseTone('#F2E6D2', pal);
+  for (let i = 0; i < Math.floor(qw / (18 * k)); i++){
+    ctx.beginPath(); ctx.arc(qx + 9 * k + i * 18 * k, mt + matH + 60 * k, 7 * k, 0, Math.PI); ctx.fill();
+  }
+  // pillows
+  for (const [dx, dy, rot, sc] of [[46, -20, -0.06, 1], [88, -22, 0.05, 0.92], [128, -18, 0.1, 0.86]]){
+    if (dx * k > w * 0.46) continue;
+    ctx.save();
+    ctx.translate(x0 + dx * k + 14 * k, mt + dy * k * 0.9 + 4 * k);
+    ctx.rotate(rot);
+    const pg = ctx.createLinearGradient(0, -16 * k, 0, 16 * k);
+    pg.addColorStop(0, houseTone('#FFF9EE', pal)); pg.addColorStop(1, houseTone('#EADDC8', pal));
+    ctx.fillStyle = pg;
+    roundRectPath(ctx, -27 * k * sc, -15 * k * sc, 54 * k * sc, 30 * k * sc, 12 * k * sc); ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${0.5 - 0.14 * n})`; ctx.lineWidth = 1.6 * k;
+    ctx.beginPath(); ctx.moveTo(-16 * k * sc, -6 * k * sc); ctx.quadraticCurveTo(0, -10 * k * sc, 16 * k * sc, -6 * k * sc); ctx.stroke();
+    ctx.restore();
+  }
+  // folded blanket at foot
+  ctx.fillStyle = houseTone('#C78E7C', pal);
+  roundRectPath(ctx, x1 - 66 * k, mt - 6 * k, 46 * k, 16 * k, 6 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#E7C99B', pal);
+  ctx.fillRect(x1 - 62 * k, mt + 2 * k, 38 * k, 3 * k);
+  ctx.restore();
+}
+function drawBedroomRoom(t, pal){
+  const { W, H } = view;
+  const n = pal.night, small = W < 620;
+  const floorY = H * 0.72;
+  const g = ctx.createLinearGradient(0, 0, 0, floorY + 1);
+  g.addColorStop(0, houseTone('#F2E4DD', pal)); g.addColorStop(0.6, houseTone('#ECDAD3', pal)); g.addColorStop(1, houseTone('#E4CEC7', pal));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, floorY + 1);
+  // star-dot wallpaper
+  ctx.save();
+  for (let i = 0; i < (small ? 18 : 40); i++){
+    const px = ((rnd(i * 5.7 + 2) * 1.03) % 1) * W, py = rnd(i * 4.1 + 1) * (floorY - 60);
+    ctx.fillStyle = `rgba(255,255,255,${0.06 + 0.03 * (1 - n)})`;
+    ctx.beginPath(); ctx.arc(px, py, 1.6 + (i % 2), 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  // sloped attic beams
+  const beamCol = houseTone('#D3B594', pal);
+  ctx.fillStyle = beamCol;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.2, 0); ctx.lineTo(W * 0.06, H * 0.22); ctx.lineTo(0, H * 0.16); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(W * 0.8, 0); ctx.lineTo(W * 0.94, H * 0.22); ctx.lineTo(W, H * 0.16); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = `rgba(255,244,224,${0.22 - 0.08 * n})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W * 0.02, H * 0.02); ctx.lineTo(W * 0.04, H * 0.18); ctx.moveTo(W * 0.98, H * 0.02); ctx.lineTo(W * 0.96, H * 0.18); ctx.stroke();
+  // wainscot
+  const wainH = small ? 52 : Math.min(112, H * 0.13);
+  const wainY = floorY - wainH;
+  ctx.fillStyle = `rgba(255,255,255,${0.09 - 0.03 * n})`; ctx.fillRect(0, wainY, W, wainH);
+  ctx.fillStyle = houseTone('#E4CCC4', pal); ctx.fillRect(0, wainY - 3, W, 3);
+  ctx.strokeStyle = `rgba(110,82,78,${0.15 - 0.05 * n})`; ctx.lineWidth = 1;
+  const step = Math.max(48, 58 * (W / 1032));
+  for (let x = step * 0.5; x < W; x += step){ ctx.beginPath(); ctx.moveTo(x, wainY + 6); ctx.lineTo(x, floorY - 3); ctx.stroke(); }
+  drawCozyFloor(pal, floorY, '#C99F82', '#AD7F60', '#90674C');
+  drawCozyRug(W * 0.54, floorY + H * 0.145, Math.min(W * 0.3, 310), H * 0.06, pal, t, ['#B88E9B', '#EFE2D4', '#D4ACB4', '#A57B8C']);
+  drawBedroomWindow(bedroomWindowMetrics(), pal, t);
+  const bed = bedroomBedMetrics();
+  drawDreamMobile(bed.x0 + bed.w * 0.6, H * (small ? 0.11 : 0.115), Math.min(bed.w * 0.2, small ? 42 : 78), pal, t);
+  // nightstand
+  const st = bedroomNightstandMetrics();
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.18 - 0.06 * n})`; ctx.beginPath(); ctx.ellipse(st.cx, st.baseY + 2, st.w * 0.58, 5, 0, 0, TAU); ctx.fill();
+  const ng = ctx.createLinearGradient(0, st.y, 0, st.baseY);
+  ng.addColorStop(0, houseTone('#C59A70', pal)); ng.addColorStop(1, houseTone('#9C7450', pal));
+  ctx.fillStyle = ng; roundRectPath(ctx, st.x, st.y, st.w, st.h, 5); ctx.fill();
+  ctx.fillStyle = houseTone('#B18860', pal); roundRectPath(ctx, st.x - 3, st.y - 4, st.w + 6, 8, 3); ctx.fill();
+  ctx.fillStyle = houseTone('#8F6A48', pal); roundRectPath(ctx, st.x + 8, st.y + st.h * 0.46, st.w - 16, 4, 2); ctx.fill();
+  ctx.fillStyle = houseTone('#F0DFC0', pal); ctx.beginPath(); ctx.arc(st.cx, st.y + st.h * 0.3, 3.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = houseTone('#8C6B4E', pal); ctx.beginPath(); ctx.arc(st.cx, st.y + st.h * 0.72, 3.2, 0, TAU); ctx.fill();
+  // little books & clock on nightstand top
+  ctx.fillStyle = houseTone('#8CA4B2', pal); roundRectPath(ctx, st.x + 6, st.topY - 9, 26, 7, 2); ctx.fill();
+  ctx.fillStyle = houseTone('#D9B27E', pal); roundRectPath(ctx, st.x + 8, st.topY - 15, 22, 6, 2); ctx.fill();
+  ctx.fillStyle = houseTone('#F2E5CF', pal); ctx.beginPath(); ctx.arc(st.x + st.w - 13, st.topY - 9, 8, 0, TAU); ctx.fill();
+  ctx.strokeStyle = houseTone('#8F6A48', pal); ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(st.x + st.w - 13, st.topY - 9); ctx.lineTo(st.x + st.w - 13, st.topY - 13); ctx.moveTo(st.x + st.w - 13, st.topY - 9); ctx.lineTo(st.x + st.w - 10, st.topY - 8); ctx.stroke();
+  ctx.restore();
+  drawBedroomLamp(st, pal, t);
+  drawCozyBed(bed, pal, t);
+  // string lights across headboard
+  drawStringLights(bed.x0 + 10, bed.headTop + 8, bed.x0 + bed.w * 0.62, bed.headTop - 6, 18, small ? 5 : 8, n, t);
+  // floor extras: slippers + basket + plant
+  const slX = bed.x0 - 22, slY = floorY + H * 0.055;
+  ctx.fillStyle = houseTone('#D9A6A0', pal);
+  for (let i = 0; i < 2; i++){ ctx.beginPath(); ctx.ellipse(slX - i * 15, slY + i * 4, 9, 4, 0.2, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = houseTone('#F2E6D4', pal); for (let i = 0; i < 2; i++){ ctx.beginPath(); ctx.ellipse(slX - i * 15, slY + i * 4 - 2, 6, 2.4, 0.2, 0, TAU); ctx.fill(); }
+  if (!small) drawPottedPlant(W * 0.93, bed.floorY + H * 0.065, 0.78, n, t, 'fern', 4);
+  // lamp glow at night
+  if (houseJoy.lamp && n > 0.1){
+    const gx = st.cx, gy = st.topY - 30;
+    const lg = ctx.createRadialGradient(gx, gy, 4, gx, gy, 190);
+    lg.addColorStop(0, `rgba(255,216,148,${(0.2 + 0.16 * n)})`); lg.addColorStop(1, 'rgba(255,206,130,0)');
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+  }
+  drawCozyMotes(t, pal, W * 0.12, H * 0.12, W * 0.9, floorY, small ? 6 : 13, 'rgba(255,242,220,.45)');
+  if (n > 0.45){ ctx.fillStyle = `rgba(20,26,42,${0.15 * (n - 0.45) / 0.55})`; ctx.fillRect(0, 0, W, H); }
+  drawHouseCat(t, n, houseCatMetrics('bedroom'));
+}
+
+/* —— 阳光房 —— */
+function sunroomFloorY(){ return view.H * 0.73; }
+function sunroomBenchMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const floorY = sunroomFloorY();
+  const x = small ? W * 0.035 : W * 0.045, w = small ? W * 0.28 : W * 0.27;
+  const topY = floorY + H * 0.012;
+  return { x, w, topY, baseY: floorY + H * (small ? 0.13 : 0.09), small };
+}
+function sunroomChairMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const w = small ? W * 0.25 : clamp(W * 0.17, 124, 178);
+  const baseY = sunroomFloorY() + H * 0.06;
+  return { x: small ? W * 0.70 : W * 0.715, w, baseY, seatY: baseY - (small ? H * 0.105 : H * 0.115), h: small ? H * 0.27 : H * 0.31, small };
+}
+function sunroomTableMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const rx = small ? W * 0.13 : clamp(W * 0.105, 92, 142);
+  return { cx: small ? W * 0.40 : W * 0.375, cy: H * 0.73 + H * (small ? 0.14 : 0.125), rx, ry: rx * 0.25, h: H * (small ? 0.16 : 0.15), small };
+}
+function sunroomCanMetrics(){
+  const { W, H } = view;
+  const small = W < 620;
+  const tab = sunroomTableMetrics();
+  const w = small ? 32 : 46, h = small ? 42 : 58;
+  const x = small ? W * 0.57 : W * 0.47;
+  const baseY = sunroomFloorY() + H * (small ? 0.17 : 0.145);
+  return { x, y: baseY - h, w, h, baseY, cx: x + w / 2, topY: baseY - h };
+}
+function sunroomCatLayout(){
+  const { W, H } = view;
+  const small = W < 620;
+  const k = small ? 0.56 : clamp(view.S * 0.86, 0.72, 1.0);
+  const floorY = sunroomFloorY();
+  const chair = sunroomChairMetrics(), bench = sunroomBenchMetrics();
+  return { small, nodes: [
+    { id: 'chair', x0: chair.x - chair.w * 0.24, x1: chair.x + chair.w * 0.24, y: chair.seatY + 1, k: k * 0.93 },
+    { id: 'rug', x0: W * 0.38, x1: W * 0.6, y: floorY + H * 0.2, k },
+    { id: 'bench', x0: bench.x + bench.w * 0.36, x1: bench.x + bench.w * 0.7, y: bench.topY + 1, k: k * 0.86 },
+  ] };
+}
+function drawGardenButterfly(x, y, s, t, ph, n){
+  const flap = 0.25 + 0.75 * Math.abs(Math.sin(t * 8.5 + ph));
+  const bobY = Math.sin(t * 1.6 + ph) * 6 * s;
+  ctx.save();
+  ctx.translate(x, y + bobY);
+  ctx.scale(s, s);
+  for (const side of [-1, 1]){
+    ctx.save(); ctx.scale(side * flap, 1);
+    const g = ctx.createLinearGradient(0, 0, 11, -8);
+    g.addColorStop(0, n > 0.4 ? '#D8D7E8' : '#FFF4DC'); g.addColorStop(0.6, ph % 2 ? '#F4C4D2' : '#BFE2E6'); g.addColorStop(1, ph % 2 ? '#E79EB4' : '#86BCCB');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0.5, -0.4); ctx.bezierCurveTo(3, -8, 11, -10, 12, -4.6); ctx.bezierCurveTo(12.4, -0.6, 6.6, 1.2, 0.8, 1); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0.8, 1); ctx.bezierCurveTo(6, 1.8, 9.6, 4, 7.4, 7.6); ctx.bezierCurveTo(5.2, 9.6, 1.6, 7.6, 0.6, 4.2); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#4A3B34'; ctx.beginPath(); ctx.ellipse(0, 1.6, 1.1, 4.4, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawSunroomMist(t, pal, can){
+  const age = curTime - houseJoy.mistAt;
+  if (!(age >= 0 && age < 2.6)) return;
+  const n = pal.night;
+  const u = age / 2.6;
+  const k = clamp(can.w / 46, 0.62, 1);
+  const sx = can.x - 12 * k, sy = can.y + 10 * k;
+  // 细细的水雾向左洒到花盆上
+  ctx.save();
+  for (let i = 0; i < 26; i++){
+    const ph = i * 0.37;
+    const d = (u * 1.5 + i * 0.021) % 1;
+    const tx = sx - d * (can.w * 3.8) - Math.sin(ph * 3) * 14;
+    const ty = sy - Math.sin(d * Math.PI * 0.8) * 36 - d * 6 + (i % 5) * 3;
+    ctx.fillStyle = `rgba(214,240,250,${(1 - d) * 0.72})`;
+    ctx.beginPath(); ctx.arc(tx, ty, 1.4 + (i % 3) * 0.5, 0, TAU); ctx.fill();
+  }
+  ctx.strokeStyle = `rgba(255,214,188,${0.34 * (1 - u)})`; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(sx - can.w * 1.6, sy - 8, can.w * 1.55, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+  ctx.strokeStyle = `rgba(176,220,210,${0.28 * (1 - u)})`;
+  ctx.beginPath(); ctx.arc(sx - can.w * 1.6, sy - 8, can.w * 1.42, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  ctx.restore();
+}
+function drawSunroomRoom(t, pal){
+  const { W, H } = view;
+  const n = pal.night, small = W < 620;
+  const floorY = sunroomFloorY();
+  // glass wall & sky
+  drawWindowScenery(-24, -24, W + 48, floorY + 46, pal, t, { warm: false });
+  // glass roof beams
+  ctx.save();
+  ctx.strokeStyle = houseTone('#F6F0E3', pal); ctx.lineCap = 'round';
+  ctx.lineWidth = small ? 7 : 11;
+  const colsN = small ? 4 : 6;
+  for (let i = 0; i <= colsN; i++){
+    const x = (i / colsN) * W;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, floorY); ctx.stroke();
+  }
+  ctx.lineWidth = small ? 6 : 9;
+  for (const fy of [0.2, 0.47]){
+    ctx.beginPath(); ctx.moveTo(0, H * fy); ctx.lineTo(W, H * fy); ctx.stroke();
+  }
+  // sloped roof rafters
+  ctx.lineWidth = small ? 8 : 12;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.28, H * 0.2); ctx.moveTo(W, 0); ctx.lineTo(W * 0.72, H * 0.2); ctx.stroke();
+  ctx.strokeStyle = `rgba(255,255,255,${0.3 - 0.1 * n})`; ctx.lineWidth = 2;
+  for (let i = 0; i <= colsN; i++){ const x = (i / colsN) * W; ctx.beginPath(); ctx.moveTo(x - 3, 0); ctx.lineTo(x - 3, floorY); ctx.stroke(); }
+  ctx.restore();
+  // window condensation / rain streaks on glass
+  if (state.weather === 'rain'){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(236,248,252,.4)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for (let i = 0; i < 22; i++){
+      const x = rnd(i * 4.3 + 2) * W, len = 16 + rnd(i * 2.7) * 34, y0 = (rnd(i * 6.1 + 1) * floorY + t * 9) % floorY;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.quadraticCurveTo(x + 2, y0 + len * 0.5, x, y0 + len); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // floor: terracotta tiles
+  const fg = ctx.createLinearGradient(0, floorY, 0, H);
+  fg.addColorStop(0, houseTone('#E9D2B2', pal)); fg.addColorStop(1, houseTone('#CFA67E', pal));
+  ctx.fillStyle = fg; ctx.fillRect(0, floorY, W, H - floorY + 1);
+  ctx.strokeStyle = houseTone('#B58B64', pal); ctx.globalAlpha = 0.32; ctx.lineWidth = 1.2;
+  const tRows = 4;
+  for (let r = 1; r <= tRows; r++){
+    const v = r / (tRows + 1), yy = floorY + (H - floorY) * v;
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+  }
+  const tCols = small ? 6 : 10;
+  for (let r = 0; r <= tRows; r++){
+    const yA = floorY + (H - floorY) * (r / (tRows + 1));
+    const yB = floorY + (H - floorY) * ((r + 1) / (tRows + 1));
+    for (let c2 = 0; c2 <= tCols; c2++){
+      const off = (r % 2) * 0.5;
+      const xTop = ((c2 + off) / tCols) * W, xBot = ((c2 + off * 1.25) / tCols) * W;
+      ctx.beginPath(); ctx.moveTo(xTop, yA); ctx.lineTo(xBot, yB); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // baseboard
+  ctx.fillStyle = houseTone('#F3EADB', pal); ctx.fillRect(0, floorY - 3, W, 8);
+  // rug
+  drawCozyRug(W * 0.49, floorY + H * 0.185, Math.min(W * 0.25, 260), H * 0.058, pal, t, ['#C7A57C', '#F3E8D5', '#D8B78E', '#B58C62']);
+  // sun rays
+  if (n < 0.45 && state.weather !== 'rain'){
+    ctx.save();
+    ctx.globalAlpha = (0.1 + 0.05 * Math.sin(t * 0.4)) * (1 - n);
+    ctx.fillStyle = '#FFF4D2';
+    for (let i = 0; i < 3; i++){
+      const bx = W * (0.16 + i * 0.3);
+      ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx + W * 0.16, 0); ctx.lineTo(bx - W * 0.06, floorY + H * 0.1); ctx.lineTo(bx - W * 0.24, floorY + H * 0.1); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // hanging trailing vines from roof
+  const hang = small ? [[0.14, 0.09, 0.7], [0.5, 0.1, 0.55], [0.82, 0.08, 0.66]] : [[0.16, 0.08, 0.9], [0.38, 0.05, 0.72], [0.62, 0.07, 0.82], [0.86, 0.09, 0.88]];
+  for (const [fx, fy, sc] of hang){
+    const hx = W * fx, hy = H * fy;
+    ctx.strokeStyle = houseTone('#8B7A5E', pal); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, hy); ctx.stroke();
+    drawPottedPlant(hx, hy + 18 * sc, sc * (small ? 0.7 : 0.95), n, t, 'trail', Math.round(fx * 10));
+  }
+  // string lights
+  drawStringLights(W * 0.04, H * 0.05, W * 0.96, H * 0.06, H * 0.12, small ? 7 : 12, n, t);
+  // potting bench left
+  const bench = sunroomBenchMetrics();
+  drawSunroomBench(bench, pal, t);
+  // round table
+  const tab = sunroomTableMetrics();
+  drawSunroomTable(tab, pal, t);
+  // wicker chair right
+  const chair = sunroomChairMetrics();
+  drawWickerChair(chair, pal, t);
+  // floor plants
+  drawPottedPlant(W * (small ? 0.06 : 0.06), floorY + H * (small ? 0.11 : 0.085), small ? 0.62 : 0.95, n, t, 'monstera', 2);
+  drawPottedPlant(W * (small ? 0.94 : 0.94), floorY + H * (small ? 0.12 : 0.10), small ? 0.58 : 0.86, n, t, 'fern', 4);
+  drawPottedPlant(W * (small ? 0.8 : 0.86), floorY + H * 0.035, small ? 0.5 : 0.68, n, t, 'flower', 7);
+  // watering can
+  const can = sunroomCanMetrics();
+  drawWateringCan(can, pal, t);
+  // mist animation + little glow from mist
+  drawSunroomMist(t, pal, can);
+  // butterflies
+  if (n < 0.75){
+    const ba = (1 - n) * 0.9;
+    ctx.save(); ctx.globalAlpha = ba;
+    const bx1 = W * 0.48 + Math.sin(t * 0.37) * W * 0.14 + Math.sin(t * 0.9) * 18;
+    const by1 = H * 0.42 + Math.sin(t * 0.62 + 1) * H * 0.08;
+    drawGardenButterfly(bx1, by1, small ? 0.72 : 0.95, t, 0.4, n);
+    const bx2 = W * 0.78 + Math.cos(t * 0.31 + 1) * W * 0.1;
+    const by2 = H * 0.5 + Math.sin(t * 0.55 + 2) * H * 0.06;
+    drawGardenButterfly(bx2, by2, small ? 0.58 : 0.78, t, 2.4, n);
+    const bx3 = W * 0.2 + Math.sin(t * 0.44 + 2) * W * 0.07;
+    const by3 = H * 0.6 + Math.cos(t * 0.7) * H * 0.04;
+    drawGardenButterfly(bx3, by3, small ? 0.52 : 0.68, t, 4.1, n);
+    ctx.restore();
+  }
+  // night twinkles among plants
+  if (n > 0.4){
+    for (let i = 0; i < 8; i++){
+      const fx = rnd(i * 4.1 + 2) * W, fy = floorY - rnd(i * 3.7 + 1) * H * 0.25;
+      const tw = 0.5 + 0.5 * Math.sin(t * (0.9 + (i % 3) * 0.4) + i * 1.9);
+      ctx.fillStyle = `rgba(255,236,160,${(0.35 + 0.5 * tw) * n})`;
+      ctx.beginPath(); ctx.arc(fx + Math.sin(t * 0.5 + i) * 12, fy + Math.cos(t * 0.4 + i) * 6, 1.6 + (i % 2) * 0.7, 0, TAU); ctx.fill();
+    }
+  }
+  drawCozyMotes(t, pal, W * 0.06, H * 0.12, W * 0.94, floorY, small ? 8 : 18, 'rgba(255,248,214,.55)');
+  if (n > 0.45){ ctx.fillStyle = `rgba(20,28,40,${0.14 * (n - 0.45) / 0.55})`; ctx.fillRect(0, 0, W, H); }
+  drawHouseCat(t, n, houseCatMetrics('sunroom'));
+}
+function drawSunroomBench(bench, pal, t){
+  const { x, w, topY, baseY, small } = bench;
+  const n = pal.night, k = clamp(w / 270, 0.6, 1.0);
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.2 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(x + w / 2, baseY + 3, w * 0.55, 8 * k, 0, 0, TAU); ctx.fill();
+  // legs & lower shelf
+  ctx.fillStyle = houseTone('#B58B62', pal);
+  for (const lx of [x + 10 * k, x + w - 22 * k]){ roundRectPath(ctx, lx, topY, 12 * k, baseY - topY, 3 * k); ctx.fill(); }
+  ctx.fillStyle = houseTone('#C8A078', pal);
+  roundRectPath(ctx, x + 8 * k, topY + (baseY - topY) * 0.58, w - 16 * k, 9 * k, 3 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#A77E58', pal);
+  roundRectPath(ctx, x - 4 * k, topY - 8 * k, w + 8 * k, 12 * k, 4 * k); ctx.fill();
+  ctx.fillStyle = `rgba(255,244,224,${0.26 - 0.1 * n})`; ctx.fillRect(x, topY - 7 * k, w, 2.4);
+  // pots & seedlings on top (edges leave the middle free for the cat)
+  const tops = small ? [[0.14, 'succulent', 5], [0.84, 'herb', 2]] : [[0.12, 'succulent', 5], [0.26, 'flower', 2], [0.82, 'herb', 6], [0.92, 'cactus', 3]];
+  for (const [fx, kind, seed] of tops) drawPottedPlant(x + w * fx, topY - 6 * k, 0.6 * k, n, t, kind, seed);
+  // seed packets & twine
+  ctx.fillStyle = houseTone('#EAD8B8', pal); roundRectPath(ctx, x + w * 0.06, topY - 20 * k, 18 * k, 12 * k, 2 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#D7A18E', pal); ctx.beginPath(); ctx.arc(x + w * 0.06 + 9 * k, topY - 14 * k, 3 * k, 0, TAU); ctx.fill();
+  // lower shelf: basket & watering tin
+  ctx.fillStyle = houseTone('#C99B6C', pal); roundRectPath(ctx, x + w * 0.16, topY + (baseY - topY) * 0.58 - 22 * k, 42 * k, 22 * k, 5 * k); ctx.fill();
+  ctx.strokeStyle = houseTone('#9B744E', pal); ctx.lineWidth = 1.4;
+  for (let i = 0; i < 3; i++){ ctx.beginPath(); ctx.moveTo(x + w * 0.16 + 4 * k, topY + (baseY - topY) * 0.58 - 18 * k + i * 6 * k); ctx.lineTo(x + w * 0.16 + 38 * k, topY + (baseY - topY) * 0.58 - 18 * k + i * 6 * k); ctx.stroke(); }
+  ctx.restore();
+}
+function drawSunroomTable(tab, pal, t){
+  const { cx, cy, rx, ry, h } = tab;
+  const n = pal.night, k = clamp(rx / 142, 0.62, 1.05);
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.2 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(cx, cy + h, rx * 0.7, 10 * k, 0, 0, TAU); ctx.fill();
+  // pedestal
+  ctx.fillStyle = houseTone('#9C7C58', pal);
+  ctx.beginPath(); ctx.moveTo(cx - 8 * k, cy); ctx.lineTo(cx + 8 * k, cy); ctx.lineTo(cx + 14 * k, cy + h - 6 * k); ctx.lineTo(cx - 14 * k, cy + h - 6 * k); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy + h - 4 * k, rx * 0.42, 8 * k, 0, 0, TAU); ctx.fill();
+  // table top
+  ctx.fillStyle = houseTone('#8F7254', pal);
+  ctx.beginPath(); ctx.ellipse(cx, cy + 6 * k, rx, ry, 0, 0, TAU); ctx.fill();
+  const tg = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
+  tg.addColorStop(0, houseTone('#D8B78E', pal)); tg.addColorStop(1, houseTone('#BD986E', pal));
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(255,244,224,${0.26 - 0.1 * n})`; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.86, ry * 0.82, 0, 0, TAU); ctx.stroke();
+  // tabletop items: teapot & cup & open book & small vase
+  const py = cy - 2 * k;
+  ctx.fillStyle = houseTone('#F3E9D8', pal);
+  ctx.beginPath(); ctx.ellipse(cx - rx * 0.34, py - 12 * k, 14 * k, 11 * k, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = houseTone('#E1D2B8', pal); ctx.lineWidth = 2.6 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx - rx * 0.34 + 13 * k, py - 12 * k, 6 * k, -1.2, 1.1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - rx * 0.34 - 11 * k, py - 12 * k); ctx.quadraticCurveTo(cx - rx * 0.34 - 21 * k, py - 18 * k, cx - rx * 0.34 - 20 * k, py - 26 * k); ctx.stroke();
+  ctx.fillStyle = houseTone('#B7C7AE', pal); ctx.beginPath(); ctx.ellipse(cx - rx * 0.34, py - 23 * k, 7 * k, 3.4 * k, 0, Math.PI, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5 * k;
+  for (let i = 0; i < 3; i++){
+    const u = (t * (0.2 + i * 0.03) + i * 0.33) % 1;
+    const sx = cx - rx * 0.34 + (i - 1) * 5 * k + Math.sin(t * 1.1 + i * 2 + u * 4) * 3.4 * k;
+    const sy = py - 32 * k - u * 24 * k;
+    ctx.globalAlpha = Math.sin(Math.PI * u) * (0.44 - 0.18 * n);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + 3.4 * k, sy - 6 * k, sx - 3.4 * k, sy - 12 * k, sx + 1 * k, sy - 17 * k); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // cup
+  const ux = cx - rx * 0.06;
+  ctx.fillStyle = houseTone('#F4EDE0', pal); ctx.beginPath(); ctx.ellipse(ux, py + 2 * k, 8 * k, 2.6 * k, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = houseTone('#D8B0A4', pal); roundRectPath(ctx, ux - 5 * k, py - 9 * k, 10 * k, 10 * k, 3 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#F8F2E7', pal); ctx.beginPath(); ctx.ellipse(ux, py - 8 * k, 5 * k, 1.8 * k, 0, 0, TAU); ctx.fill();
+  // open book
+  ctx.fillStyle = houseTone('#F6EFE0', pal);
+  ctx.beginPath(); ctx.moveTo(cx + rx * 0.16, py - 6 * k); ctx.quadraticCurveTo(cx + rx * 0.32, py - 13 * k, cx + rx * 0.5, py - 8 * k); ctx.lineTo(cx + rx * 0.48, py + 2 * k); ctx.quadraticCurveTo(cx + rx * 0.32, py - 3 * k, cx + rx * 0.16, py + 3 * k); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = houseTone('#D8C8AE', pal); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx + rx * 0.33, py - 9 * k); ctx.lineTo(cx + rx * 0.32, py + 1.6 * k); ctx.stroke();
+  // little vase
+  ctx.fillStyle = houseTone('#C8DDD9', pal);
+  ctx.beginPath(); ctx.moveTo(cx - rx * 0.74, py - 2 * k); ctx.lineTo(cx - rx * 0.72, py - 2 * k); ctx.quadraticCurveTo(cx - rx * 0.70, py - 15 * k, cx - rx * 0.73, py - 17 * k); ctx.quadraticCurveTo(cx - rx * 0.77, py - 14 * k, cx - rx * 0.74, py - 2 * k); ctx.fill();
+  ctx.strokeStyle = houseTone('#7DA67C', pal); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx - rx * 0.73, py - 17 * k); ctx.lineTo(cx - rx * 0.75, py - 30 * k); ctx.stroke();
+  ctx.fillStyle = houseTone('#F5D38E', pal); ctx.beginPath(); ctx.arc(cx - rx * 0.75, py - 31 * k, 3.4 * k, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawWickerChair(chair, pal, t){
+  const { x, w, baseY, seatY, h } = chair;
+  const n = pal.night, k = clamp(w / 160, 0.6, 1.02);
+  const backTop = baseY - h;
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.2 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(x, baseY + 3, w * 0.58, 9 * k, 0, 0, TAU); ctx.fill();
+  // legs
+  ctx.strokeStyle = houseTone('#A88158', pal); ctx.lineWidth = 5.5 * k; ctx.lineCap = 'round';
+  for (const [lx, ly] of [[x - w * 0.38, baseY], [x + w * 0.38, baseY], [x - w * 0.30, baseY - 2], [x + w * 0.30, baseY - 2]]){
+    ctx.beginPath(); ctx.moveTo(lx * 0.9 + x * 0.1, seatY + 16 * k); ctx.lineTo(lx, ly); ctx.stroke();
+  }
+  // rattan back (rounded fan with weave)
+  const bw = w * 0.66;
+  const rg = ctx.createLinearGradient(0, backTop, 0, seatY);
+  rg.addColorStop(0, houseTone('#D3AE80', pal)); rg.addColorStop(1, houseTone('#B08A5F', pal));
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(x - bw / 2, seatY + 6 * k);
+  ctx.quadraticCurveTo(x - bw * 0.58, backTop + h * 0.22, x, backTop);
+  ctx.quadraticCurveTo(x + bw * 0.58, backTop + h * 0.22, x + bw / 2, seatY + 6 * k);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = `rgba(108,78,48,${0.34 - 0.1 * n})`; ctx.lineWidth = 1.3;
+  for (let i = 1; i < 6; i++){
+    const yy = backTop + (seatY - backTop) * (i / 6);
+    ctx.beginPath(); ctx.moveTo(x - bw * 0.46 * (0.55 + i / 10), yy); ctx.quadraticCurveTo(x, yy + 6 * k, x + bw * 0.46 * (0.55 + i / 10), yy); ctx.stroke();
+  }
+  for (let i = -2; i <= 2; i++){
+    ctx.beginPath(); ctx.moveTo(x + i * bw * 0.14, backTop + 6 * k); ctx.quadraticCurveTo(x + i * bw * 0.2, (backTop + seatY) / 2, x + i * bw * 0.17, seatY); ctx.stroke();
+  }
+  // seat frame & cushion
+  ctx.fillStyle = houseTone('#B99266', pal);
+  roundRectPath(ctx, x - w * 0.46, seatY - 4 * k, w * 0.92, 14 * k, 5 * k); ctx.fill();
+  const cg = ctx.createLinearGradient(0, seatY - 8 * k, 0, seatY + 12 * k);
+  cg.addColorStop(0, houseTone('#F0E2C8', pal)); cg.addColorStop(1, houseTone('#D9C3A2', pal));
+  ctx.fillStyle = cg;
+  roundRectPath(ctx, x - w * 0.4, seatY - 7 * k, w * 0.8, 14 * k, 7 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#E9C58E', pal); ctx.beginPath(); ctx.arc(x, seatY, 2.4 * k, 0, TAU); ctx.fill();
+  // armrests
+  ctx.strokeStyle = houseTone('#B99266', pal); ctx.lineWidth = 6 * k; ctx.lineCap = 'round';
+  for (const side of [-1, 1]){
+    ctx.beginPath(); ctx.moveTo(x + side * w * 0.44, seatY - 2 * k); ctx.quadraticCurveTo(x + side * w * 0.54, seatY - 18 * k, x + side * w * 0.48, seatY - 24 * k); ctx.stroke();
+  }
+  // little cushion
+  ctx.save();
+  ctx.translate(x - w * 0.22, seatY - 14 * k); ctx.rotate(-0.12);
+  ctx.fillStyle = houseTone('#D7A095', pal); roundRectPath(ctx, -13 * k, -11 * k, 26 * k, 22 * k, 7 * k); ctx.fill();
+  ctx.restore();
+  // woven throw over the arm
+  ctx.fillStyle = houseTone('#EFE2CC', pal);
+  roundRectPath(ctx, x + w * 0.28, seatY - 26 * k, w * 0.24, 26 * k, 7 * k); ctx.fill();
+  ctx.strokeStyle = houseTone('#C9B79B', pal); ctx.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++){ ctx.beginPath(); ctx.moveTo(x + w * 0.3, seatY - 20 * k + i * 6 * k); ctx.lineTo(x + w * 0.5, seatY - 20 * k + i * 6 * k); ctx.stroke(); }
+  ctx.restore();
+}
+function drawWateringCan(can, pal, t){
+  const { x, y, w, h, baseY, cx } = can;
+  const n = pal.night, k = clamp(w / 46, 0.6, 1.02);
+  const on = curTime - houseJoy.mistAt >= 0 && curTime - houseJoy.mistAt < 1.2;
+  ctx.save();
+  ctx.fillStyle = `rgba(35,24,14,${0.18 - 0.06 * n})`;
+  ctx.beginPath(); ctx.ellipse(cx, baseY, w * 0.64, 5 * k, 0, 0, TAU); ctx.fill();
+  const cg = ctx.createLinearGradient(x, 0, x + w, 0);
+  cg.addColorStop(0, houseTone('#9FC0B8', pal)); cg.addColorStop(1, houseTone('#7FA69E', pal));
+  ctx.fillStyle = cg;
+  roundRectPath(ctx, x + w * 0.16, y + h * 0.22, w * 0.68, h * 0.78, 7 * k); ctx.fill();
+  ctx.fillStyle = houseTone('#B5D2CA', pal);
+  roundRectPath(ctx, x + w * 0.12, y + h * 0.16, w * 0.76, 7 * k, 3 * k); ctx.fill();
+  // spout
+  ctx.strokeStyle = houseTone('#8BB1A8', pal); ctx.lineWidth = 6.5 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + w * 0.18, y + h * 0.62); ctx.lineTo(x - w * 0.04, y + h * 0.36 - (on ? 3 * k : 0)); ctx.stroke();
+  ctx.fillStyle = houseTone('#B8D4CC', pal);
+  ctx.beginPath(); ctx.ellipse(x - w * 0.06, y + h * 0.33 - (on ? 3 * k : 0), 7 * k, 4 * k, -0.5, 0, TAU); ctx.fill();
+  // handle
+  ctx.strokeStyle = houseTone('#8BB1A8', pal); ctx.lineWidth = 5 * k;
+  ctx.beginPath(); ctx.arc(x + w * 0.88, y + h * 0.56, w * 0.28, -1.2, 1.4); ctx.stroke();
+  // highlight
+  ctx.strokeStyle = `rgba(255,255,255,${0.32 - 0.1 * n})`; ctx.lineWidth = 2 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.36); ctx.lineTo(x + w * 0.3, y + h * 0.82); ctx.stroke();
+  ctx.restore();
+}
+
+let roomBannerTimer = 0;
+function syncHouseNav(){
+  const nav = $id('houseNav');
+  if (!nav) return;
+  nav.querySelectorAll('.room-btn').forEach(btn => {
+    const on = btn.dataset.room === homeRoom;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const plate = $id('houseRoomName');
+  if (plate) plate.textContent = (HOME_ROOMS[homeRoom] || HOME_ROOMS.study).name;
+}
+function setHomeRoom(room, silent){
+  if (!HOME_ROOMS[room] || room === homeRoom) return;
+  homeRoom = room;
+  roomFade = 1;
+  catStateOf(room);
+  hoverRoom = null; hoverWindow = false; hoverBottleId = null;
+  if (canvas){ canvas.style.cursor = ''; canvas.title = ''; }
+  syncHouseNav();
+  const info = HOME_ROOMS[room];
+  const banner = $id('roomBanner'), nm = $id('roomBannerName'), ln = $id('roomBannerLine');
+  if (banner && nm && ln){
+    nm.textContent = info.name; ln.textContent = info.line;
+    banner.classList.add('is-on');
+    clearTimeout(roomBannerTimer);
+    roomBannerTimer = setTimeout(() => banner.classList.remove('is-on'), 2400);
+  }
+  if (!silent){
+    Sound.tab();
+    showToast(info.name + ' · ' + info.line, 2600);
+  }
+}
+function houseSpecialHitAt(px, py){
+  if (homeRoom === 'living'){
+    const fm = livingFireMetrics();
+    if (Math.abs(px - fm.cx) <= fm.w * 0.34 && py >= fm.mantelY + 16 && py <= fm.baseY + 4){
+      return { kind: 'fire', label: houseJoy.fire ? '把炉火拨小一点' : '重新点燃壁炉' };
+    }
+    const lm = livingLampMetrics();
+    if (Math.abs(px - lm.x) <= lm.r + 8 && py >= lm.topY - lm.r - 8 && py <= lm.topY + lm.r + 8){
+      return { kind: 'lamp', label: houseJoy.lamp ? '关掉落地灯' : '打开落地灯' };
+    }
+  } else if (homeRoom === 'bedroom'){
+    const st = bedroomNightstandMetrics();
+    const k = clamp(st.w / 74, 0.62, 1.05);
+    if (Math.abs(px - st.cx) <= 26 * k + 6 && py >= st.topY - 52 * k && py <= st.topY + 6){
+      return { kind: 'lamp', label: houseJoy.lamp ? '关掉小夜灯' : '点亮小夜灯' };
+    }
+  } else if (homeRoom === 'sunroom'){
+    const can = sunroomCanMetrics();
+    if (px >= can.x - 22 && px <= can.x + can.w + 18 && py >= can.y - 8 && py <= can.baseY + 8){
+      return { kind: 'mist', label: '给花花草草洒点水' };
+    }
+  }
+  return null;
+}
+function performHouseSpecial(kind){
+  if (kind === 'fire'){
+    houseJoy.fire = !houseJoy.fire; houseJoy.fireAt = curTime;
+    if (houseJoy.fire) Sound.roomFire(); else Sound.roomFireOut();
+    const fm = livingFireMetrics();
+    const a = { x: fm.cx, y: fm.mantelY + 8 };
+    fxTexts.push({ x: a.x, y: a.y, text: houseJoy.fire ? '炉火噼啪，屋子暖起来了' : '炉火先歇一会儿', age: 0, life: 2.0, color: '#8A5638', size: Math.round(clamp(12 + view.S * 0.8, 12, 14)) });
+    const cols = ['#FFD27A', '#FF9E5A', '#FFE8B0'];
+    for (let i = 0; i < 9; i++){
+      fxParticles.push({ x: a.x + (i - 4) * 5, y: a.y + 16, vx: (i - 4) * 7, vy: -22 - (i % 3) * 12, grav: 38, age: 0, life: 0.9 + (i % 3) * 0.2, color: cols[i % 3], r: 1.6 + (i % 2) });
+    }
+  } else if (kind === 'lamp'){
+    houseJoy.lamp = !houseJoy.lamp; houseJoy.lampAt = curTime;
+    Sound.roomLamp();
+    let a;
+    if (homeRoom === 'bedroom'){ const st = bedroomNightstandMetrics(); a = { x: st.cx, y: st.topY - 74 }; }
+    else { const lm = livingLampMetrics(); a = { x: lm.x, y: lm.topY - lm.r - 10 }; }
+    fxTexts.push({ x: a.x, y: a.y, text: houseJoy.lamp ? '灯亮了，暖暖的' : '灯关了，留一点月光', age: 0, life: 1.9, color: '#7A5A38', size: Math.round(clamp(12 + view.S * 0.7, 12, 14)) });
+  } else if (kind === 'mist'){
+    houseJoy.mistAt = curTime;
+    Sound.roomMist();
+    const can = sunroomCanMetrics();
+    fxTexts.push({ x: can.cx - 24, y: can.topY - 20, text: '给花花草草洒了点水', age: 0, life: 2.1, color: '#3F6B60', size: Math.round(clamp(12 + view.S * 0.7, 12, 14)) });
+    const cols = ['#CFEFF5', '#FFFFFF', '#9FD8C4'];
+    for (let i = 0; i < 10; i++){
+      fxParticles.push({ x: can.x - 8, y: can.y + 12, vx: -28 - (i % 4) * 9, vy: -18 - (i % 3) * 8, grav: 46, age: 0, life: 0.8 + (i % 3) * 0.18, color: cols[i % 3], r: 1.5 + (i % 2) * 0.7 });
+    }
+  }
+  return true;
+}
 function render(nowSec){
   const t = nowSec;
   const pal = paletteAt(state.dayT);
-  drawRoomWall(t, pal);
-  drawWallShelf(t, pal);
-  drawRoomWindow(t, pal);
-  drawRoomDecor(t, pal);
-  drawTable(t, pal);
-  drawDeskProps(t, pal);
-  drawTerrarium(t, pal);
-  drawDeskBottles(t, pal);
-  drawRoomMotes(t, pal);
-  drawRain(t);
-  drawEnvLeaves();
-  drawVignette(pal);
-  drawDrops(t);
+  if (homeRoom === 'study'){
+    drawRoomWall(t, pal);
+    drawWallShelf(t, pal);
+    drawRoomWindow(t, pal);
+    drawRoomDecor(t, pal);
+    drawTable(t, pal);
+    drawDeskProps(t, pal);
+    drawTerrarium(t, pal);
+    drawDeskBottles(t, pal);
+    drawRoomMotes(t, pal);
+    drawRain(t);
+    drawEnvLeaves();
+    drawVignette(pal);
+    drawDrops(t);
+  } else {
+    if (homeRoom === 'living') drawLivingRoom(t, pal);
+    else if (homeRoom === 'bedroom') drawBedroomRoom(t, pal);
+    else drawSunroomRoom(t, pal);
+    drawEnvLeaves();
+    drawVignette(pal);
+  }
+  // 换房间时的柔光过场
+  if (roomFade > 0.004){
+    const a = smooth(0, 1, clamp(roomFade, 0, 1));
+    ctx.fillStyle = `rgba(248,243,233,${a * 0.92})`;
+    ctx.fillRect(0, 0, view.W, view.H);
+  }
   drawFx();
   drawEventTargets(t);
   drawWinterFx();
@@ -9371,7 +11405,8 @@ function step(dt){
       hintEl.classList.add('is-hidden');
     }
   }
-  // 偶然事件
+  // 偶然事件（小游戏目标都在园艺房场景里，进行时自动回到园艺房）
+  if (eventCurrent && eventCurrent.kind === 'minigame' && homeRoom !== 'study') setHomeRoom('study', true);
   tickEvents(dt);
   // 飞向罐子的小水滴：抵达时让 HUD 数字轻弹一下
   for (let i = flyDrops.length - 1; i >= 0; i--){
@@ -9429,6 +11464,9 @@ function step(dt){
   }
   // 主瓶里的小动物漫游（散步、蹦跳、飞行、蜘蛛升降）
   updatePalRoam(dt);
+  // 小橘猫在屋里自己散步 / 打盹 / 跳来跳去 + 换房间的柔光淡入
+  catUpdate(dt);
+  if (roomFade > 0) roomFade = Math.max(0, roomFade - dt * 2.7);
   // 入冬演出
   if (winterFx){
     winterFx.t += dt;
@@ -9503,32 +11541,38 @@ function bindCanvasPointer(){
       }
       return;
     }
-    // 点中小屋里的生活小物：窗台小橘猫 / 热茶杯 / 唱片机 / 挂钟
+    // 点中小屋里的小橘猫 / 园艺房的生活小物
     const roomHit = roomLifeHitAt(px, py);
     if (roomHit){ performRoomLife(roomHit.id); return; }
     // 点中房间里的窗户：推开看窗外的青山
-    if (windowAtPoint(px, py)){ openWindowView(); return; }
-    // 点中桌面小瓶：已解锁的进入瓶内，未解锁的给一点提示
-    const b = bottleAtPoint(px, py);
-    if (b){
-      if (state.bottles[b.id]) openBottleView(b);
-      else tapLockedBottle(b);
-      return;
-    }
-    // 点中主瓶：进入主瓶内部观看
-    const S = view.S;
-    const lx = (px - view.cx) / S, ly = (py - view.baseY) / S;
-    if (Math.abs(lx) < 176 && ly > -510 && ly < 2){
-      openBottleInside('main');
+    if (homeRoom === 'study' && windowAtPoint(px, py)){ openWindowView(); return; }
+    // 客厅壁炉 / 落地灯、卧室小夜灯、阳光房洒水壶
+    const houseHit = houseSpecialHitAt(px, py);
+    if (houseHit){ performHouseSpecial(houseHit.kind); return; }
+    if (homeRoom === 'study'){
+      // 点中桌面小瓶：已解锁的进入瓶内，未解锁的给一点提示
+      const b = bottleAtPoint(px, py);
+      if (b){
+        if (state.bottles[b.id]) openBottleView(b);
+        else tapLockedBottle(b);
+        return;
+      }
+      // 点中主瓶：进入主瓶内部观看
+      const S = view.S;
+      const lx = (px - view.cx) / S, ly = (py - view.baseY) / S;
+      if (Math.abs(lx) < 176 && ly > -510 && ly < 2){
+        openBottleInside('main');
+      }
     }
   });
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     const { px, py } = pointerOf(e);
     const roomHit = roomLifeHitAt(px, py);
-    const roomId = roomHit ? roomHit.id : null;
-    const win = !roomId && windowAtPoint(px, py);
-    const b = (win || roomId) ? null : bottleAtPoint(px, py);
+    const specialHit = roomHit ? null : houseSpecialHitAt(px, py);
+    const roomId = roomHit ? roomHit.id : specialHit ? ('house:' + specialHit.kind) : null;
+    const win = !roomId && homeRoom === 'study' && windowAtPoint(px, py);
+    const b = (win || roomId || homeRoom !== 'study') ? null : bottleAtPoint(px, py);
     const id = b ? b.id : null;
     if (roomId === hoverRoom && win === hoverWindow && id === hoverBottleId) return;
     hoverRoom = roomId;
@@ -9536,11 +11580,13 @@ function bindCanvasPointer(){
     hoverBottleId = id;
     canvas.style.cursor = (roomId || win || b) ? 'pointer' : '';
     canvas.title = roomId
-      ? roomHit.label
+      ? (roomHit ? roomHit.label : specialHit.label)
       : win
         ? '点击打开「窗外」'
         : b ? (state.bottles[b.id] ? `点击进入「${b.name}」里面看看` : lockedBottleTitle(b))
-          : '点击瓶子、窗户或瓶内花草，进入瓶子里观看';
+          : homeRoom === 'study'
+            ? '点击瓶子、窗户或瓶内花草，进入瓶子里观看'
+            : '点点屋里的小东西，或跟着小橘猫发会儿呆';
   });
   canvas.addEventListener('pointerleave', () => {
     if (!hoverBottleId && !hoverWindow && !hoverRoom) return;
@@ -9639,6 +11685,7 @@ const chipBuffEl = $id('chipBuff');
 const mailboxBtnEl = $id('mailboxBtn'), mailBadgeEl = $id('mailBadge');
 const gardenTableBtnEl = $id('gardenTableBtn'), chargeDotsEl = $id('chargeDots');
 const coachTipEl = $id('coachTip');
+const houseNavEl = $id('houseNav'), roomBannerEl = $id('roomBanner'), roomBannerNameEl = $id('roomBannerName'), roomBannerLineEl = $id('roomBannerLine');
 const insideViewEl = $id('insideView'), insideCanvasEl = $id('insideCanvas');
 const insideTitleEl = $id('insideTitle'), insideSubEl = $id('insideSub'), insideFactsEl = $id('insideFacts');
 const insideActionEl = $id('insideAction');
@@ -14614,7 +16661,7 @@ function showHelp(){
        <ul class="hand-list">
          <li><span class="no">1</span><span><b>露珠自己落进罐子。</b>植物会慢慢凝出露珠，每 ${GATHER_BASE} 秒自然滑落一颗；请来${collectors}这样的收集助手还能收得更勤，添置聚露盘能让自然与伙伴的收露间隔都更短。露珠不会蒸发。</span></li>
          <li><span class="no">2</span><span><b>种植物、添器具。</b>植物最高 ${MAX_PLANT_LV} 级，每级单株产量 ×${PLANT_GROWTH}。点植物卡片上的小图标，可以读一读每株植物的小传。器具各有专长：露水壶让每颗露珠更值钱、小暖灯提高总产量、松土铲让种植升级更便宜、大玻璃瓶延长离线留存、雾化石凝结更快存得更多、聚露盘缩短自动收露间隔、小沙漏加快园艺台充能恢复、许愿铃提高心愿与明信片奖励。</span></li>
-         <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量——桌上已经摆出全部 9 只，未解锁的呈淡色，解锁后会亮起暖光；点瓶子卡片上的小图标可以听听每只瓶子的故事。瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。房间右上角的木窗点一下进入全屏 360° 窗外——左右移动鼠标转一圈，正面是窗外的青山层叠、小瀑布、蜿蜒小溪、木桥与松林，身后山坡上亮着灯的小屋就是我们住的地方；屋内墙上的小画板还会写着今天的天气与季节。屋里的小东西也都能点——窗台打盹的小橘猫、热茶杯、唱片机与挂钟，各有各的回应；雨天窗玻璃会起雾挂雨痕，起风时窗帘与窗边风铃会轻轻晃动。</span></li>
+         <li><span class="no">3</span><span><b>添置主题小瓶。</b>累计露珠达标后可往桌上添置小玻璃瓶，每只都提升全园产量——桌上已经摆出全部 9 只，未解锁的呈淡色，解锁后会亮起暖光；点瓶子卡片上的小图标可以听听每只瓶子的故事。瓶中还能种下世界花木：${worldNote}。换季后它们会休眠，进瓶用少量露珠唤醒即可。房间右上角的木窗点一下进入全屏 360° 窗外——左右移动鼠标转一圈，正面是窗外的青山层叠、小瀑布、蜿蜒小溪、木桥与松林，身后山坡上亮着灯的小屋就是我们住的地方；屋内墙上的小画板还会写着今天的天气与季节。屋里的小东西也都能点——窗台打盹的小橘猫、热茶杯、唱片机与挂钟，各有各的回应；雨天窗玻璃会起雾挂雨痕，起风时窗帘与窗边风铃会轻轻晃动。小屋还有客厅、卧室和阳光房——顶上（手机在下方）的房牌可以换房间逛一逛：客厅有壁炉和软沙发、卧室有晒过太阳的被窝和小夜灯、阳光房玻璃顶下种满花草还能洒水；小橘猫会自己在屋里散步、打盹、跳来跳去，点它会喵喵叫，被摸的字也轻轻的、小小的。</span></li>
          <li><span class="no">4</span><span><b>进入瓶子里。</b>点瓶子或主瓶进入全屏实景，移动鼠标或左右滑动可以 360° 环顾瓶内四周：轻点花木会洒落花瓣并轻轻摇摆，主瓶还会标出植物名字与等级；瓶里住着你邀请的动物伙伴，它们散落在瓶子的前后左右、会自己慢慢走动，转动视角时跟着瓶内世界一起转（转到身后就看不见了），点一下会有专属回应，还没邀请的偶尔会来串门；点日 / 月会泛光，长按约半秒还能起一阵轻风。右侧「浇水」下一场约 3 秒的瓶中细雨（纯观赏），花木间藏着可点出来的小彩蛋；「赏景」隐藏界面，「存图」保存纯风景 PNG，「分享」复制配文。‹ › 或 ← → 切换瓶子，异国主题瓶在瓶内会一直播放自己国家的主题曲（无论晴雨），底部可直接栽种 / 升级 / 唤醒。</span></li>
          <li><span class="no">5</span><span><b>邀请伙伴。</b>${palCount}位小住客：小蚂蚁勤勤、小蜗牛慢慢和小山雀啾啾帮忙收露珠；小蜘蛛织织、瓢虫点点和小鹿茸茸让露珠更饱满；小蜜蜂嗡嗡、小蝴蝶翩翩、萤火虫微光、青苔蛙阿呱看天气；小刺猬栗子和小松鼠囤囤照料离线时光。主瓶里，它们会自己沿着土面散步、蹦跳、飞一小段，或者顺着丝降到土里溜达一圈，不再呆呆钉在原地。</span></li>
          <li><span class="no">6</span><span><b>天气与昼夜。</b>一昼夜约 ${Math.round(DAY_LENGTH / 60)} 分钟。天气每约 20–42 秒加权随机切换（晴 / 雨 / 微风，不会连续重复）：雨天有真实雨声与「雨落玻璃」，微风有风声鸟鸣与「风过叶梢」，晴天有鸟鸣与「晴日拾光」；晴天进入异国瓶还会切到对应国家主题，雨天/微风天仍播放天气曲。小雨时凝结更快（间隔 ×${WEATHER.rainSpawn}）、产量 ×${WEATHER.rain}；微风产量 ×${WEATHER.breeze}；晴朗 ×${WEATHER.sunny}。小蜜蜂喜晴（+${fmtPct(PAL_BONUS.bee)}）、小蝴蝶喜风（+${fmtPct(PAL_BONUS.butterfly)}）、青苔蛙喜雨（+${fmtPct(PAL_BONUS.frog)}）、萤火虫夜亮（+${fmtPct(PAL_BONUS.firefly)}）。</span></li>
@@ -15091,6 +17138,17 @@ function bindUI(){
   // 音乐开关（独立于音效）
   musicBtnEl.addEventListener('click', toggleMusicSetting);
 
+  // 小屋房牌：在四个房间之间切换
+  if (houseNavEl){
+    houseNavEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.room-btn');
+      if (!btn || insideOpen || windowSceneOpen) return;
+      if (homeRoom === btn.dataset.room) return;
+      Sound.wake();
+      setHomeRoom(btn.dataset.room);
+    });
+  }
+
   // 花园手札
   helpBtnEl.addEventListener('click', () => { Sound.wake(); showHelp(); });
 
@@ -15170,6 +17228,8 @@ function init(){
   setTab('plants');
   bindCanvasPointer();
   bindUI();
+  syncHouseNav();
+  catStateOf(homeRoom);
   syncSoundBtn();
   syncMusicBtn();
   if (state.settings.seenHint) hintEl.classList.add('is-hidden');

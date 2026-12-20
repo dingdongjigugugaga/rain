@@ -98,6 +98,9 @@ ok(/id="ttRoomBgm"/.test(html) && /const BGM_XFADE = 2600/.test(html) && /bgmOld
   } catch (e) { roomBgmOk = false; }
   ok(roomBgmOk, 'ttRoomBgm embeds nine long (>=100s) distinct room+weather MP3 tracks for living/bedroom/sunroom');
 }
+ok(/function drawDreamWindowScene\(/.test(html) && /function drawLivingPano\(/.test(html) && /function drawBedroomPano\(/.test(html) && /function drawSunroomPano\(/.test(html) && /const WINDOW_PANO_META = \{/.test(html) && /客厅窗外的湖畔牧场/.test(html) && /卧室窗外的花园与狐狸/.test(html) && /阳光房窗外的野花草甸/.test(html) && /function roomWindowAtPoint\(/.test(html) && /function openWindowView\(room\)/.test(html) && /if \(windowSceneRoom === 'study'\) drawMountainScene\(/.test(html) && /else drawDreamWindowScene\(/.test(html) && /function panoRabbit\(/.test(html) && /function panoFox\(/.test(html) && /function panoOwl\(/.test(html) && /function panoSwan\(/.test(html) && /function panoDuck\(/.test(html) && /function panoSheep\(/.test(html) && /function panoDog\(/.test(html) && /function panoEgret\(/.test(html) && /function panoGoose\(/.test(html) && /function panoPony\(/.test(html) && /function panoDove\(/.test(html) && /function panoDragonfly\(/.test(html), 'living / bedroom / sunroom each have their own 360° window panorama populated with non-bottle wildlife (swan, duck, sheep, dog, fox, owl, dove, rabbit, egret, goose, pony)');
+ok(/const CAT_BREEDS = \[/.test(html) && /name: '小橘猫'/.test(html) && /name: '奶牛猫'/.test(html) && /name: '三花猫'/.test(html) && /function catPackOf\(/.test(html) && /function catLayoutFor\(/.test(html) && /function houseCatsMetrics\(/.test(html) && /function drawHouseCats\(/.test(html) && /function drawCatSleeping\(/.test(html) && /function drawCatSitting\(/.test(html) && /function drawCatWalking\(/.test(html) && /function drawCatJumping\(/.test(html) && /function catShade\(/.test(html) && /function catStepOne\(/.test(html) && /const roomCatMates = \{\}/.test(html), 'three coat-styled cats (orange / tuxedo / calico) share the camera helpers and each keeps its own roaming state');
+ok(['drawWallCatPerch','drawStudyCatNooks','drawLivingSideboard','drawLivingRadio','drawLivingCatCushion','drawLivingWallDecor','drawBedroomDresser','drawBedroomMusicBox','drawDreamcatcher','drawBedroomWallDecor','drawBedroomCatCushion','drawSunroomHangingCatBaskets','drawSunroomFloorCatBasket','drawSunroomPinwheels','drawSunroomGlassChime','drawSunroomSeedTray','studyChimeMetrics','studyShelfPlantMetrics','livingRadioMetrics','livingBlanketMetrics','bedroomMusicBoxMetrics','bedroomDreamcatcherMetrics','bedroomMobileMetrics','sunroomPinwheelMetrics','sunroomGlassChimeMetrics','sunroomSeedTrayMetrics'].every((f) => new RegExp('function ' + f + '\\(').test(html)) && ['roomChime','roomLeaf','roomRadio','roomCloth','roomMusicBox','roomDream','roomMobile','roomPinwheel'].every((m) => new RegExp(m + '\\(\\)\\{').test(html)) && /radio: true, blanket: true, musicBox: true/.test(html), 'each room gains extra furniture, cat nooks and clickable details with dedicated WebAudio feedback');
 
 function findBrowser(){
   const env = process.env;
@@ -611,6 +614,184 @@ async function runBrowser(){
       } catch (e) { rbErr = e.message || String(e); }
       rbOut.fatal = rbErr;
       out.roomBgm = rbOut;
+      // 第三十一轮：各房间不同的窗外风景、三只猫与新增家具互动
+      const r31Out = {};
+      let r31Err = '';
+      try {
+        const saved31 = {
+          home: homeRoom, weather: state.weather, dayT: state.dayT, season: state.season,
+          roomLife: { ...state.roomLife }, joy: { ...houseJoy }, fxLen: fxTexts.length,
+          cur: curTime, music: state.settings.music, sound: state.settings.sound,
+        };
+        state.settings.music = false; state.settings.sound = false;
+        homeRoom = 'study'; syncHouseNav(); roomBannerEl.classList.remove('is-on'); roomFade = 0;
+        const r31Rooms = ['study', 'living', 'bedroom', 'sunroom'];
+        r31Out.windows = {};
+        for (const r of r31Rooms) {
+          homeRoom = r;
+          const rectW = canvas.getBoundingClientRect();
+          let px = 0, py = 0;
+          if (r === 'study'){ const w = windowRect(); px = w.x + w.w / 2; py = w.y + w.h / 2; }
+          else if (r === 'living'){ const w = livingWindowMetrics(); px = w.x + w.w / 2; py = w.y + w.h / 2; }
+          else if (r === 'bedroom'){ const w = bedroomWindowMetrics(); px = w.cx; py = w.cy; }
+          else { px = view.W * 0.42; py = view.H * 0.28; }
+          const hitPoint = !!roomWindowAtPoint(px, py, r);
+          hoverRoom = null; hoverWindow = false; hoverBottleId = null; canvas.title = ''; canvas.style.cursor = '';
+          canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: rectW.left + px, clientY: rectW.top + py, pointerType: 'mouse', bubbles: true }));
+          const tip = canvas.title, cursor = canvas.style.cursor;
+          canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectW.left + px, clientY: rectW.top + py, bubbles: true }));
+          const opened = {
+            open: windowSceneOpen, room: windowSceneRoom, aria: windowSceneEl.getAttribute('aria-label'),
+            title: windowSceneEl.querySelector('.inside-title').textContent, sub0: windowSceneSubEl.textContent, subPi: '',
+          };
+          const frameErrs = [];
+          for (const yaw of [0, 1.35, Math.PI]) {
+            windowLook.yaw = windowLook.yawT = yaw; windowLook.pitch = windowLook.pitchT = 0;
+            for (const [dt, wt] of [[0.5, 'sunny'], [0.93, 'rain'], [0.28, 'breeze']]) {
+              state.dayT = dt; state.weather = wt;
+              try { updateWindowSceneChrome(); windowViewFrame(3.3); } catch (e) { frameErrs.push(yaw + ':' + e.message); }
+            }
+            if (Math.abs(yaw - Math.PI) < 0.01) opened.subPi = windowSceneSubEl.textContent;
+          }
+          opened.frameErrs = frameErrs.join('|');
+          try {
+            const cv = document.createElement('canvas'); cv.width = 360; cv.height = 240;
+            const cx2 = cv.getContext('2d');
+            state.dayT = 0.5; state.weather = 'sunny';
+            if (r === 'study') drawMountainScene(cx2, 360, 240, 2.2, { yaw: 0, fov: PANO_FOV_FULL, pitch: 0, weather: 'sunny' });
+            else drawDreamWindowScene(cx2, 360, 240, 2.2, { room: r, yaw: 0, fov: PANO_FOV_FULL, pitch: 0, weather: 'sunny' });
+            const dd = cx2.getImageData(0, 0, 360, 240).data;
+            let sx = 0, sy = 0, sb = 0, n = 0;
+            for (let i = 0; i < dd.length; i += 16 * 4){ sx += dd[i]; sy += dd[i + 1]; sb += dd[i + 2]; n++; }
+            opened.pix = { r: Math.round(sx / n), g: Math.round(sy / n), b: Math.round(sb / n), n };
+          } catch (e) { opened.pix = { err: e.message || String(e) }; }
+          if (windowSceneOpen) closeWindowView();
+          r31Out.windows[r] = { hitPoint, tip, cursor, opened };
+          state.dayT = 0.5; state.weather = 'sunny';
+        }
+        canvas.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+        // three cats per room
+        r31Out.cats = {};
+        for (const r of r31Rooms) {
+          homeRoom = r;
+          for (const k in roomCats) delete roomCats[k];
+          for (const k in roomCatMates) delete roomCatMates[k];
+          catStateOf(r); catPackOf(r);
+          const initCats = houseCatsMetrics(r);
+          const entry = {
+            names: initCats.map((c) => c.catName), k: initCats.map((c) => +c.k.toFixed(2)),
+            layoutNodes: [0, 1, 2].map((i) => catLayoutFor(r, i).nodes.length),
+          };
+          const pack = catPackOf(r);
+          roomJoy.catAt = -99; roomJoy.catWhich = -1;
+          for (let i = 0; i < 3; i++){
+            const nn = catLayoutFor(r, i).nodes.length;
+            pack[i].node = i % nn; pack[i].mode = 'walk'; pack[i].dir = 1; pack[i].u = 0.2; pack[i].timer = 9; pack[i].jump = null;
+          }
+          const seen = [new Set(), new Set(), new Set()];
+          const maxJump = [0, 0, 0];
+          let bounds = true;
+          for (let step = 0; step < 1400; step++) {
+            catUpdate(0.05);
+            for (let i = 0; i < 3; i++) {
+              const p = houseCatMetrics(r, i);
+              seen[i].add(p.mode);
+              if (p.mode === 'jump') maxJump[i] = Math.max(maxJump[i], p.dy);
+              if (p.x < -70 || p.x > view.W + 70 || p.y < -70 || p.y > view.H + 70) bounds = false;
+            }
+          }
+          entry.roam = { modes: seen.map((st) => [...st].sort().join(',')), jump: maxJump.map((v) => +v.toFixed(1)), bounds };
+          const hitNode = r === 'bedroom' ? [0, 0, 1] : [0, 0, 0];
+          for (let i = 0; i < 3; i++) {
+            const st = catPackOf(r)[i];
+            st.node = hitNode[i]; st.u = 0.5; st.mode = 'sit'; st.timer = 5; st.jump = null; st.dir = 1;
+          }
+          const hits = [], pet = [];
+          for (let i = 0; i < 3; i++) {
+            const p = houseCatMetrics(r, i);
+            const h = roomLifeHitAt(p.x - p.k, p.y - 10 * p.k);
+            hits.push(h ? { id: h.id, idx: h.catIndex, label: h.label } : null);
+            if (h && h.id === 'cat') {
+              roomJoy.catAt = -99; roomJoy.lastId = ''; roomJoy.lastAt = -99; fxTexts.length = 0;
+              const res = performRoomLife('cat');
+              const tx = fxTexts[fxTexts.length - 1] || {};
+              pet.push({ idx: roomJoy.catWhich, line: res && res.line, meow: /喵/.test((res && res.line) || ''), size: tx.size, life: +(tx.life || 0).toFixed(2), room: tx.room });
+            }
+          }
+          entry.hits = hits; entry.pet = pet;
+          r31Out.cats[r] = entry;
+        }
+        // new room props
+        houseJoy.radio = true; houseJoy.blanket = true; houseJoy.musicBox = true; houseJoy.fire = true; houseJoy.lamp = true;
+        state.roomLife = { cat: 0, tea: 0, record: 0, clock: 0, allDone: false };
+        fxTexts.length = 0;
+        const sp = {};
+        const trySpecial = (room, key, pt, want, afterFn) => {
+          homeRoom = room; curTime = 5;
+          const hit = houseSpecialHitAt(pt.x, pt.y);
+          let after = false, okk = !!(hit && hit.kind === want);
+          if (okk) { performHouseSpecial(hit.kind); after = !!afterFn(); }
+          const tx = fxTexts[fxTexts.length - 1] || {};
+          sp[key] = { kind: hit ? hit.kind : '', ok: okk, label: hit ? hit.label : '', after, fxRoom: tx.room || '', open: windowSceneOpen || insideOpen || modalOpen };
+        };
+        {
+          homeRoom = 'study';
+          const ch = studyChimeMetrics(), hp = studyShelfPlantMetrics();
+          trySpecial('study', 'chime', { x: ch.x - 4, y: ch.y + 18 * ch.k }, 'chime', () => roomJoy.chimeAt > 0);
+          trySpecial('study', 'herb', { x: hp.x, y: hp.y }, 'herb', () => roomJoy.herbAt > 0);
+        }
+        {
+          homeRoom = 'living';
+          const rm = livingRadioMetrics(), bm = livingBlanketMetrics(), fm = livingFireMetrics(), lm = livingLampMetrics();
+          trySpecial('living', 'radio', { x: rm.x, y: rm.y - rm.h * 0.5 }, 'radio', () => houseJoy.radio === false && roomJoy.radioAt > 0);
+          trySpecial('living', 'blanket', { x: bm.x + 8 * bm.k, y: bm.y + 4 * bm.k }, 'blanket', () => houseJoy.blanket === false && roomJoy.blanketAt > 0);
+          trySpecial('living', 'fire', { x: fm.cx, y: fm.baseY - fm.h * 0.2 }, 'fire', () => houseJoy.fire === false);
+          trySpecial('living', 'lamp', { x: lm.x, y: lm.topY }, 'lamp', () => houseJoy.lamp === false);
+        }
+        {
+          homeRoom = 'bedroom';
+          const mb = bedroomMusicBoxMetrics(), dm = bedroomDreamcatcherMetrics(), mo = bedroomMobileMetrics(), stB = bedroomNightstandMetrics();
+          trySpecial('bedroom', 'musicBox', { x: mb.cx, y: mb.baseY - mb.h * 0.4 }, 'musicBox', () => houseJoy.musicBox === false && roomJoy.musicBoxAt > 0);
+          trySpecial('bedroom', 'dream', { x: dm.x, y: dm.y + dm.r * 0.4 }, 'dream', () => roomJoy.dreamAt > 0);
+          trySpecial('bedroom', 'mobile', { x: mo.cx, y: mo.topY + mo.h * 0.5 }, 'mobile', () => roomJoy.mobileAt > 0);
+          trySpecial('bedroom', 'bedLamp', { x: stB.cx, y: stB.topY - 20 }, 'lamp', () => houseJoy.lamp === true);
+        }
+        {
+          homeRoom = 'sunroom';
+          const pw = sunroomPinwheelMetrics(), ch = sunroomGlassChimeMetrics(), tr = sunroomSeedTrayMetrics(), can = sunroomCanMetrics();
+          trySpecial('sunroom', 'pinwheel', { x: pw.x, y: pw.baseY - 35 * pw.k }, 'pinwheel', () => roomJoy.pinwheelAt > 0);
+          trySpecial('sunroom', 'sunChime', { x: ch.x, y: ch.topY + ch.len * 0.5 }, 'sunChime', () => roomJoy.sunChimeAt > 0);
+          trySpecial('sunroom', 'seed', { x: tr.cx, y: tr.y - tr.h * 0.5 }, 'seed', () => roomJoy.seedAt > 0);
+          trySpecial('sunroom', 'mist', { x: can.cx, y: can.topY + 10 }, 'mist', () => houseJoy.mistAt === 5);
+        }
+        r31Out.specials = sp;
+        for (const k in sp) sp[k].open = sp[k].open || windowSceneOpen || insideOpen || modalOpen;
+        // every toggleable prop off: rooms still render
+        houseJoy.fire = false; houseJoy.lamp = false; houseJoy.radio = false; houseJoy.blanket = false; houseJoy.musicBox = false;
+        const renOff = [];
+        for (const r of r31Rooms) {
+          homeRoom = r;
+          for (const [tt, dt, wt] of [[2.1, 0.5, 'sunny'], [5.4, 0.92, 'rain'], [9.6, 0.31, 'breeze']]) {
+            state.dayT = dt; state.weather = wt; curTime = tt;
+            try { ctx.setTransform(view.DPR || 1, 0, 0, view.DPR || 1, 0, 0); render(tt); } catch (e) { renOff.push(r + ':' + (e.message || e)); }
+          }
+        }
+        r31Out.renErrOff = renOff.join('|');
+        // restore
+        state.weather = saved31.weather; state.dayT = saved31.dayT; state.season = saved31.season;
+        state.roomLife = saved31.roomLife; Object.assign(houseJoy, saved31.joy);
+        state.settings.music = saved31.music; state.settings.sound = saved31.sound;
+        syncMusicBtn(); Sound.musicSync();
+        fxTexts.length = saved31.fxLen; curTime = saved31.cur;
+        homeRoom = saved31.home; syncHouseNav(); roomBannerEl.classList.remove('is-on'); roomFade = 0;
+        Sound.setRoom(saved31.home); Sound.setWeather(saved31.weather);
+        canvas.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+        for (const k in roomCats) delete roomCats[k];
+        for (const k in roomCatMates) delete roomCatMates[k];
+        catStateOf(saved31.home);
+      } catch (e) { r31Err = (e && e.stack) || String(e); }
+      r31Out.fatal = r31Err;
+      out.r31 = r31Out;
       // 第二十八轮：瓶内 360° 伙伴住在环形世界（随镜头转动、自己慢慢走动）
       const iprOut = {};
       let iprErr = '';
@@ -1680,6 +1861,30 @@ async function runBrowser(){
       ok(rb.inBottle && rb.inBottle.theme === 'in' && rb.inBottle.label === '天竺莲谣' && rb.inBottle2 && rb.inBottle2.theme === 'in' && rb.backHome && rb.backHome.theme === 'bedroom_rain' && rb.backHome.label === rb.bedroomRainLabel && rb.livingRainLabel === '客厅 · 雨夜炉火', 'country bottle BGM still overrides room music and returning home restores the current room+weather track');
       const meta = rb.tracksMeta || [];
       ok(meta.length === 9 && meta.every((m) => m.mp3 && m.dur >= 100 && m.bytes > 200000 && m.label), 'all nine room weather tracks are long MP3s (>=100s) ready for seamless room-to-room crossfades');
+    }
+    {
+      const r31 = report.r31 || {};
+      const w31 = r31.windows || {};
+      ok(r31.fatal === '' && w31.study && w31.living && w31.bedroom && w31.sunroom && ['study', 'living', 'bedroom', 'sunroom'].every((r) => w31[r].hitPoint && w31[r].opened.open && w31[r].opened.room === r && w31[r].opened.title === '窗外' && /窗外/.test(w31[r].opened.sub0) && /身后/.test(w31[r].opened.subPi) && w31[r].opened.frameErrs === '' && w31[r].opened.pix && !w31[r].opened.pix.err), 'all four rooms open their own full-screen window panorama from a window click (day/night/rain, yaw 0 to pi, shared chrome)');
+      const ar = ['study', 'living', 'bedroom', 'sunroom'].map((r) => w31[r].opened.aria);
+      const subs = ['study', 'living', 'bedroom', 'sunroom'].map((r) => w31[r].opened.sub0);
+      const pix = ['study', 'living', 'bedroom', 'sunroom'].map((r) => w31[r].opened.pix);
+      const dist = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+      ok(ar.join('|') === '窗外的青山与小溪|客厅窗外的湖畔牧场|卧室窗外的花园与狐狸|阳光房窗外的野花草甸' && new Set(ar).size === 4 && new Set(subs).size === 4 && /湖畔牧场/.test(subs[1]) && /花园与玫瑰拱门/.test(subs[2]) && /野花草甸/.test(subs[3]) && dist(pix[1], pix[2]) > 12 && dist(pix[2], pix[3]) > 12 && dist(pix[0], pix[1]) > 12 && w31.living.tip.includes('湖畔牧场') && w31.bedroom.tip.includes('花园') && w31.sunroom.tip.includes('野花草甸') && w31.living.cursor === 'pointer', 'each room has a distinct window scene, aria label, facing subtitle, hover tip and average colour (lake farm / fox garden / wildflower meadow)');
+      const c31 = r31.cats || {};
+      ok(['study', 'living', 'bedroom', 'sunroom'].every((r) => c31[r] && c31[r].names && c31[r].names.join(',') === '小橘猫,奶牛猫,三花猫' && c31[r].k.length === 3 && c31[r].k.every((k) => k >= 0.72) && c31[r].k[0] >= 0.85 && c31[r].layoutNodes.every((n) => n >= 2)), 'every room houses three named cats (小橘猫 / 奶牛猫 / 三花猫) with bigger models and two perches each');
+      ok(['study', 'living', 'bedroom', 'sunroom'].every((r) => c31[r] && c31[r].roam && c31[r].roam.bounds && c31[r].roam.modes.every((m) => /walk/.test(m) && /sit/.test(m) && /jump/.test(m)) && c31[r].roam.jump.every((j) => j > 12)), 'all three cats in every room wander, sit, sleep and hop between spots without leaving the stage');
+      ok(['study', 'living', 'bedroom', 'sunroom'].every((r) => c31[r] && c31[r].hits.length === 3 && c31[r].hits.every((h, i) => h && h.id === 'cat' && h.idx === i && h.label.includes(['小橘猫', '奶牛猫', '三花猫'][i])) && c31[r].pet && c31[r].pet.length === 3), 'each cat has its own hit target and petting label, and tapping all three works');
+      ok(['study', 'living', 'bedroom', 'sunroom'].every((r) => c31[r] && c31[r].pet && c31[r].pet.length === 3 && c31[r].pet.every((p, i) => p.idx === i && p.meow && p.size >= 10 && p.size <= 13 && p.life <= 2.0 && p.room === r)), 'petting any of the three cats answers with a whisper-sized meow line (10-13px, <=2s) in the current room');
+      const s31 = r31.specials || {};
+      ok(s31.chime && s31.chime.ok && s31.chime.after && s31.herb && s31.herb.ok && s31.herb.after && s31.chime.fxRoom === 'study' && s31.herb.fxRoom === 'study', 'study window chime and shelf succulent answer clicks with room-tagged fx');
+      ok(s31.radio && s31.radio.ok && s31.radio.after && s31.blanket && s31.blanket.ok && s31.blanket.after && s31.fire && s31.fire.ok && s31.fire.after && s31.lamp && s31.lamp.ok && s31.lamp.after && s31.radio.fxRoom === 'living' && s31.blanket.fxRoom === 'living', 'living sideboard radio and sofa blanket toggle alongside the fireplace and floor lamp');
+      ok(s31.musicBox && s31.musicBox.ok && s31.musicBox.after && s31.dream && s31.dream.ok && s31.dream.after && s31.mobile && s31.mobile.ok && s31.mobile.after && s31.bedLamp && s31.bedLamp.ok && s31.bedLamp.after && s31.musicBox.fxRoom === 'bedroom', 'bedroom music box, dreamcatcher and cloud mobile respond to clicks beside the night lamp');
+      ok(s31.pinwheel && s31.pinwheel.ok && s31.pinwheel.after && s31.sunChime && s31.sunChime.ok && s31.sunChime.after && s31.seed && s31.seed.ok && s31.seed.after && s31.mist && s31.mist.ok && s31.mist.after && s31.pinwheel.fxRoom === 'sunroom' && s31.seed.fxRoom === 'sunroom', 'sunroom pinwheels, glass wind chime and seedling tray respond alongside the watering can');
+      ok(['chime', 'herb', 'radio', 'blanket', 'fire', 'lamp', 'musicBox', 'dream', 'mobile', 'bedLamp', 'pinwheel', 'sunChime', 'seed', 'mist'].every((k) => s31[k] && !s31[k].open && s31[k].kind && s31[k].after), 'no room interaction steals the window overlay or misfires');
+      ok(r31.renErrOff === '', 'all four rooms render cleanly day/night/rain with every toggleable prop switched off');
+      const hi5 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
+      ok(['小橘猫', '奶牛猫', '三花猫', '湖畔牧场', '小狐狸', '野花草甸', '收音机', '八音盒', '捕梦网', '小风车'].every((t) => hi5.includes(t)), 'in-game help introduces the three cats, the new outside views with their animals and the new room interactions');
     }
     ok(report.touch.shiftHit === 'clover' && report.touch.shiftMiss === false, 'main-bottle plant hit-testing follows the shifted flora layer when the panorama is turned');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');

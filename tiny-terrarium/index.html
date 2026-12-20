@@ -3822,10 +3822,15 @@ function studyCatNookMetrics(){
   const leftShelf = sm ? { x0: sm.sx + sm.shelfW * 0.60, x1: sm.sx + sm.shelfW * 0.88, y: sm.sy + 1, k: 1.06, cushion: true } : null;
   const hy = Math.min(tableY - 86, H * 0.78);
   const narrowSill = !sm || sm.shelfW < 200;
+  // 很矮的窗口里右侧猫窝会落在窗户上、跳起来还会挡住窗中心：改挂到窗左边空隙
+  const shortStage = hy < r.y + r.h + 26;
+  const hammockR = shortStage
+    ? { x0: r.x - r.w * 0.42, x1: r.x - r.w * 0.16, y: hy, k: 1.04 }
+    : { x0: W * 0.828, x1: W * 0.888, y: hy, k: 1.04 };
   return {
     small: false,
     hammockL: { x0: W * 0.075, x1: W * 0.155, y: hy, k: 1.04 },
-    hammockR: { x0: W * 0.828, x1: W * 0.888, y: hy, k: 1.04 },
+    hammockR,
     sillL: narrowSill
       ? { x0: r.x + r.w * 0.05, x1: r.x + r.w * 0.18, y: sillY + 1, k: 1.0 }
       : { x0: r.x + r.w * 0.26, x1: r.x + r.w * 0.42, y: sillY + 1, k: 1.0 },

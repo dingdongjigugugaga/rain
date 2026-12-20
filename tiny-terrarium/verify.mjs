@@ -691,14 +691,17 @@ async function runBrowser(){
           const seen = [new Set(), new Set(), new Set()];
           const maxJump = [0, 0, 0];
           let bounds = true;
-          for (let step = 0; step < 1400; step++) {
+          for (let step = 0; step < 3200; step++) {
             catUpdate(0.05);
+            let allSeen = step >= 1399;
             for (let i = 0; i < 3; i++) {
               const p = houseCatMetrics(r, i);
               seen[i].add(p.mode);
               if (p.mode === 'jump') maxJump[i] = Math.max(maxJump[i], p.dy);
               if (p.x < -70 || p.x > view.W + 70 || p.y < -70 || p.y > view.H + 70) bounds = false;
+              if (!(seen[i].has('walk') && seen[i].has('sit') && seen[i].has('jump'))) allSeen = false;
             }
+            if (allSeen) break;
           }
           entry.roam = { modes: seen.map((st) => [...st].sort().join(',')), jump: maxJump.map((v) => +v.toFixed(1)), bounds };
           const hitNode = r === 'bedroom' ? [0, 0, 1] : [0, 0, 0];

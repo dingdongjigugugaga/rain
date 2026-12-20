@@ -68,6 +68,9 @@ ok(/function insidePanoMotif\(/.test(motifSrc) && /function drawInsidePanoBackdr
 ok(/soilTop = mainMode/.test(html) && /const gateAng = -1\.35;/.test(html) && ['trellis','shed','wheelbarrow','birdbath','clothesline','bench','wateringcan','gate'].every((k) => new RegExp(`kind:'${k}', s:`).test(html)) && /insidePanoMotif\(c, id, pr\.kind, px0, gy, ps, t, night, cols, th, pr\.seed\)/.test(html), 'main bottle 360° garden shares warm soil and ring fence with gate plus storybook props');
 ok(/function drawInsideSceneLegacy\(c, t, id, nowSec, skipGlass, floraOnly\)/.test(html) && /drawInsideSceneLegacy\(lc, t, id, nowSec, true, true\)/.test(html) && !/drawInsideSceneLegacy\(lc, t, id, nowSec, true\);/.test(html) && /const lx = x - insidePanoShift\(W\);/.test(html) && /const fw = id === 'main' \? 0\.07 : 0\.06;/.test(html), 'bottle interiors composite flora over one 360° world with soft-edged shifting layer and shift-aware main plant hit-testing');
 ok(/const WEATHER_KEYS = \['sunny', 'rain', 'breeze'\]/.test(html) && /const WEATHER_WEIGHTS = \{/.test(html) && /const WEATHER_MUSIC = \{/.test(html) && /function randomWeather\(exclude\)/.test(html) && /function nextWeatherDelay\(\)/.test(html) && /function ensureAmbBed\(/.test(html) && /function updateAmbBed\(/.test(html) && /Sound\.setWeather\(state\.weather\)/.test(html), 'weighted random weather, continuous ambience bed and weather-conditioned music helpers present');
+ok(/function drawWindowGlassWeather\(/.test(html) && /function windowGlassRainDrops\(/.test(html) && /function drawWindowChime\(/.test(html) && /drawWindowFestoon\(r, n, t, small\);\s*drawWindowChime\(r, n, t, small\);/.test(html) && /const windPulse = state\.weather === 'rain'/.test(html) && /const tw = 0\.82 \+ 0\.18 \* Math\.sin\(t \* 1\.15/.test(html), 'room window glass shows drifting rain drops and fog on wet days, curtains and chime answer the wind, festoon lights twinkle');
+ok(/function sillCatMetrics\(/.test(html) && /function teaCupMetrics\(/.test(html) && /function readingShelfMetrics\(/.test(html) && /function wallClockMetrics\(/.test(html) && /function roomLifeHitAt\(/.test(html) && /function performRoomLife\(/.test(html) && /const ROOM_LIFE_LINES = \{/.test(html) && /roomLife: \{ cat: 0, tea: 0, record: 0, clock: 0, allDone: false \}/.test(html) && /const rl = raw\.roomLife/.test(html) && /const roomHit = roomLifeHitAt\(px, py\);\s*if \(roomHit\)\{ performRoomLife\(roomHit\.id\); return; \}\s*\/\/ 点中房间里的窗户/.test(html), 'clickable room life (sill cat, tea, turntable, wall clock) shares metric helpers, takes pointer priority before the window and saves roomLife counters');
+ok(/roomCat\(\)\{/.test(html) && /roomTea\(\)\{/.test(html) && /roomRecord\(\)\{/.test(html) && /roomClock\(\)\{/.test(html) && /roomAll\(\)\{/.test(html) && /function toggleMusicSetting\(/.test(html) && /musicBtnEl\.addEventListener\('click', toggleMusicSetting\)/.test(html), 'room life interactions have dedicated WebAudio feedback and a shared music toggle helper');
 
 function findBrowser(){
   const env = process.env;
@@ -302,6 +305,116 @@ async function runBrowser(){
           },
         };
       }
+      // 第二十六轮：小屋日常热点（猫 / 茶 / 唱片机 / 挂钟）与天气细节
+      const rlOut = {};
+      let rlErr = '';
+      try {
+        const savedRL = {
+          weather: state.weather, wTimer: state.wTimer, dayT: state.dayT, dew: state.dew,
+          music: state.settings.music, sound: state.settings.sound, roomLife: { ...state.roomLife },
+        };
+        rlOut.fns = ['drawWindowChime','drawWindowGlassWeather','windowGlassRainDrops','roomLifeHitAt','performRoomLife','sillCatMetrics','teaCupMetrics','readingShelfMetrics','wallClockMetrics'].every((f) => typeof window[f] === 'function');
+        roomJoy.catAt = roomJoy.teaAt = roomJoy.recordAt = roomJoy.clockAt = roomJoy.allAt = -99;
+        roomJoy.lastId = ''; roomJoy.lastAt = -99;
+        state.roomLife = { cat: 0, tea: 0, record: 0, clock: 0, allDone: false };
+        state.weather = 'rain'; state.dayT = 0.58; state.settings.music = true; state.settings.sound = true;
+        resizeCanvas();
+        fxTexts.length = 0; fxParticles.length = 0;
+        const wrL = windowRect();
+        const catM = sillCatMetrics();
+        const clkM = wallClockMetrics();
+        const shM = readingShelfMetrics();
+        const teaM = teaCupMetrics();
+        const catSpot = { x: catM.x - catM.k, y: catM.y - 10 * catM.k };
+        const clkSpot = { x: clkM.x, y: clkM.y };
+        const recSpot = shM ? { x: shM.turntable.x, y: shM.turntable.y - 12 * shM.k } : null;
+        const teaSpot = teaM.visible ? { x: teaM.x, y: teaM.y - 16 * teaM.k } : null;
+        rlOut.available = { cat: !!catM, clock: !!clkM, record: !!shM, tea: !!teaM.visible };
+        rlOut.hits = {
+          cat: (roomLifeHitAt(catSpot.x, catSpot.y) || {}).id || '',
+          clock: (roomLifeHitAt(clkSpot.x, clkSpot.y) || {}).id || '',
+          record: recSpot ? ((roomLifeHitAt(recSpot.x, recSpot.y) || {}).id || '') : 'na',
+          tea: teaSpot ? ((roomLifeHitAt(teaSpot.x, teaSpot.y) || {}).id || '') : 'na',
+          miss: (roomLifeHitAt(4, view.H - 4) || {}).id || '',
+          label: (roomLifeHitAt(catSpot.x, catSpot.y) || {}).label || '',
+          centerMiss: !roomLifeHitAt(wrL.x + wrL.w / 2, wrL.y + wrL.h / 2),
+        };
+        const wDropsA = windowGlassRainDrops(wrL.w, wrL.h, 1.0);
+        const wDropsB = windowGlassRainDrops(wrL.w, wrL.h, 2.4);
+        rlOut.rain = {
+          n: wDropsA.length,
+          moved: wDropsA.filter((d, i) => Math.abs(d.y - wDropsB[i].y) > 0.5 || Math.abs(d.x - wDropsB[i].x) > 0.05).length,
+          inside: wDropsA.every((d) => d.x >= 0 && d.x <= wrL.w && d.y >= 0 && d.y <= wrL.h),
+        };
+        const rectL = canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: rectL.left + catSpot.x, clientY: rectL.top + catSpot.y, pointerType: 'mouse', bubbles: true }));
+        const catHover = { title: canvas.title, cursor: canvas.style.cursor };
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectL.left + catSpot.x, clientY: rectL.top + catSpot.y, bubbles: true }));
+        const catClick = {
+          count: state.roomLife.cat, joy: roomJoy.catAt > 0,
+          fx: fxTexts.map((x) => x.text), particles: fxParticles.length,
+          open: windowSceneOpen || insideOpen || modalOpen,
+        };
+        let teaClick = { skipped: true };
+        if (teaSpot){
+          canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectL.left + teaSpot.x, clientY: rectL.top + teaSpot.y, bubbles: true }));
+          teaClick = {
+            count: state.roomLife.tea, joy: roomJoy.teaAt > 0,
+            fx: fxTexts.some((x) => x.text === roomJoy.lastLine),
+            open: windowSceneOpen || insideOpen || modalOpen,
+          };
+        }
+        canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectL.left + clkSpot.x, clientY: rectL.top + clkSpot.y, bubbles: true }));
+        const clockClick = { count: state.roomLife.clock, joy: roomJoy.clockAt > 0, open: windowSceneOpen || insideOpen || modalOpen };
+        let recClick = { skipped: true };
+        if (recSpot){
+          canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectL.left + recSpot.x, clientY: rectL.top + recSpot.y, bubbles: true }));
+          const off = { count: state.roomLife.record, music: state.settings.music, bodyOff: document.body.classList.contains('is-music-off') };
+          canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rectL.left + recSpot.x, clientY: rectL.top + recSpot.y, bubbles: true }));
+          recClick = {
+            off,
+            on: { count: state.roomLife.record, music: state.settings.music, bodyOff: document.body.classList.contains('is-music-off') },
+            open: windowSceneOpen || insideOpen || modalOpen,
+          };
+        }
+        rlOut.done = {
+          allDone: state.roomLife.allDone === true,
+          counts: [state.roomLife.cat, state.roomLife.tea, state.roomLife.record, state.roomLife.clock].join(','),
+          celebrateText: fxTexts.some((x) => x.text.includes('四样小物')),
+          toast: toastEl.textContent,
+        };
+        const codeRL = exportSaveCode();
+        const decodedRL = decodeSaveCode(codeRL);
+        rlOut.save = {
+          roundtrip: !!decodedRL && !!decodedRL.roomLife && decodedRL.roomLife.cat === 1 && decodedRL.roomLife.tea === 1 &&
+            decodedRL.roomLife.record === 2 && decodedRL.roomLife.clock === 1 && decodedRL.roomLife.allDone === true,
+        };
+        const normRL = normalizeState({ roomLife: { cat: -3, tea: '7', record: 2.9, clock: 'x', allDone: 1 } }).roomLife;
+        rlOut.norm = { cat: normRL.cat, tea: normRL.tea, record: normRL.record, clock: normRL.clock, allDone: normRL.allDone };
+        // 窗口中心仍归窗户；猫的热点不抢中心
+        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: rectL.left + wrL.x + wrL.w / 2, clientY: rectL.top + wrL.y + wrL.h / 2, pointerType: 'mouse', bubbles: true }));
+        const winHover = { title: canvas.title, cursor: canvas.style.cursor };
+        canvas.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+        const leave = { title: canvas.title, cursor: canvas.style.cursor };
+        // 雨天、被摸、被抿、报时、唱片旋转同时跑多帧渲染
+        for (const [tt, catA, teaA, clkA, recA] of [[0.5, 0.2, 0.2, 0.2, 0.2], [2.2, 0.7, 0.8, 3.8, 0.9], [6.4, 4.2, 4.2, 4.2, 4.2], [10.8, 12, 12, 1.5, 1.5]]){
+          curTime = tt; roomJoy.catAt = tt - catA; roomJoy.teaAt = tt - teaA; roomJoy.clockAt = tt - clkA; roomJoy.recordAt = tt - recA;
+          render(tt);
+        }
+        rlOut.swift = { catHover, catClick, teaClick, clockClick, recClick, winHover, leave };
+        // 恢复现场与界面音量状态
+        state.weather = savedRL.weather; state.wTimer = savedRL.wTimer; state.dayT = savedRL.dayT; state.dew = savedRL.dew;
+        state.settings.music = savedRL.music; state.settings.sound = savedRL.sound;
+        syncMusicBtn(); Sound.musicSync();
+        state.roomLife = savedRL.roomLife;
+        roomJoy.catAt = roomJoy.teaAt = roomJoy.recordAt = roomJoy.clockAt = roomJoy.allAt = -99;
+        roomJoy.lastId = ''; roomJoy.lastAt = -99;
+        canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: rectL.left + 5, clientY: rectL.top + 5, pointerType: 'mouse', bubbles: true }));
+        canvas.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+        fxTexts.length = 0; fxParticles.length = 0;
+      } catch (e) { rlErr = e.message || String(e); }
+      rlOut.err = rlErr;
+      out.roomLife = rlOut;
       // 明信片放大弹窗与分享按钮
       state.postcards = [true, false, false, false]; renderCodex(); setTab('codex');
       const pcBtn = codexBodyEl.querySelector('button.postcard[data-pc-index="0"]');
@@ -1177,6 +1290,21 @@ async function runBrowser(){
     ok(report.insidePano.ridgeMax < 1e-9, 'panorama ridge waves repeat seamlessly after a full 360° turn');
     ok(Array.isArray(report.insidePano.motifStable) && report.insidePano.motifStable.length === 8 && report.insidePano.motifStable.every((m) => m.lit > 400 && m.bad <= 6 && m.diff < 2000), 'panorama motifs (trees, windmill, lavender, glow-flowers, garden props) stay identical when translated — no x-driven randomness or flying trees');
     ok(report.room.decor && report.room.decor.err === '' && report.room.decor.fns && report.room.decor.count === 11, 'lived-in room decor functions render through full frames without errors');
+    {
+      const rl = report.roomLife || {};
+      ok(rl.err === '' && rl.fns === true && rl.available && rl.available.cat && rl.available.clock && rl.available.record && rl.available.tea, 'room life helpers present and all four hotspots measurable on desktop');
+      ok(rl.hits && rl.hits.cat === 'cat' && rl.hits.clock === 'clock' && rl.hits.record === 'record' && rl.hits.tea === 'tea' && rl.hits.miss === '' && rl.hits.label.includes('小橘猫') && rl.hits.centerMiss, 'sill cat, tea cup, turntable and wall clock hit-test separately while window centre stays free');
+      ok(rl.rain && rl.rain.n === 14 && rl.rain.moved >= 12 && rl.rain.inside, 'rainy window glass draws 14 drifting droplets inside the pane');
+      const sw = rl.swift || {};
+      ok(sw.catHover && sw.catHover.title.includes('小橘猫') && sw.catHover.cursor === 'pointer' && sw.winHover && sw.winHover.title.includes('窗外') && sw.winHover.cursor === 'pointer' && sw.leave && sw.leave.title === '' && sw.leave.cursor === '', 'hovering the cat or window shows its tip and pointer cursor, pointerleave clears both');
+      ok(sw.catClick && sw.catClick.count === 1 && sw.catClick.joy && sw.catClick.fx.length >= 1 && sw.catClick.particles >= 7 && !sw.catClick.open, 'petting the sill cat bumps roomLife, floats a line, bursts particles and never opens the window');
+      ok(sw.teaClick && sw.teaClick.count === 1 && sw.teaClick.joy && sw.teaClick.fx && !sw.teaClick.open && sw.clockClick && sw.clockClick.count === 1 && sw.clockClick.joy && !sw.clockClick.open, 'sipping tea and tapping the clock answer in place with floating lines and no overlay');
+      ok(sw.recClick && sw.recClick.off && sw.recClick.off.count === 1 && sw.recClick.off.music === false && sw.recClick.off.bodyOff && sw.recClick.on && sw.recClick.on.count === 2 && sw.recClick.on.music === true && !sw.recClick.on.bodyOff && !sw.recClick.open, 'turntable toggles music off and on again (button state synced) and counts both taps');
+      ok(rl.done && rl.done.allDone && rl.done.counts === '1,1,2,1' && rl.done.celebrateText && rl.done.toast.includes('小屋的日常'), 'touching all four little things completes the room-life set with a celebration and toast');
+      ok(rl.save && rl.save.roundtrip && rl.norm && rl.norm.cat === 0 && rl.norm.tea === 7 && rl.norm.record === 2 && rl.norm.clock === 0 && rl.norm.allDone === false, 'roomLife counters survive save-code roundtrip and sanitize bad values');
+      const hi = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
+      ok(['小橘猫', '唱片机', '挂钟', '风铃', '雨痕'].every((t) => hi.includes(t)), 'in-game help mentions the clickable cat, tea, turntable, clock and weather-reactive details');
+    }
     ok(report.touch.shiftHit === 'clover' && report.touch.shiftMiss === false, 'main-bottle plant hit-testing follows the shifted flora layer when the panorama is turned');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');
     ok(report.insideErrs.length === 0, 'all bottle inside scenes render without error');

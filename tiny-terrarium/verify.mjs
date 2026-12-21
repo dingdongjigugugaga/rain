@@ -101,6 +101,32 @@ ok(/id="ttRoomBgm"/.test(html) && /const BGM_XFADE = 2600/.test(html) && /bgmOld
 ok(/function drawDreamWindowScene\(/.test(html) && /function drawLivingPano\(/.test(html) && /function drawBedroomPano\(/.test(html) && /function drawSunroomPano\(/.test(html) && /const WINDOW_PANO_META = \{/.test(html) && /客厅窗外的湖畔牧场/.test(html) && /卧室窗外的花园与狐狸/.test(html) && /阳光房窗外的野花草甸/.test(html) && /function roomWindowAtPoint\(/.test(html) && /function openWindowView\(room\)/.test(html) && /if \(windowSceneRoom === 'study'\) drawMountainScene\(/.test(html) && /else drawDreamWindowScene\(/.test(html) && /function panoRabbit\(/.test(html) && /function panoFox\(/.test(html) && /function panoOwl\(/.test(html) && /function panoSwan\(/.test(html) && /function panoDuck\(/.test(html) && /function panoSheep\(/.test(html) && /function panoDog\(/.test(html) && /function panoEgret\(/.test(html) && /function panoGoose\(/.test(html) && /function panoPony\(/.test(html) && /function panoDove\(/.test(html) && /function panoDragonfly\(/.test(html), 'living / bedroom / sunroom each have their own 360° window panorama populated with non-bottle wildlife (swan, duck, sheep, dog, fox, owl, dove, rabbit, egret, goose, pony)');
 ok(/const CAT_BREEDS = \[/.test(html) && /name: '小橘猫'/.test(html) && /name: '奶牛猫'/.test(html) && /name: '三花猫'/.test(html) && /function catPackOf\(/.test(html) && /function catLayoutFor\(/.test(html) && /function houseCatsMetrics\(/.test(html) && /function drawHouseCats\(/.test(html) && /function drawCatSleeping\(/.test(html) && /function drawCatSitting\(/.test(html) && /function drawCatWalking\(/.test(html) && /function drawCatJumping\(/.test(html) && /function catShade\(/.test(html) && /function catStepOne\(/.test(html) && /const roomCatMates = \{\}/.test(html), 'three coat-styled cats (orange / tuxedo / calico) share the camera helpers and each keeps its own roaming state');
 ok(['drawWallCatPerch','drawStudyCatNooks','drawLivingSideboard','drawLivingRadio','drawLivingCatCushion','drawLivingWallDecor','drawBedroomDresser','drawBedroomMusicBox','drawDreamcatcher','drawBedroomWallDecor','drawBedroomCatCushion','drawSunroomHangingCatBaskets','drawSunroomFloorCatBasket','drawSunroomPinwheels','drawSunroomGlassChime','drawSunroomSeedTray','studyChimeMetrics','studyShelfPlantMetrics','livingRadioMetrics','livingBlanketMetrics','bedroomMusicBoxMetrics','bedroomDreamcatcherMetrics','bedroomMobileMetrics','sunroomPinwheelMetrics','sunroomGlassChimeMetrics','sunroomSeedTrayMetrics'].every((f) => new RegExp('function ' + f + '\\(').test(html)) && ['roomChime','roomLeaf','roomRadio','roomCloth','roomMusicBox','roomDream','roomMobile','roomPinwheel'].every((m) => new RegExp(m + '\\(\\)\\{').test(html)) && /radio: true, blanket: true, musicBox: true/.test(html), 'each room gains extra furniture, cat nooks and clickable details with dedicated WebAudio feedback');
+{
+  let csOk = false;
+  try {
+    const mm = html.match(/<script type="application\/json" id="ttCatSprites">([\s\S]*?)<\/script>/);
+    if (mm) {
+      const cs = JSON.parse(mm[1]);
+      let n = 0, okPng = true;
+      for (const b of ['orange', 'tuxedo', 'calico']) {
+        const raw = cs.breeds && cs.breeds[b];
+        const urls = raw ? [raw.sit && raw.sit.open, raw.sit && raw.sit.blink, raw.sit && raw.sit.happy, raw.sleep, ...(raw.walk || []), ...(raw.jump || [])] : [];
+        if (!raw || urls.length !== 11 || (raw.walk || []).length !== 4 || (raw.jump || []).length !== 3 || !raw.sit || !raw.sit.open || !raw.sit.blink || !raw.sit.happy) { okPng = false; break; }
+        for (const u of urls) {
+          n++;
+          if (typeof u !== 'string' || !u.startsWith('data:image/png;base64,')) { okPng = false; continue; }
+          const buf = Buffer.from(u.split(',')[1], 'base64');
+          const sig = buf.length > 32 && buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+          const w = sig ? buf.readUInt32BE(16) : 0, h = sig ? buf.readUInt32BE(20) : 0, depth = buf[24], ctype = buf[25];
+          if (!sig || w !== 256 || h !== 256 || depth !== 8 || ctype !== 6) okPng = false;
+        }
+      }
+      csOk = okPng && n === 33 && cs.size === 256 && Array.isArray(cs.anchor) && cs.anchor[0] === 0.5 && Math.abs(cs.anchor[1] - 0.9) < 0.001;
+    }
+  } catch (e) { csOk = false; }
+  ok(csOk, 'ttCatSprites embeds 33 transparent 256px RGBA PNG frames rendered from Blender 3D models for orange / tuxedo / calico cats');
+  ok(/function drawCatSprite\(/.test(html) && /const CAT_SPRITES = \{\}/.test(html) && /CAT_SPRITE_META/.test(html) && /catSpriteDrawCount/.test(html) && /drawCatSprite\(t, n, pose, breed, rise, purr\)/.test(html) && /function drawCatSleeping\(/.test(html) && /function drawCatSitting\(/.test(html) && /function drawCatWalking\(/.test(html) && /function drawCatJumping\(/.test(html) && /Blender 4\.5 3D 建模渲染/.test(html), 'sprite cats prefer Blender frames at runtime and keep the hand-drawn vector poses as fallback');
+}
 
 function findBrowser(){
   const env = process.env;
@@ -795,6 +821,53 @@ async function runBrowser(){
       } catch (e) { r31Err = (e && e.stack) || String(e); }
       r31Out.fatal = r31Err;
       out.r31 = r31Out;
+      // 第三十二轮：Blender 4.5 建模渲染的三只猫 3D 精灵
+      const c3Out = {};
+      let c3Err = '';
+      try {
+        await new Promise((resolve) => {
+          const t0 = performance.now();
+          const tick = () => {
+            if (catSpriteBroken > 0 || (catSpriteTotal > 0 && catSpriteReady >= catSpriteTotal) || performance.now() - t0 > 4000) resolve();
+            else setTimeout(tick, 30);
+          };
+          tick();
+        });
+        c3Out.total = catSpriteTotal; c3Out.ready = catSpriteReady; c3Out.broken = catSpriteBroken;
+        c3Out.breeds = Object.keys(CAT_SPRITES);
+        c3Out.frames = {};
+        for (const b of Object.keys(CAT_SPRITES)) {
+          const bank = CAT_SPRITES[b];
+          c3Out.frames[b] = {
+            sit: Object.keys(bank.sit || {}).filter((k) => catSpriteOk(bank.sit[k])).length,
+            sleep: catSpriteOk(bank.sleep), walk: (bank.walk || []).filter(catSpriteOk).length, jump: (bank.jump || []).filter(catSpriteOk).length,
+          };
+        }
+        const off = document.createElement('canvas'); off.width = 256; off.height = 256;
+        const octx = off.getContext('2d');
+        const im = CAT_SPRITES.orange && CAT_SPRITES.orange.sit && CAT_SPRITES.orange.sit.open;
+        if (im) {
+          octx.clearRect(0, 0, 256, 256);
+          octx.drawImage(im, 0, 0);
+          const d = octx.getImageData(0, 0, 256, 256).data;
+          let opaque = 0, transparent = 0, minA = 255, maxA = 0;
+          for (let i = 3; i < d.length; i += 4) { const a = d[i]; if (a > 20) opaque++; if (a < 10) transparent++; if (a < minA) minA = a; if (a > maxA) maxA = a; }
+          c3Out.alpha = { opaque, transparent, minA, maxA };
+        }
+        const saved3 = { home: homeRoom, dayT: state.dayT, weather: state.weather, cur: curTime, fx: fxTexts.length };
+        const before = catSpriteDrawCount;
+        homeRoom = 'study'; syncHouseNav(); roomBannerEl.classList.remove('is-on'); roomFade = 0;
+        for (const tt of [1.2, 2.4, 3.6]) {
+          curTime = tt;
+          ctx.setTransform(view.DPR || 1, 0, 0, view.DPR || 1, 0, 0);
+          render(tt);
+        }
+        c3Out.draws = catSpriteDrawCount - before;
+        homeRoom = saved3.home; state.dayT = saved3.dayT; state.weather = saved3.weather; curTime = saved3.cur; fxTexts.length = saved3.fx;
+        syncHouseNav(); roomBannerEl.classList.remove('is-on'); roomFade = 0;
+      } catch (e) { c3Err = (e && e.stack) || String(e); }
+      c3Out.fatal = c3Err;
+      out.cats3d = c3Out;
       // 第二十八轮：瓶内 360° 伙伴住在环形世界（随镜头转动、自己慢慢走动）
       const iprOut = {};
       let iprErr = '';
@@ -1888,6 +1961,12 @@ async function runBrowser(){
       ok(r31.renErrOff === '', 'all four rooms render cleanly day/night/rain with every toggleable prop switched off');
       const hi5 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
       ok(['小橘猫', '奶牛猫', '三花猫', '湖畔牧场', '小狐狸', '野花草甸', '收音机', '八音盒', '捕梦网', '小风车'].every((t) => hi5.includes(t)), 'in-game help introduces the three cats, the new outside views with their animals and the new room interactions');
+    }
+    {
+      const c3 = report.cats3d || {};
+      ok(c3.fatal === '' && c3.total === 33 && c3.ready === 33 && c3.broken === 0 && c3.breeds.join(',') === 'orange,tuxedo,calico' && ['orange', 'tuxedo', 'calico'].every((b) => c3.frames && c3.frames[b] && c3.frames[b].sit === 3 && c3.frames[b].sleep === true && c3.frames[b].walk === 4 && c3.frames[b].jump === 3) && c3.alpha && c3.alpha.opaque > 8000 && c3.alpha.transparent > 20000 && c3.alpha.maxA === 255 && c3.alpha.minA < 20 && c3.draws >= 3, 'Blender-rendered 3D cat sprites decode (33 RGBA frames: 3 sit expressions, sleep, 4-frame walk, 3-frame jump per breed) and are drawn by the game');
+      const hi6 = report.grad && report.grad.helpInfo ? report.grad.helpInfo.text : '';
+      ok(hi6.includes('Blender 4.5 3D 建模渲染'), 'in-game help mentions the cats are rendered from Blender 3D models');
     }
     ok(report.touch.shiftHit === 'clover' && report.touch.shiftMiss === false, 'main-bottle plant hit-testing follows the shifted flora layer when the panorama is turned');
     ok(report.postcard.open && report.postcard.title === '春 · 樱信' && report.postcard.big && report.postcard.shareBtn, 'postcard zoom modal + share button');

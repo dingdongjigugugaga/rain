@@ -118,13 +118,13 @@ ok(['drawWallCatPerch','drawStudyCatNooks','drawLivingSideboard','drawLivingRadi
           const buf = Buffer.from(u.split(',')[1], 'base64');
           const sig = buf.length > 32 && buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
           const w = sig ? buf.readUInt32BE(16) : 0, h = sig ? buf.readUInt32BE(20) : 0, depth = buf[24], ctype = buf[25];
-          if (!sig || w !== 256 || h !== 256 || depth !== 8 || ctype !== 6) okPng = false;
+          if (!sig || w !== 320 || h !== 320 || depth !== 8 || ctype !== 6) okPng = false;
         }
       }
-      csOk = okPng && n === 33 && cs.size === 256 && Array.isArray(cs.anchor) && cs.anchor[0] === 0.5 && Math.abs(cs.anchor[1] - 0.9) < 0.001;
+      csOk = okPng && n === 33 && cs.size === 320 && cs.version === 2 && Array.isArray(cs.anchor) && cs.anchor[0] === 0.5 && Math.abs(cs.anchor[1] - 0.9) < 0.001;
     }
   } catch (e) { csOk = false; }
-  ok(csOk, 'ttCatSprites embeds 33 transparent 256px RGBA PNG frames rendered from Blender 3D models for orange / tuxedo / calico cats');
+  ok(csOk, 'ttCatSprites embeds 33 transparent 320px RGBA PNG frames rendered from high-detail Blender 3D models for orange / tuxedo / calico cats');
   ok(/function drawCatSprite\(/.test(html) && /const CAT_SPRITES = \{\}/.test(html) && /CAT_SPRITE_META/.test(html) && /catSpriteDrawCount/.test(html) && /drawCatSprite\(t, n, pose, breed, rise, purr\)/.test(html) && /function drawCatSleeping\(/.test(html) && /function drawCatSitting\(/.test(html) && /function drawCatWalking\(/.test(html) && /function drawCatJumping\(/.test(html) && /Blender 4\.5 3D 建模渲染/.test(html), 'sprite cats prefer Blender frames at runtime and keep the hand-drawn vector poses as fallback');
 }
 
@@ -843,13 +843,13 @@ async function runBrowser(){
             sleep: catSpriteOk(bank.sleep), walk: (bank.walk || []).filter(catSpriteOk).length, jump: (bank.jump || []).filter(catSpriteOk).length,
           };
         }
-        const off = document.createElement('canvas'); off.width = 256; off.height = 256;
+        const off = document.createElement('canvas'); off.width = 320; off.height = 320;
         const octx = off.getContext('2d');
         const im = CAT_SPRITES.orange && CAT_SPRITES.orange.sit && CAT_SPRITES.orange.sit.open;
         if (im) {
-          octx.clearRect(0, 0, 256, 256);
+          octx.clearRect(0, 0, 320, 320);
           octx.drawImage(im, 0, 0);
-          const d = octx.getImageData(0, 0, 256, 256).data;
+          const d = octx.getImageData(0, 0, 320, 320).data;
           let opaque = 0, transparent = 0, minA = 255, maxA = 0;
           for (let i = 3; i < d.length; i += 4) { const a = d[i]; if (a > 20) opaque++; if (a < 10) transparent++; if (a < minA) minA = a; if (a > maxA) maxA = a; }
           c3Out.alpha = { opaque, transparent, minA, maxA };
